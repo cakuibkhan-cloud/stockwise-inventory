@@ -1,14 +1,121 @@
+
 import { useState, useEffect } from 'react'
+import { supabase } from './supabase'
 import './App.css'
 
 function App() {
+
   const [activePage, setActivePage] = useState('Dashboard')
 
-  // Product inventory
-  const [products, setProducts] = useState(() => {
-    const savedProducts = localStorage.getItem('stockwise-products')
-    return savedProducts ? JSON.parse(savedProducts) : []
-  })
+  // Authentication
+  const [session, setSession] = useState(null)
+  const [isResettingPassword, setIsResettingPassword] = useState(
+  window.location.hash.includes('type=recovery')
+)
+const [newPassword, setNewPassword] = useState('')
+const [resetMessage, setResetMessage] = useState('')
+  const [authLoading, setAuthLoading] = useState(true)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [loginError, setLoginError] = useState('')
+  const [loginLoading, setLoginLoading] = useState(false)
+
+    useEffect(() => {
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        console.error('Session error:', error.message)
+      }
+
+      setSession(data?.session ?? null)
+      setAuthLoading(false)
+    })
+
+    const { data: { subscription } } =
+      supabase.auth.onAuthStateChange((event, session) => {
+
+        if (event === 'PASSWORD_RECOVERY') {
+          setIsResettingPassword(true)
+        }
+if (session) {
+  loadProducts()
+}
+        setSession(session)
+        setAuthLoading(false)
+      })
+
+    return () => subscription.unsubscribe()
+  }, [])
+
+  // Login function
+  async function handleLogin(event) {
+    event.preventDefault()
+    setLoginError('')
+    setLoginLoading(true)
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password
+    })
+
+    if (error) {
+      setLoginError(error.message)
+    }
+
+    setLoginLoading(false)
+  }
+  async function handlePasswordReset(event) {
+    event.preventDefault()
+    setResetMessage('')
+
+    if (newPassword.length < 6) {
+      setResetMessage('Password must be at least 6 characters.')
+      return
+    }
+
+    const { error } = await supabase.auth.updateUser({
+      password: newPassword
+    })
+
+    if (error) {
+      setResetMessage(error.message)
+      return
+    }
+
+    setResetMessage('Password updated successfully! You can now sign in.')
+    setNewPassword('')
+    setIsResettingPassword(false)
+  }
+  // Sign out function
+  async function handleLogout() {
+    const { error } = await supabase.auth.signOut()
+
+    if (error) {
+      alert(error.message)
+    }
+  }
+
+    // Product inventory
+  const [products, setProducts] = useState([])
+  const [productsLoading, setProductsLoading] = useState(true)
+
+    // Load products from Supabase
+  async function loadProducts() {
+    setProductsLoading(true)
+
+    const { data, error } = await supabase
+      .from('products')
+      .select('*')
+      .order('created_at', { ascending: false })
+
+    if (error) {
+      console.error('Error loading products:', error.message)
+      alert('Unable to load products: ' + error.message)
+    } else {
+      setProducts(data)
+    }
+
+    setProductsLoading(false)
+  }
 
   // Product form states
   const [showForm, setShowForm] = useState(false)
@@ -18,14 +125,16 @@ function App() {
   const [quantity, setQuantity] = useState('')
   const [price, setPrice] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
-// Category management
-const [categories, setCategories] = useState(() => {
-  const savedCategories = localStorage.getItem('stockwise-categories')
-  return savedCategories ? JSON.parse(savedCategories) : []
-})
 
-const [newCategory, setNewCategory] = useState('')
-const [editingCategory, setEditingCategory] = useState(null)
+  // Category management
+  const [categories, setCategories] = useState(() => {
+    const savedCategories = localStorage.getItem('stockwise-categories')
+    return savedCategories ? JSON.parse(savedCategories) : []
+  })
+
+  const [newCategory, setNewCategory] = useState('')
+  const [editingCategory, setEditingCategory] = useState(null)
+
   // Stock movement form states
   const [selectedProduct, setSelectedProduct] = useState('')
   const [movementType, setMovementType] = useState('Stock In')
@@ -38,20 +147,23 @@ const [editingCategory, setEditingCategory] = useState(null)
     return savedMovements ? JSON.parse(savedMovements) : []
   })
 
+  // Save products
   useEffect(() => {
     localStorage.setItem('stockwise-products', JSON.stringify(products))
   }, [products])
 
+  // Save stock movements
   useEffect(() => {
     localStorage.setItem('stockwise-movements', JSON.stringify(stockMovements))
   }, [stockMovements])
-// Save categories automatically
-useEffect(() => {
-  localStorage.setItem(
-    'stockwise-categories',
-    JSON.stringify(categories)
-  )
-}, [categories])
+
+  // Save categories
+  useEffect(() => {
+    localStorage.setItem(
+      'stockwise-categories',
+      JSON.stringify(categories)
+    )
+  }, [categories])
 
   function resetForm() {
     setName('')
@@ -62,7 +174,8 @@ useEffect(() => {
     setShowForm(false)
   }
 
-  function addProduct(event) {
+   // Add or update product in Supabase
+  async function addProduct(event) {
     event.preventDefault()
 
     if (!name.trim() || !category.trim() || quantity === '' || price === '') {
@@ -76,27 +189,33 @@ useEffect(() => {
       price: Number(price)
     }
 
+    let error
+
     if (editingId !== null) {
-      setProducts(products.map(product =>
-        product.id === editingId ? { ...product, ...productData } : product
-      ))
+      const result = await supabase
+        .from('products')
+        .update(productData)
+        .eq('id', editingId)
+
+      error = result.error
     } else {
-      setProducts([...products, { id: Date.now(), ...productData }])
+      const result = await supabase
+        .from('products')
+        .insert([productData])
+
+      error = result.error
     }
 
+    if (error) {
+      alert('Unable to save product: ' + error.message)
+      return
+    }
+
+    await loadProducts()
     resetForm()
   }
 
-  function editProduct(product) {
-    setName(product.name)
-    setCategory(product.category)
-    setQuantity(String(product.quantity))
-    setPrice(String(product.price))
-    setEditingId(product.id)
-    setShowForm(true)
-    setActivePage('Products')
-  }
-
+  // Record stock movement
   function recordStockMovement(event) {
     event.preventDefault()
 
@@ -137,6 +256,7 @@ useEffect(() => {
     setMovementReason('')
     setSelectedProduct('')
   }
+
   // Add a new category
   function addCategory() {
     const categoryName = newCategory.trim()
@@ -166,7 +286,6 @@ useEffect(() => {
     setNewCategory('')
   }
 
-
   const totalProducts = products.length
 
   const stockValue = products.reduce(
@@ -185,8 +304,100 @@ useEffect(() => {
     product.category.toLowerCase().includes(searchTerm.toLowerCase())
   )
 
-  const menuItems = ['Dashboard', 'Products', 'Categories', 'Stock Management', 'Reports', 'Settings']
+  const menuItems = [
+    'Dashboard',
+    'Products',
+    'Categories',
+    'Stock Management',
+    'Reports',
+    'Settings'
+  ]
 
+  // Authentication loading screen
+  if (authLoading) {
+    return (
+      <div className="auth-screen">
+        <div className="auth-card">
+          <h2>📦 StockWise</h2>
+          <p>Checking your login...</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Login screen
+   // Password reset screen
+  if (isResettingPassword) {
+    return (
+      <div className="auth-screen">
+        <div className="auth-card">
+          <h1>📦 StockWise</h1>
+          <h2>Set a New Password</h2>
+          <p>Enter your new password below.</p>
+
+          <form onSubmit={handlePasswordReset}>
+            <input
+              type="password"
+              placeholder="New Password"
+              value={newPassword}
+              onChange={event => setNewPassword(event.target.value)}
+              minLength={6}
+              required
+            />
+
+            {resetMessage && (
+              <p style={{ color: '#dc2626' }}>{resetMessage}</p>
+            )}
+
+            <button type="submit">
+              Update Password
+            </button>
+          </form>
+        </div>
+      </div>
+    )
+  }
+
+  // Login screen
+  if (!session) {
+    return (
+      <div className="auth-screen">
+        <div className="auth-card">
+          <h1>📦 StockWise</h1>
+          <h2>Welcome Back</h2>
+          <p>Sign in to access your inventory.</p>
+
+          <form onSubmit={handleLogin}>
+            <input
+              type="email"
+              placeholder="Email Address"
+              value={email}
+              onChange={event => setEmail(event.target.value)}
+              required
+            />
+
+            <input
+              type="password"
+              placeholder="Password"
+              value={password}
+              onChange={event => setPassword(event.target.value)}
+              required
+            />
+
+            {loginError && (
+              <p style={{ color: '#dc2626' }}>{loginError}</p>
+            )}
+
+            <button type="submit" disabled={loginLoading}>
+              {loginLoading ? 'Signing in...' : 'Sign In'}
+            </button>
+          </form>
+        </div>
+      </div>
+    )
+  }
+
+  // Main StockWise dashboard
   return (
     <div className="app">
       <aside className="sidebar">
@@ -235,6 +446,10 @@ useEffect(() => {
               {showForm ? 'Close Form' : '+ Add Product'}
             </button>
           )}
+
+          <button type="button" onClick={handleLogout}>
+            Sign Out
+          </button>
         </header>
 
         {activePage === 'Dashboard' && (
@@ -453,7 +668,6 @@ useEffect(() => {
           </section>
         )}
 
-                
         {activePage === 'Categories' && (
           <section className="products form-section">
             <h2>Categories Management</h2>
@@ -500,7 +714,6 @@ useEffect(() => {
             </table>
           </section>
         )}
-
 
         {['Reports', 'Settings'].includes(activePage) && (
           <section className="products">

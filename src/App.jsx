@@ -95,6 +95,29 @@ const [resetMessage, setResetMessage] = useState('')
   const [products, setProducts] = useState([])
   const [productsLoading, setProductsLoading] = useState(true)
 
+  // Product form states
+  const [showForm, setShowForm] = useState(false)
+  const [editingId, setEditingId] = useState(null)
+  const [name, setName] = useState('')
+  const [category, setCategory] = useState('')
+  const [quantity, setQuantity] = useState('')
+  const [price, setPrice] = useState('')
+  const [searchTerm, setSearchTerm] = useState('')
+
+  // Category management (stored in Supabase)
+  const [categories, setCategories] = useState([])
+  const [newCategory, setNewCategory] = useState('')
+  const [editingCategory, setEditingCategory] = useState(null)
+
+  // Stock movement form states
+  const [selectedProduct, setSelectedProduct] = useState('')
+  const [movementType, setMovementType] = useState('Stock In')
+  const [movementQuantity, setMovementQuantity] = useState('')
+  const [movementReason, setMovementReason] = useState('')
+
+  // Stock movement history (stored in Supabase)
+  const [stockMovements, setStockMovements] = useState([])
+
     // Load products from Supabase
   async function loadProducts() {
     setProductsLoading(true)
@@ -114,60 +137,44 @@ const [resetMessage, setResetMessage] = useState('')
     setProductsLoading(false)
   }
 
-  // Load products whenever a user session is available
+  // Load categories from Supabase
+  async function loadCategories() {
+    const { data, error } = await supabase
+      .from('categories')
+      .select('*')
+      .order('created_at', { ascending: true })
+
+    if (error) {
+      console.error('Error loading categories:', error.message)
+      alert('Unable to load categories: ' + error.message)
+    } else {
+      setCategories(data)
+    }
+  }
+
+  // Load stock movements from Supabase
+  async function loadStockMovements() {
+    const { data, error } = await supabase
+      .from('stock_movements')
+      .select('*')
+      .order('created_at', { ascending: false })
+
+    if (error) {
+      console.error('Error loading stock movements:', error.message)
+      alert('Unable to load stock movements: ' + error.message)
+    } else {
+      setStockMovements(data)
+    }
+  }
+
+  // Load all data whenever a user session is available
   useEffect(() => {
     if (session) {
       loadProducts()
+      loadCategories()
+      loadStockMovements()
     }
   }, [session])
-
-  // Product form states
-  const [showForm, setShowForm] = useState(false)
-  const [editingId, setEditingId] = useState(null)
-  const [name, setName] = useState('')
-  const [category, setCategory] = useState('')
-  const [quantity, setQuantity] = useState('')
-  const [price, setPrice] = useState('')
-  const [searchTerm, setSearchTerm] = useState('')
-
-  // Category management
-  const [categories, setCategories] = useState(() => {
-    const savedCategories = localStorage.getItem('stockwise-categories')
-    return savedCategories ? JSON.parse(savedCategories) : []
-  })
-
-  const [newCategory, setNewCategory] = useState('')
-  const [editingCategory, setEditingCategory] = useState(null)
-
-  // Stock movement form states
-  const [selectedProduct, setSelectedProduct] = useState('')
-  const [movementType, setMovementType] = useState('Stock In')
-  const [movementQuantity, setMovementQuantity] = useState('')
-  const [movementReason, setMovementReason] = useState('')
-
-  // Stock movement history
-  const [stockMovements, setStockMovements] = useState(() => {
-    const savedMovements = localStorage.getItem('stockwise-movements')
-    return savedMovements ? JSON.parse(savedMovements) : []
-  })
-
-  // Save products
-  useEffect(() => {
-    localStorage.setItem('stockwise-products', JSON.stringify(products))
-  }, [products])
-
-  // Save stock movements
-  useEffect(() => {
-    localStorage.setItem('stockwise-movements', JSON.stringify(stockMovements))
-  }, [stockMovements])
-
-  // Save categories
-  useEffect(() => {
-    localStorage.setItem(
-      'stockwise-categories',
-      JSON.stringify(categories)
-    )
-  }, [categories])
 
   function resetForm() {
     setName('')
@@ -251,7 +258,7 @@ const [resetMessage, setResetMessage] = useState('')
     resetForm()
   }
 
-  // Record stock movement (saves the new quantity to Supabase)
+  // Record stock movement (updates product quantity and saves history in Supabase)
   async function recordStockMovement(event) {
     event.preventDefault()
 
@@ -272,37 +279,41 @@ const [resetMessage, setResetMessage] = useState('')
       ? product.quantity + amount
       : product.quantity - amount
 
-    const { error } = await supabase
+    const { error: updateError } = await supabase
       .from('products')
       .update({ quantity: updatedQuantity })
       .eq('id', product.id)
 
-    if (error) {
-      alert('Unable to update stock: ' + error.message)
+    if (updateError) {
+      alert('Unable to update stock: ' + updateError.message)
       return
     }
 
-    await loadProducts()
+    const { error: movementError } = await supabase
+      .from('stock_movements')
+      .insert([
+        {
+          product_id: product.id,
+          type: movementType,
+          quantity: amount,
+          reason: movementReason.trim()
+        }
+      ])
 
-    setStockMovements([
-      ...stockMovements,
-      {
-        id: Date.now(),
-        date: new Date().toLocaleString(),
-        productName: product.name,
-        type: movementType,
-        quantity: amount,
-        reason: movementReason.trim()
-      }
-    ])
+    if (movementError) {
+      alert('Stock was updated, but the history could not be saved: ' + movementError.message)
+    }
+
+    await loadProducts()
+    await loadStockMovements()
 
     setMovementQuantity('')
     setMovementReason('')
     setSelectedProduct('')
   }
 
-  // Add a new category
-  function addCategory() {
+  // Add a new category to Supabase
+  async function addCategory() {
     const categoryName = newCategory.trim()
 
     if (!categoryName) {
@@ -319,14 +330,16 @@ const [resetMessage, setResetMessage] = useState('')
       return
     }
 
-    setCategories([
-      ...categories,
-      {
-        id: Date.now(),
-        name: categoryName
-      }
-    ])
+    const { error } = await supabase
+      .from('categories')
+      .insert([{ name: categoryName }])
 
+    if (error) {
+      alert('Unable to save category: ' + error.message)
+      return
+    }
+
+    await loadCategories()
     setNewCategory('')
   }
 
@@ -470,8 +483,9 @@ const [resetMessage, setResetMessage] = useState('')
             <p>
               {activePage === 'Dashboard' && 'Welcome to your inventory overview.'}
               {activePage === 'Products' && 'Manage your products and inventory.'}
+              {activePage === 'Categories' && 'Manage your product categories.'}
               {activePage === 'Stock Management' && 'Record and review stock movements.'}
-              {!['Dashboard', 'Products', 'Stock Management'].includes(activePage) &&
+              {!['Dashboard', 'Products', 'Categories', 'Stock Management'].includes(activePage) &&
                 `${activePage} section is coming soon.`}
             </p>
           </div>
@@ -690,10 +704,13 @@ const [resetMessage, setResetMessage] = useState('')
                 {stockMovements.length === 0 ? (
                   <tr><td colSpan="5">No stock movements recorded yet.</td></tr>
                 ) : (
-                  [...stockMovements].reverse().map(movement => (
+                  stockMovements.map(movement => (
                     <tr key={movement.id}>
-                      <td>{movement.date}</td>
-                      <td>{movement.productName}</td>
+                      <td>{new Date(movement.created_at).toLocaleString()}</td>
+                      <td>
+                        {products.find(product => product.id === movement.product_id)?.name
+                          ?? 'Deleted product'}
+                      </td>
                       <td>{movement.type}</td>
                       <td>{movement.quantity}</td>
                       <td>{movement.reason}</td>

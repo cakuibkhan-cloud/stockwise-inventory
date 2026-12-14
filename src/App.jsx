@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react'
 import { supabase } from './supabase'
 import './App.css'
@@ -36,9 +35,7 @@ const [resetMessage, setResetMessage] = useState('')
         if (event === 'PASSWORD_RECOVERY') {
           setIsResettingPassword(true)
         }
-if (session) {
-  loadProducts()
-}
+
         setSession(session)
         setAuthLoading(false)
       })
@@ -117,6 +114,13 @@ if (session) {
     setProductsLoading(false)
   }
 
+  // Load products whenever a user session is available
+  useEffect(() => {
+    if (session) {
+      loadProducts()
+    }
+  }, [session])
+
   // Product form states
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState(null)
@@ -174,6 +178,38 @@ if (session) {
     setShowForm(false)
   }
 
+  // Fill the form with a product's details for editing
+  function editProduct(product) {
+    setEditingId(product.id)
+    setName(product.name)
+    setCategory(product.category)
+    setQuantity(product.quantity)
+    setPrice(product.price)
+    setShowForm(true)
+    setActivePage('Products')
+  }
+
+  // Delete a product from Supabase
+  async function deleteProduct(product) {
+    const confirmDelete = window.confirm(
+      `Are you sure you want to delete ${product.name}?`
+    )
+
+    if (!confirmDelete) return
+
+    const { error } = await supabase
+      .from('products')
+      .delete()
+      .eq('id', product.id)
+
+    if (error) {
+      alert('Unable to delete product: ' + error.message)
+      return
+    }
+
+    await loadProducts()
+  }
+
    // Add or update product in Supabase
   async function addProduct(event) {
     event.preventDefault()
@@ -215,8 +251,8 @@ if (session) {
     resetForm()
   }
 
-  // Record stock movement
-  function recordStockMovement(event) {
+  // Record stock movement (saves the new quantity to Supabase)
+  async function recordStockMovement(event) {
     event.preventDefault()
 
     const product = products.find(item => item.id === Number(selectedProduct))
@@ -236,9 +272,17 @@ if (session) {
       ? product.quantity + amount
       : product.quantity - amount
 
-    setProducts(products.map(item =>
-      item.id === product.id ? { ...item, quantity: updatedQuantity } : item
-    ))
+    const { error } = await supabase
+      .from('products')
+      .update({ quantity: updatedQuantity })
+      .eq('id', product.id)
+
+    if (error) {
+      alert('Unable to update stock: ' + error.message)
+      return
+    }
+
+    await loadProducts()
 
     setStockMovements([
       ...stockMovements,
@@ -564,14 +608,7 @@ if (session) {
                           </button>
                           <button
                             type="button"
-                            onClick={() => {
-                              const confirmDelete = window.confirm(
-                                `Are you sure you want to delete ${product.name}?`
-                              )
-                              if (confirmDelete) {
-                                setProducts(products.filter(item => item.id !== product.id))
-                              }
-                            }}
+                            onClick={() => deleteProduct(product)}
                             style={{ background: '#dc2626', marginLeft: '8px' }}
                           >
                             Delete

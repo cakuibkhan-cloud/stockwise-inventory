@@ -207,3 +207,17 @@ td {
 .products h2 {
   color: #172554;
 }
+:root {
+  color-scheme: light;
+}
+
+header h1 {
+  color: #172554;
+}
+
+.form-section input,
+.form-section select,
+.search-input {
+  background: white;
+  color: #1e293b;
+}

@@ -17,7 +17,29 @@ const [resetMessage, setResetMessage] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
+ // Send a password reset email
+async function handleForgotPassword() {
+  setLoginError('')
+  setLoginMessage('')
+
+  if (!email.trim()) {
+    setLoginError('Enter your email address above first, then click Forgot password.')
+    return
+  }
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+    redirectTo: window.location.origin
+  })
+
+  if (error) {
+    setLoginError(error.message)
+    return
+  }
+
+  setLoginMessage('Password reset link sent. Check your email, including the spam folder.')
+}
   const [loginLoading, setLoginLoading] = useState(false)
+const [loginMessage, setLoginMessage] = useState('')
 
     useEffect(() => {
     supabase.auth.getSession().then(({ data, error }) => {
@@ -445,9 +467,21 @@ const [resetMessage, setResetMessage] = useState('')
               <p style={{ color: '#dc2626' }}>{loginError}</p>
             )}
 
-            <button type="submit" disabled={loginLoading}>
-              {loginLoading ? 'Signing in...' : 'Sign In'}
-            </button>
+            {loginMessage && (
+  <p style={{ color: '#16a34a' }}>{loginMessage}</p>
+)}
+
+<button type="submit" disabled={loginLoading}>
+  {loginLoading ? 'Signing in...' : 'Sign In'}
+</button>
+
+<button
+  type="button"
+  onClick={handleForgotPassword}
+  style={{ background: 'none', color: '#2563eb', padding: '10px 0' }}
+>
+  Forgot password?
+</button>
           </form>
         </div>
       </div>

@@ -139,7 +139,7 @@ const [loginMessage, setLoginMessage] = useState('')
 
   // Stock movement history (stored in Supabase)
   const [stockMovements, setStockMovements] = useState([])
-
+const [reportPeriod, setReportPeriod] = useState('Daily')
     // Load products from Supabase
   async function loadProducts() {
     setProductsLoading(true)
@@ -364,7 +364,70 @@ const [loginMessage, setLoginMessage] = useState('')
     await loadCategories()
     setNewCategory('')
   }
+// Reports: group stock movements by day, week or month
+function getPeriodKey(dateString, period) {
+  const date = new Date(dateString)
 
+  if (period === 'Monthly') {
+    return date.toLocaleDateString('en-CA').slice(0, 7)
+  }
+
+  if (period === 'Weekly') {
+    const weekStart = new Date(date)
+    const day = weekStart.getDay()
+    const diff = day === 0 ? -6 : 1 - day
+    weekStart.setDate(weekStart.getDate() + diff)
+    return weekStart.toLocaleDateString('en-CA')
+  }
+
+  return date.toLocaleDateString('en-CA')
+}
+
+function formatPeriodLabel(key, period) {
+  if (period === 'Monthly') {
+    const [year, month] = key.split('-').map(Number)
+    return new Date(year, month - 1, 1)
+      .toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+  }
+
+  const [year, month, day] = key.split('-').map(Number)
+  const label = new Date(year, month - 1, day)
+    .toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+
+  return period === 'Weekly' ? `Week of ${label}` : label
+}
+
+const reportGroups = {}
+
+stockMovements.forEach(movement => {
+  const key = getPeriodKey(movement.created_at, reportPeriod)
+  const product = products.find(item => item.id === movement.product_id)
+
+  if (!reportGroups[key]) {
+    reportGroups[key] = { key, stockIn: 0, stockOut: 0, movements: 0, stockOutValue: 0 }
+  }
+
+  reportGroups[key].movements += 1
+
+  if (movement.type === 'Stock In') {
+    reportGroups[key].stockIn += movement.quantity
+  } else {
+    reportGroups[key].stockOut += movement.quantity
+    reportGroups[key].stockOutValue += movement.quantity * (product ? product.price : 0)
+  }
+})
+
+const reportRows = Object.values(reportGroups).sort((a, b) => b.key.localeCompare(a.key))
+
+const reportTotals = reportRows.reduce(
+  (totals, row) => ({
+    stockIn: totals.stockIn + row.stockIn,
+    stockOut: totals.stockOut + row.stockOut,
+    movements: totals.movements + row.movements,
+    stockOutValue: totals.stockOutValue + row.stockOutValue
+  }),
+  { stockIn: 0, stockOut: 0, movements: 0, stockOutValue: 0 }
+)
   const totalProducts = products.length
 
   const stockValue = products.reduce(
@@ -518,8 +581,9 @@ const [loginMessage, setLoginMessage] = useState('')
               {activePage === 'Dashboard' && 'Welcome to your inventory overview.'}
               {activePage === 'Products' && 'Manage your products and inventory.'}
               {activePage === 'Categories' && 'Manage your product categories.'}
+             {activePage === 'Reports' && 'Daily, weekly and monthly stock summaries.'}
               {activePage === 'Stock Management' && 'Record and review stock movements.'}
-              {!['Dashboard', 'Products', 'Categories', 'Stock Management'].includes(activePage) &&
+              {!['Dashboard', 'Products', 'Categories', 'Stock Management', 'Reports'].includes(activePage) &&
                 `${activePage} section is coming soon.`}
             </p>
           </div>
@@ -803,7 +867,66 @@ const [loginMessage, setLoginMessage] = useState('')
           </section>
         )}
 
-        {['Reports', 'Settings'].includes(activePage) && (
+        {activePage === 'Reports' && (
+  <section className="products">
+    <h2>Stock Reports</h2>
+
+    <select
+      value={reportPeriod}
+      onChange={event => setReportPeriod(event.target.value)}
+      style={{
+        padding: '12px',
+        border: '1px solid #cbd5e1',
+        borderRadius: '8px',
+        background: 'white',
+        color: '#1e293b',
+        marginBottom: '20px'
+      }}
+    >
+      <option value="Daily">Daily</option>
+      <option value="Weekly">Weekly</option>
+      <option value="Monthly">Monthly</option>
+    </select>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Period</th>
+          <th>Stock In (units)</th>
+          <th>Stock Out (units)</th>
+          <th>Movements</th>
+          <th>Stock Out Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        {reportRows.length === 0 ? (
+          <tr><td colSpan="5">No stock movements recorded yet.</td></tr>
+        ) : (
+          <>
+            {reportRows.map(row => (
+              <tr key={row.key}>
+                <td>{formatPeriodLabel(row.key, reportPeriod)}</td>
+                <td>{row.stockIn}</td>
+                <td>{row.stockOut}</td>
+                <td>{row.movements}</td>
+                <td>Rs. {row.stockOutValue.toLocaleString('en-PK')}</td>
+              </tr>
+            ))}
+            <tr style={{ fontWeight: 'bold' }}>
+              <td>Total</td>
+              <td>{reportTotals.stockIn}</td>
+              <td>{reportTotals.stockOut}</td>
+              <td>{reportTotals.movements}</td>
+              <td>Rs. {reportTotals.stockOutValue.toLocaleString('en-PK')}</td>
+            </tr>
+          </>
+        )}
+      </tbody>
+    </table>
+  </section>
+)}
+
+{activePage === 'Settings' && (
           <section className="products">
             <h2>{activePage}</h2>
             <p>This section will be developed later.</p>

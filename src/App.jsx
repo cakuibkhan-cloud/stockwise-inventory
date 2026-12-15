@@ -135,6 +135,7 @@ const [resetMessage, setResetMessage] = useState('')
   const [categories, setCategories] = useState([])
   const [newCategory, setNewCategory] = useState('')
   const [editingCategory, setEditingCategory] = useState(null)
+  const [editingCategoryName, setEditingCategoryName] = useState('')
 
   // Stock movement form states
   const [selectedProduct, setSelectedProduct] = useState('')
@@ -400,6 +401,97 @@ const [resetMessage, setResetMessage] = useState('')
 
     await loadCategories()
     setNewCategory('')
+  }
+
+  // Start editing a category
+  function startEditCategory(item) {
+    setEditingCategory(item.id)
+    setEditingCategoryName(item.name)
+  }
+
+  function cancelEditCategory() {
+    setEditingCategory(null)
+    setEditingCategoryName('')
+  }
+
+  // Rename a category (also updates the products that use it)
+  async function saveCategory(item) {
+    const newName = editingCategoryName.trim()
+
+    if (!newName) {
+      alert('Please enter a category name.')
+      return
+    }
+
+    if (newName === item.name) {
+      cancelEditCategory()
+      return
+    }
+
+    const alreadyExists = categories.some(
+      other => other.id !== item.id && other.name.toLowerCase() === newName.toLowerCase()
+    )
+
+    if (alreadyExists) {
+      alert('This category already exists.')
+      return
+    }
+
+    const { error } = await supabase
+      .from('categories')
+      .update({ name: newName })
+      .eq('id', item.id)
+
+    if (error) {
+      alert('Unable to rename category: ' + error.message)
+      return
+    }
+
+    const { error: productError } = await supabase
+      .from('products')
+      .update({ category: newName })
+      .eq('category', item.name)
+
+    if (productError) {
+      alert('Category renamed, but its products could not be updated: ' + productError.message)
+    }
+
+    await loadCategories()
+    await loadProducts()
+    cancelEditCategory()
+  }
+
+  // Delete a category (only when no product uses it)
+  async function deleteCategory(item) {
+    const productsUsingCategory = products.filter(
+      product => product.category === item.name
+    ).length
+
+    if (productsUsingCategory > 0) {
+      alert(
+        `Cannot delete "${item.name}" because ${productsUsingCategory} product(s) use it. ` +
+        'Change those products to another category first.'
+      )
+      return
+    }
+
+    const confirmDelete = window.confirm(
+      `Are you sure you want to delete the category "${item.name}"?`
+    )
+
+    if (!confirmDelete) return
+
+    const { error } = await supabase
+      .from('categories')
+      .delete()
+      .eq('id', item.id)
+
+    if (error) {
+      alert('Unable to delete category: ' + error.message)
+      return
+    }
+
+    await loadCategories()
   }
 
   const totalProducts = products.length
@@ -839,18 +931,70 @@ const [resetMessage, setResetMessage] = useState('')
               <thead>
                 <tr>
                   <th>Category Name</th>
+                  <th>Products</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
 
               <tbody>
                 {categories.length === 0 ? (
                   <tr>
-                    <td>No categories added yet.</td>
+                    <td colSpan="3">No categories added yet.</td>
                   </tr>
                 ) : (
-                  categories.map(category => (
-                    <tr key={category.id}>
-                      <td>{category.name}</td>
+                  categories.map(item => (
+                    <tr key={item.id}>
+                      <td>
+                        {editingCategory === item.id ? (
+                          <input
+                            type="text"
+                            value={editingCategoryName}
+                            onChange={event => setEditingCategoryName(event.target.value)}
+                            style={{
+                              padding: '10px',
+                              border: '1px solid #cbd5e1',
+                              borderRadius: '8px',
+                              background: 'white',
+                              color: '#1e293b',
+                              width: '100%'
+                            }}
+                          />
+                        ) : (
+                          item.name
+                        )}
+                      </td>
+                      <td>
+                        {products.filter(product => product.category === item.name).length}
+                      </td>
+                      <td>
+                        {editingCategory === item.id ? (
+                          <>
+                            <button type="button" onClick={() => saveCategory(item)}>
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              onClick={cancelEditCategory}
+                              style={{ background: '#64748b', marginLeft: '8px' }}
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button type="button" onClick={() => startEditCategory(item)}>
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteCategory(item)}
+                              style={{ background: '#dc2626', marginLeft: '8px' }}
+                            >
+                              Delete
+                            </button>
+                          </>
+                        )}
+                      </td>
                     </tr>
                   ))
                 )}

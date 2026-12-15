@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from './supabase'
 import './App.css'
+import Reports from './Reports'
 
 function App() {
 
@@ -867,63 +868,8 @@ const reportTotals = reportRows.reduce(
           </section>
         )}
 
-        {activePage === 'Reports' && (
-  <section className="products">
-    <h2>Stock Reports</h2>
-
-    <select
-      value={reportPeriod}
-      onChange={event => setReportPeriod(event.target.value)}
-      style={{
-        padding: '12px',
-        border: '1px solid #cbd5e1',
-        borderRadius: '8px',
-        background: 'white',
-        color: '#1e293b',
-        marginBottom: '20px'
-      }}
-    >
-      <option value="Daily">Daily</option>
-      <option value="Weekly">Weekly</option>
-      <option value="Monthly">Monthly</option>
-    </select>
-
-    <table>
-      <thead>
-        <tr>
-          <th>Period</th>
-          <th>Stock In (units)</th>
-          <th>Stock Out (units)</th>
-          <th>Movements</th>
-          <th>Stock Out Value</th>
-        </tr>
-      </thead>
-      <tbody>
-        {reportRows.length === 0 ? (
-          <tr><td colSpan="5">No stock movements recorded yet.</td></tr>
-        ) : (
-          <>
-            {reportRows.map(row => (
-              <tr key={row.key}>
-                <td>{formatPeriodLabel(row.key, reportPeriod)}</td>
-                <td>{row.stockIn}</td>
-                <td>{row.stockOut}</td>
-                <td>{row.movements}</td>
-                <td>Rs. {row.stockOutValue.toLocaleString('en-PK')}</td>
-              </tr>
-            ))}
-            <tr style={{ fontWeight: 'bold' }}>
-              <td>Total</td>
-              <td>{reportTotals.stockIn}</td>
-              <td>{reportTotals.stockOut}</td>
-              <td>{reportTotals.movements}</td>
-              <td>Rs. {reportTotals.stockOutValue.toLocaleString('en-PK')}</td>
-            </tr>
-          </>
-        )}
-      </tbody>
-    </table>
-  </section>
+       {activePage === 'Reports' && (
+  <Reports products={products} stockMovements={stockMovements} />
 )}
 
 {activePage === 'Settings' && (

@@ -155,7 +155,11 @@ function Reports({ products, stockMovements, categories }) {
       periodGroups[key] = { key, stockIn: 0, stockOut: 0, movements: 0, stockOutValue: 0 }
     }
 
-    addToGroup(periodGroups[key], movement, product ? product.price : 0)
+    addToGroup(
+      periodGroups[key],
+      movement,
+      Number(movement.unit_price ?? (product ? product.price : 0))
+    )
   })
 
   const periodRows = Object.values(periodGroups)
@@ -181,7 +185,11 @@ function Reports({ products, stockMovements, categories }) {
       }
     }
 
-    addToGroup(productGroups[key], movement, product ? product.price : 0)
+    addToGroup(
+      productGroups[key],
+      movement,
+      Number(movement.unit_price ?? (product ? product.price : 0))
+    )
   })
 
   const productRows = Object.values(productGroups)

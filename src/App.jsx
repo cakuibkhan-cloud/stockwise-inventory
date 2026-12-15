@@ -5,6 +5,20 @@ import Reports from './Reports'
 
 const NEW_CATEGORY = '__new__'
 
+// Shown at the top of printed receipts - change these to your shop's details
+const SHOP_NAME = 'Shahab Traders'
+const SHOP_CONTACT = '+923440005622'
+
+// Makes text safe to place inside the receipt's HTML
+function escapeHtml(text) {
+  return String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 function App() {
 
   const [activePage, setActivePage] = useState('Dashboard')
@@ -145,6 +159,7 @@ const [resetMessage, setResetMessage] = useState('')
 
   // Stock movement history (stored in Supabase)
   const [stockMovements, setStockMovements] = useState([])
+  const [receiptSelection, setReceiptSelection] = useState([])
 
     // Load products from Supabase
   async function loadProducts() {
@@ -356,6 +371,7 @@ const [resetMessage, setResetMessage] = useState('')
           product_id: product.id,
           type: movementType,
           quantity: amount,
+          unit_price: movementType === 'Stock Out' ? product.price : null,
           reason: movementReason.trim()
         }
       ])
@@ -401,6 +417,103 @@ const [resetMessage, setResetMessage] = useState('')
 
     await loadCategories()
     setNewCategory('')
+  }
+
+  // Tick or untick a Stock Out row for the receipt
+  function toggleReceiptSelection(id) {
+    setReceiptSelection(current =>
+      current.includes(id)
+        ? current.filter(item => item !== id)
+        : [...current, id]
+    )
+  }
+
+  // Print one receipt for all ticked Stock Out rows
+  function printReceipt() {
+    const selected = stockMovements
+      .filter(movement => receiptSelection.includes(movement.id))
+      .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+
+    if (selected.length === 0) {
+      alert('Select at least one Stock Out row to print a receipt.')
+      return
+    }
+
+    const lines = selected.map(movement => {
+      const product = products.find(item => item.id === movement.product_id)
+      const unitPrice = Number(movement.unit_price ?? (product ? product.price : 0))
+
+      return {
+        name: product ? product.name : 'Deleted product',
+        quantity: movement.quantity,
+        unitPrice,
+        amount: movement.quantity * unitPrice
+      }
+    })
+
+    const grandTotal = lines.reduce((sum, line) => sum + line.amount, 0)
+    const receiptNumber = 'R-' + Math.max(...selected.map(movement => movement.id))
+    const saleDate = new Date(selected[selected.length - 1].created_at).toLocaleString('en-GB')
+    const money = value => 'Rs. ' + value.toLocaleString('en-PK')
+
+    const rowsHtml = lines.map(line => `
+      <tr>
+        <td>${escapeHtml(line.name)}</td>
+        <td class="num">${line.quantity}</td>
+        <td class="num">${money(line.unitPrice)}</td>
+        <td class="num">${money(line.amount)}</td>
+      </tr>`).join('')
+
+    const receiptWindow = window.open('', '_blank', 'width=420,height=640')
+
+    if (!receiptWindow) {
+      alert('Please allow pop-ups for this site to print the receipt.')
+      return
+    }
+
+    receiptWindow.document.write(`<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Receipt ${receiptNumber}</title>
+<style>
+  @page { margin: 8mm; }
+  body { font-family: Arial, sans-serif; font-size: 13px; color: #000; max-width: 300px; margin: 0 auto; padding: 12px; }
+  h1 { font-size: 18px; text-align: center; margin: 0 0 4px; }
+  .center { text-align: center; }
+  .small { font-size: 11px; color: #444; }
+  hr { border: none; border-top: 1px dashed #000; margin: 10px 0; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11px; border-bottom: 1px solid #000; padding: 4px 0; }
+  td { padding: 4px 0; vertical-align: top; }
+  .num { text-align: right; }
+  .total { font-size: 15px; font-weight: bold; }
+</style>
+</head>
+<body>
+  <h1>${escapeHtml(SHOP_NAME)}</h1>
+  ${SHOP_CONTACT ? `<div class="center small">${escapeHtml(SHOP_CONTACT)}</div>` : ''}
+  <hr />
+  <div class="small">Receipt No: ${receiptNumber}</div>
+  <div class="small">Date: ${saleDate}</div>
+  <hr />
+  <table>
+    <thead>
+      <tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr>
+    </thead>
+    <tbody>${rowsHtml}</tbody>
+  </table>
+  <hr />
+  <table><tr class="total"><td>Total</td><td class="num">${money(grandTotal)}</td></tr></table>
+  <hr />
+  <div class="center">Thank you for your purchase!</div>
+</body>
+</html>`)
+
+    receiptWindow.document.close()
+    receiptWindow.focus()
+    setTimeout(() => receiptWindow.print(), 300)
+    setReceiptSelection([])
   }
 
   // Start editing a category
@@ -872,22 +985,47 @@ const [resetMessage, setResetMessage] = useState('')
             )}
 
             <h3>Stock Movement History</h3>
+
+            <button
+              type="button"
+              onClick={printReceipt}
+              disabled={receiptSelection.length === 0}
+              style={{
+                marginBottom: '15px',
+                opacity: receiptSelection.length === 0 ? 0.5 : 1
+              }}
+            >
+              Print Receipt ({receiptSelection.length} selected)
+            </button>
+
             <table>
               <thead>
                 <tr>
+                  <th>Receipt</th>
                   <th>Date</th>
                   <th>Product</th>
                   <th>Movement</th>
                   <th>Quantity</th>
+                  <th>Unit Price</th>
                   <th>Reason</th>
                 </tr>
               </thead>
               <tbody>
                 {stockMovements.length === 0 ? (
-                  <tr><td colSpan="5">No stock movements recorded yet.</td></tr>
+                  <tr><td colSpan="7">No stock movements recorded yet.</td></tr>
                 ) : (
                   stockMovements.map(movement => (
                     <tr key={movement.id}>
+                      <td>
+                        {movement.type === 'Stock Out' && (
+                          <input
+                            type="checkbox"
+                            checked={receiptSelection.includes(movement.id)}
+                            onChange={() => toggleReceiptSelection(movement.id)}
+                            style={{ width: 'auto', padding: 0 }}
+                          />
+                        )}
+                      </td>
                       <td>{new Date(movement.created_at).toLocaleString()}</td>
                       <td>
                         {products.find(product => product.id === movement.product_id)?.name
@@ -895,6 +1033,11 @@ const [resetMessage, setResetMessage] = useState('')
                       </td>
                       <td>{movement.type}</td>
                       <td>{movement.quantity}</td>
+                      <td>
+                        {movement.unit_price !== null && movement.unit_price !== undefined
+                          ? 'Rs. ' + Number(movement.unit_price).toLocaleString('en-PK')
+                          : '-'}
+                      </td>
                       <td>{movement.reason}</td>
                     </tr>
                   ))

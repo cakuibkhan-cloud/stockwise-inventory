@@ -156,6 +156,7 @@ const [resetMessage, setResetMessage] = useState('')
   const [movementType, setMovementType] = useState('Stock In')
   const [movementQuantity, setMovementQuantity] = useState('')
   const [movementReason, setMovementReason] = useState('')
+  const [customerName, setCustomerName] = useState('')
 
   // Stock movement history (stored in Supabase)
   const [stockMovements, setStockMovements] = useState([])
@@ -372,6 +373,7 @@ const [resetMessage, setResetMessage] = useState('')
           type: movementType,
           quantity: amount,
           unit_price: movementType === 'Stock Out' ? product.price : null,
+          customer_name: customerName.trim() || null,
           reason: movementReason.trim()
         }
       ])
@@ -385,6 +387,7 @@ const [resetMessage, setResetMessage] = useState('')
 
     setMovementQuantity('')
     setMovementReason('')
+    setCustomerName('')
     setSelectedProduct('')
   }
 
@@ -454,6 +457,9 @@ const [resetMessage, setResetMessage] = useState('')
     const grandTotal = lines.reduce((sum, line) => sum + line.amount, 0)
     const receiptNumber = 'R-' + Math.max(...selected.map(movement => movement.id))
     const saleDate = new Date(selected[selected.length - 1].created_at).toLocaleString('en-GB')
+    const customerNames = [...new Set(
+      selected.map(movement => movement.customer_name).filter(Boolean)
+    )]
     const money = value => 'Rs. ' + value.toLocaleString('en-PK')
 
     const rowsHtml = lines.map(line => `
@@ -477,8 +483,8 @@ const [resetMessage, setResetMessage] = useState('')
 <meta charset="utf-8" />
 <title>Receipt ${receiptNumber}</title>
 <style>
-  @page { margin: 8mm; }
-  body { font-family: Arial, sans-serif; font-size: 13px; color: #000; max-width: 300px; margin: 0 auto; padding: 12px; }
+  @page { margin: 0; }
+  body { font-family: Arial, sans-serif; font-size: 13px; color: #000; max-width: 300px; margin: 0 auto; padding: 10mm 6mm; }
   h1 { font-size: 18px; text-align: center; margin: 0 0 4px; }
   .center { text-align: center; }
   .small { font-size: 11px; color: #444; }
@@ -496,6 +502,7 @@ const [resetMessage, setResetMessage] = useState('')
   <hr />
   <div class="small">Receipt No: ${receiptNumber}</div>
   <div class="small">Date: ${saleDate}</div>
+  ${customerNames.length ? `<div class="small">Customer: ${escapeHtml(customerNames.join(', '))}</div>` : ''}
   <hr />
   <table>
     <thead>
@@ -980,6 +987,13 @@ const [resetMessage, setResetMessage] = useState('')
                   required
                 />
 
+                <input
+                  type="text"
+                  placeholder="Customer Name (optional)"
+                  value={customerName}
+                  onChange={event => setCustomerName(event.target.value)}
+                />
+
                 <button type="submit">Record Stock Movement</button>
               </form>
             )}
@@ -1007,12 +1021,13 @@ const [resetMessage, setResetMessage] = useState('')
                   <th>Movement</th>
                   <th>Quantity</th>
                   <th>Unit Price</th>
+                  <th>Customer</th>
                   <th>Reason</th>
                 </tr>
               </thead>
               <tbody>
                 {stockMovements.length === 0 ? (
-                  <tr><td colSpan="7">No stock movements recorded yet.</td></tr>
+                  <tr><td colSpan="8">No stock movements recorded yet.</td></tr>
                 ) : (
                   stockMovements.map(movement => (
                     <tr key={movement.id}>
@@ -1038,6 +1053,7 @@ const [resetMessage, setResetMessage] = useState('')
                           ? 'Rs. ' + Number(movement.unit_price).toLocaleString('en-PK')
                           : '-'}
                       </td>
+                      <td>{movement.customer_name || '-'}</td>
                       <td>{movement.reason}</td>
                     </tr>
                   ))

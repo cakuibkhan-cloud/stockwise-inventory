@@ -98,7 +98,7 @@ function sumRows(rows) {
   )
 }
 
-function Reports({ products, stockMovements }) {
+function Reports({ products, stockMovements, categories }) {
   const [reportView, setReportView] = useState('Period')
   const [reportCategory, setReportCategory] = useState('')
   const [reportProduct, setReportProduct] = useState('')
@@ -108,9 +108,12 @@ function Reports({ products, stockMovements }) {
 
   const productMap = new Map(products.map(product => [product.id, product]))
 
-  const categoryOptions = [...new Set(
-    products.map(product => product.category).filter(Boolean)
-  )].sort()
+  // Categories come from the Categories page; any category still used by
+  // an older product is kept too, so no product becomes unfilterable
+  const categoryOptions = [...new Set([
+    ...categories.map(item => item.name),
+    ...products.map(product => product.category)
+  ].filter(Boolean))].sort()
 
   const productOptions = products
     .filter(product => !reportCategory || product.category === reportCategory)

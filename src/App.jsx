@@ -3,6 +3,8 @@ import { supabase } from './supabase'
 import './App.css'
 import Reports from './Reports'
 
+const NEW_CATEGORY = '__new__'
+
 function App() {
 
   const [activePage, setActivePage] = useState('Dashboard')
@@ -18,29 +20,8 @@ const [resetMessage, setResetMessage] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
- // Send a password reset email
-async function handleForgotPassword() {
-  setLoginError('')
-  setLoginMessage('')
-
-  if (!email.trim()) {
-    setLoginError('Enter your email address above first, then click Forgot password.')
-    return
-  }
-
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-    redirectTo: window.location.origin
-  })
-
-  if (error) {
-    setLoginError(error.message)
-    return
-  }
-
-  setLoginMessage('Password reset link sent. Check your email, including the spam folder.')
-}
   const [loginLoading, setLoginLoading] = useState(false)
-const [loginMessage, setLoginMessage] = useState('')
+  const [loginMessage, setLoginMessage] = useState('')
 
     useEffect(() => {
     supabase.auth.getSession().then(({ data, error }) => {
@@ -83,6 +64,28 @@ const [loginMessage, setLoginMessage] = useState('')
 
     setLoginLoading(false)
   }
+  // Send a password reset email
+  async function handleForgotPassword() {
+    setLoginError('')
+    setLoginMessage('')
+
+    if (!email.trim()) {
+      setLoginError('Enter your email address above first, then click Forgot password.')
+      return
+    }
+
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: window.location.origin
+    })
+
+    if (error) {
+      setLoginError(error.message)
+      return
+    }
+
+    setLoginMessage('Password reset link sent. Check your email, including the spam folder.')
+  }
+
   async function handlePasswordReset(event) {
     event.preventDefault()
     setResetMessage('')
@@ -125,6 +128,7 @@ const [loginMessage, setLoginMessage] = useState('')
   const [category, setCategory] = useState('')
   const [quantity, setQuantity] = useState('')
   const [price, setPrice] = useState('')
+  const [newProductCategory, setNewProductCategory] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
 
   // Category management (stored in Supabase)
@@ -140,7 +144,7 @@ const [loginMessage, setLoginMessage] = useState('')
 
   // Stock movement history (stored in Supabase)
   const [stockMovements, setStockMovements] = useState([])
-const [reportPeriod, setReportPeriod] = useState('Daily')
+
     // Load products from Supabase
   async function loadProducts() {
     setProductsLoading(true)
@@ -204,6 +208,7 @@ const [reportPeriod, setReportPeriod] = useState('Daily')
     setCategory('')
     setQuantity('')
     setPrice('')
+    setNewProductCategory('')
     setEditingId(null)
     setShowForm(false)
   }
@@ -244,13 +249,44 @@ const [reportPeriod, setReportPeriod] = useState('Daily')
   async function addProduct(event) {
     event.preventDefault()
 
-    if (!name.trim() || !category.trim() || quantity === '' || price === '') {
+    let categoryName = category.trim()
+
+    // Create the new category first if "New Category" was chosen
+    if (category === NEW_CATEGORY) {
+      categoryName = newProductCategory.trim()
+
+      if (!categoryName) {
+        alert('Please enter the new category name.')
+        return
+      }
+
+      const existing = categories.find(
+        item => item.name.toLowerCase() === categoryName.toLowerCase()
+      )
+
+      if (existing) {
+        categoryName = existing.name
+      } else {
+        const { error: categoryError } = await supabase
+          .from('categories')
+          .insert([{ name: categoryName }])
+
+        if (categoryError) {
+          alert('Unable to save category: ' + categoryError.message)
+          return
+        }
+
+        await loadCategories()
+      }
+    }
+
+    if (!name.trim() || !categoryName || quantity === '' || price === '') {
       return
     }
 
     const productData = {
       name: name.trim(),
-      category: category.trim(),
+      category: categoryName,
       quantity: Number(quantity),
       price: Number(price)
     }
@@ -365,70 +401,7 @@ const [reportPeriod, setReportPeriod] = useState('Daily')
     await loadCategories()
     setNewCategory('')
   }
-// Reports: group stock movements by day, week or month
-function getPeriodKey(dateString, period) {
-  const date = new Date(dateString)
 
-  if (period === 'Monthly') {
-    return date.toLocaleDateString('en-CA').slice(0, 7)
-  }
-
-  if (period === 'Weekly') {
-    const weekStart = new Date(date)
-    const day = weekStart.getDay()
-    const diff = day === 0 ? -6 : 1 - day
-    weekStart.setDate(weekStart.getDate() + diff)
-    return weekStart.toLocaleDateString('en-CA')
-  }
-
-  return date.toLocaleDateString('en-CA')
-}
-
-function formatPeriodLabel(key, period) {
-  if (period === 'Monthly') {
-    const [year, month] = key.split('-').map(Number)
-    return new Date(year, month - 1, 1)
-      .toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
-  }
-
-  const [year, month, day] = key.split('-').map(Number)
-  const label = new Date(year, month - 1, day)
-    .toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-
-  return period === 'Weekly' ? `Week of ${label}` : label
-}
-
-const reportGroups = {}
-
-stockMovements.forEach(movement => {
-  const key = getPeriodKey(movement.created_at, reportPeriod)
-  const product = products.find(item => item.id === movement.product_id)
-
-  if (!reportGroups[key]) {
-    reportGroups[key] = { key, stockIn: 0, stockOut: 0, movements: 0, stockOutValue: 0 }
-  }
-
-  reportGroups[key].movements += 1
-
-  if (movement.type === 'Stock In') {
-    reportGroups[key].stockIn += movement.quantity
-  } else {
-    reportGroups[key].stockOut += movement.quantity
-    reportGroups[key].stockOutValue += movement.quantity * (product ? product.price : 0)
-  }
-})
-
-const reportRows = Object.values(reportGroups).sort((a, b) => b.key.localeCompare(a.key))
-
-const reportTotals = reportRows.reduce(
-  (totals, row) => ({
-    stockIn: totals.stockIn + row.stockIn,
-    stockOut: totals.stockOut + row.stockOut,
-    movements: totals.movements + row.movements,
-    stockOutValue: totals.stockOutValue + row.stockOutValue
-  }),
-  { stockIn: 0, stockOut: 0, movements: 0, stockOutValue: 0 }
-)
   const totalProducts = products.length
 
   const stockValue = products.reduce(
@@ -532,20 +505,20 @@ const reportTotals = reportRows.reduce(
             )}
 
             {loginMessage && (
-  <p style={{ color: '#16a34a' }}>{loginMessage}</p>
-)}
+              <p style={{ color: '#16a34a' }}>{loginMessage}</p>
+            )}
 
-<button type="submit" disabled={loginLoading}>
-  {loginLoading ? 'Signing in...' : 'Sign In'}
-</button>
+            <button type="submit" disabled={loginLoading}>
+              {loginLoading ? 'Signing in...' : 'Sign In'}
+            </button>
 
-<button
-  type="button"
-  onClick={handleForgotPassword}
-  style={{ background: 'none', color: '#2563eb', padding: '10px 0' }}
->
-  Forgot password?
-</button>
+            <button
+              type="button"
+              onClick={handleForgotPassword}
+              style={{ background: 'none', color: '#2563eb', padding: '10px 0' }}
+            >
+              Forgot password?
+            </button>
           </form>
         </div>
       </div>
@@ -582,7 +555,7 @@ const reportTotals = reportRows.reduce(
               {activePage === 'Dashboard' && 'Welcome to your inventory overview.'}
               {activePage === 'Products' && 'Manage your products and inventory.'}
               {activePage === 'Categories' && 'Manage your product categories.'}
-             {activePage === 'Reports' && 'Daily, weekly and monthly stock summaries.'}
+              {activePage === 'Reports' && 'Daily, weekly and monthly stock summaries.'}
               {activePage === 'Stock Management' && 'Record and review stock movements.'}
               {!['Dashboard', 'Products', 'Categories', 'Stock Management', 'Reports'].includes(activePage) &&
                 `${activePage} section is coming soon.`}
@@ -643,13 +616,31 @@ const reportTotals = reportRows.reduce(
                     onChange={event => setName(event.target.value)}
                     required
                   />
-                  <input
-                    type="text"
-                    placeholder="Category"
+                  <select
                     value={category}
                     onChange={event => setCategory(event.target.value)}
                     required
-                  />
+                  >
+                    <option value="">Select Category</option>
+                    {category && category !== NEW_CATEGORY &&
+                      !categories.some(item => item.name === category) && (
+                        <option value={category}>{category}</option>
+                    )}
+                    {categories.map(item => (
+                      <option key={item.id} value={item.name}>{item.name}</option>
+                    ))}
+                    <option value={NEW_CATEGORY}>+ New Category</option>
+                  </select>
+
+                  {category === NEW_CATEGORY && (
+                    <input
+                      type="text"
+                      placeholder="New category name"
+                      value={newProductCategory}
+                      onChange={event => setNewProductCategory(event.target.value)}
+                      required
+                    />
+                  )}
                   <input
                     type="number"
                     placeholder="Quantity"
@@ -868,11 +859,15 @@ const reportTotals = reportRows.reduce(
           </section>
         )}
 
-       {activePage === 'Reports' && (
-  <Reports products={products} stockMovements={stockMovements} />
-)}
+        {activePage === 'Reports' && (
+          <Reports
+            products={products}
+            stockMovements={stockMovements}
+            categories={categories}
+          />
+        )}
 
-{activePage === 'Settings' && (
+        {activePage === 'Settings' && (
           <section className="products">
             <h2>{activePage}</h2>
             <p>This section will be developed later.</p>

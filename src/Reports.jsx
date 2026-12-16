@@ -80,6 +80,9 @@ function addToGroup(group, movement, price) {
 
   if (movement.type === 'Stock In') {
     group.stockIn += movement.quantity
+  } else if (movement.type === 'Return') {
+    group.returned += movement.quantity
+    group.refundValue += movement.quantity * price
   } else {
     group.stockOut += movement.quantity
     group.stockOutValue += movement.quantity * price
@@ -91,10 +94,12 @@ function sumRows(rows) {
     (totals, row) => ({
       stockIn: totals.stockIn + row.stockIn,
       stockOut: totals.stockOut + row.stockOut,
+      returned: totals.returned + row.returned,
       movements: totals.movements + row.movements,
-      stockOutValue: totals.stockOutValue + row.stockOutValue
+      stockOutValue: totals.stockOutValue + row.stockOutValue,
+      refundValue: totals.refundValue + row.refundValue
     }),
-    { stockIn: 0, stockOut: 0, movements: 0, stockOutValue: 0 }
+    { stockIn: 0, stockOut: 0, returned: 0, movements: 0, stockOutValue: 0, refundValue: 0 }
   )
 }
 
@@ -152,7 +157,15 @@ function Reports({ products, stockMovements, categories }) {
     const product = productMap.get(movement.product_id)
 
     if (!periodGroups[key]) {
-      periodGroups[key] = { key, stockIn: 0, stockOut: 0, movements: 0, stockOutValue: 0 }
+      periodGroups[key] = {
+        key,
+        stockIn: 0,
+        stockOut: 0,
+        returned: 0,
+        movements: 0,
+        stockOutValue: 0,
+        refundValue: 0
+      }
     }
 
     addToGroup(
@@ -180,8 +193,10 @@ function Reports({ products, stockMovements, categories }) {
         currentStock: product ? product.quantity : '-',
         stockIn: 0,
         stockOut: 0,
+        returned: 0,
         movements: 0,
-        stockOutValue: 0
+        stockOutValue: 0,
+        refundValue: 0
       }
     }
 
@@ -197,7 +212,7 @@ function Reports({ products, stockMovements, categories }) {
 
   const rows = reportView === 'Period' ? periodRows : productRows
   const totals = sumRows(rows)
-  const columnCount = reportView === 'Period' ? 5 : 7
+  const columnCount = reportView === 'Period' ? 8 : 10
 
   return (
     <section className="products">
@@ -284,6 +299,7 @@ function Reports({ products, stockMovements, categories }) {
             <option value="All">All Movements</option>
             <option value="Stock In">Stock In</option>
             <option value="Stock Out">Stock Out</option>
+            <option value="Return">Return</option>
           </select>
         </div>
 
@@ -310,8 +326,11 @@ function Reports({ products, stockMovements, categories }) {
               <th>Period</th>
               <th>Stock In (units)</th>
               <th>Stock Out (units)</th>
+              <th>Returned (units)</th>
               <th>Movements</th>
-              <th>Stock Out Value</th>
+              <th>Sales Value</th>
+              <th>Refunds</th>
+              <th>Net Sales</th>
             </tr>
           ) : (
             <tr>
@@ -319,8 +338,11 @@ function Reports({ products, stockMovements, categories }) {
               <th>Category</th>
               <th>Stock In (units)</th>
               <th>Stock Out (units)</th>
+              <th>Returned (units)</th>
               <th>Movements</th>
-              <th>Stock Out Value</th>
+              <th>Sales Value</th>
+              <th>Refunds</th>
+              <th>Net Sales</th>
               <th>Current Stock</th>
             </tr>
           )}
@@ -339,8 +361,11 @@ function Reports({ products, stockMovements, categories }) {
                       <td>{formatPeriodLabel(row.key, reportPeriod)}</td>
                       <td>{row.stockIn}</td>
                       <td>{row.stockOut}</td>
+                      <td>{row.returned}</td>
                       <td>{row.movements}</td>
                       <td>Rs. {row.stockOutValue.toLocaleString('en-PK')}</td>
+                      <td>Rs. {row.refundValue.toLocaleString('en-PK')}</td>
+                      <td>Rs. {(row.stockOutValue - row.refundValue).toLocaleString('en-PK')}</td>
                     </tr>
                   ))
                 : productRows.map(row => (
@@ -349,8 +374,11 @@ function Reports({ products, stockMovements, categories }) {
                       <td>{row.category}</td>
                       <td>{row.stockIn}</td>
                       <td>{row.stockOut}</td>
+                      <td>{row.returned}</td>
                       <td>{row.movements}</td>
                       <td>Rs. {row.stockOutValue.toLocaleString('en-PK')}</td>
+                      <td>Rs. {row.refundValue.toLocaleString('en-PK')}</td>
+                      <td>Rs. {(row.stockOutValue - row.refundValue).toLocaleString('en-PK')}</td>
                       <td>{row.currentStock}</td>
                     </tr>
                   ))}
@@ -360,8 +388,11 @@ function Reports({ products, stockMovements, categories }) {
                 {reportView === 'Product' && <td></td>}
                 <td>{totals.stockIn}</td>
                 <td>{totals.stockOut}</td>
+                <td>{totals.returned}</td>
                 <td>{totals.movements}</td>
                 <td>Rs. {totals.stockOutValue.toLocaleString('en-PK')}</td>
+                <td>Rs. {totals.refundValue.toLocaleString('en-PK')}</td>
+                <td>Rs. {(totals.stockOutValue - totals.refundValue).toLocaleString('en-PK')}</td>
                 {reportView === 'Product' && <td></td>}
               </tr>
             </>

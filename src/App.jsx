@@ -2,22 +2,12 @@ import { useState, useEffect } from 'react'
 import { supabase } from './supabase'
 import './App.css'
 import Reports from './Reports'
+import Sales from './Sales'
+import Returns from './Returns'
+import { printDocument } from './receipt'
 
 const NEW_CATEGORY = '__new__'
 
-// Shown at the top of printed receipts - change these to your shop's details
-const SHOP_NAME = 'Shahab Traders'
-const SHOP_CONTACT = '+923440005622'
-
-// Makes text safe to place inside the receipt's HTML
-function escapeHtml(text) {
-  return String(text)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
 
 function App() {
 
@@ -431,16 +421,19 @@ const [resetMessage, setResetMessage] = useState('')
     )
   }
 
-  // Print one receipt for all ticked Stock Out rows
-  function printReceipt() {
+  // Print a separate receipt for the ticked rows of one type
+  // ('Stock Out' = sale receipt, 'Stock In' = stock in receipt)
+  function printSelected(type) {
     const selected = stockMovements
-      .filter(movement => receiptSelection.includes(movement.id))
+      .filter(movement => receiptSelection.includes(movement.id) && movement.type === type)
       .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
 
     if (selected.length === 0) {
-      alert('Select at least one Stock Out row to print a receipt.')
+      alert('Tick at least one ' + type + ' row first.')
       return
     }
+
+    const isSale = type === 'Stock Out'
 
     const lines = selected.map(movement => {
       const product = products.find(item => item.id === movement.product_id)
@@ -454,74 +447,34 @@ const [resetMessage, setResetMessage] = useState('')
       }
     })
 
-    const grandTotal = lines.reduce((sum, line) => sum + line.amount, 0)
-    const receiptNumber = 'R-' + Math.max(...selected.map(movement => movement.id))
-    const saleDate = new Date(selected[selected.length - 1].created_at).toLocaleString('en-GB')
     const customerNames = [...new Set(
       selected.map(movement => movement.customer_name).filter(Boolean)
     )]
-    const money = value => 'Rs. ' + value.toLocaleString('en-PK')
 
-    const rowsHtml = lines.map(line => `
-      <tr>
-        <td>${escapeHtml(line.name)}</td>
-        <td class="num">${line.quantity}</td>
-        <td class="num">${money(line.unitPrice)}</td>
-        <td class="num">${money(line.amount)}</td>
-      </tr>`).join('')
+    const printed = printDocument({
+      title: isSale ? 'Sale Receipt' : 'Stock In Receipt',
+      number: (isSale ? 'R-' : 'SI-') + Math.max(...selected.map(movement => movement.id)),
+      date: new Date(selected[selected.length - 1].created_at).toLocaleString('en-GB'),
+      partyLabel: 'Customer',
+      partyNames: customerNames,
+      lines,
+      showPrices: isSale
+    })
 
-    const receiptWindow = window.open('', '_blank', 'width=420,height=640')
-
-    if (!receiptWindow) {
-      alert('Please allow pop-ups for this site to print the receipt.')
-      return
+    if (printed) {
+      setReceiptSelection(current =>
+        current.filter(id => !selected.some(movement => movement.id === id))
+      )
     }
-
-    receiptWindow.document.write(`<!doctype html>
-<html>
-<head>
-<meta charset="utf-8" />
-<title>Receipt ${receiptNumber}</title>
-<style>
-  @page { margin: 0; }
-  body { font-family: Arial, sans-serif; font-size: 13px; color: #000; max-width: 300px; margin: 0 auto; padding: 10mm 6mm; }
-  h1 { font-size: 18px; text-align: center; margin: 0 0 4px; }
-  .center { text-align: center; }
-  .small { font-size: 11px; color: #444; }
-  hr { border: none; border-top: 1px dashed #000; margin: 10px 0; }
-  table { width: 100%; border-collapse: collapse; }
-  th { text-align: left; font-size: 11px; border-bottom: 1px solid #000; padding: 4px 0; }
-  td { padding: 4px 0; vertical-align: top; }
-  .num { text-align: right; }
-  .total { font-size: 15px; font-weight: bold; }
-</style>
-</head>
-<body>
-  <h1>${escapeHtml(SHOP_NAME)}</h1>
-  ${SHOP_CONTACT ? `<div class="center small">${escapeHtml(SHOP_CONTACT)}</div>` : ''}
-  <hr />
-  <div class="small">Receipt No: ${receiptNumber}</div>
-  <div class="small">Date: ${saleDate}</div>
-  ${customerNames.length ? `<div class="small">Customer: ${escapeHtml(customerNames.join(', '))}</div>` : ''}
-  <hr />
-  <table>
-    <thead>
-      <tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr>
-    </thead>
-    <tbody>${rowsHtml}</tbody>
-  </table>
-  <hr />
-  <table><tr class="total"><td>Total</td><td class="num">${money(grandTotal)}</td></tr></table>
-  <hr />
-  <div class="center">Thank you for your purchase!</div>
-</body>
-</html>`)
-
-    receiptWindow.document.close()
-    receiptWindow.focus()
-    setTimeout(() => receiptWindow.print(), 300)
-    setReceiptSelection([])
   }
+
+  const selectedSaleCount = stockMovements.filter(
+    movement => receiptSelection.includes(movement.id) && movement.type === 'Stock Out'
+  ).length
+
+  const selectedStockInCount = stockMovements.filter(
+    movement => receiptSelection.includes(movement.id) && movement.type === 'Stock In'
+  ).length
 
   // Start editing a category
   function startEditCategory(item) {
@@ -636,6 +589,8 @@ const [resetMessage, setResetMessage] = useState('')
     'Dashboard',
     'Products',
     'Categories',
+    'Sales',
+    'Returns',
     'Stock Management',
     'Reports',
     'Settings'
@@ -768,8 +723,10 @@ const [resetMessage, setResetMessage] = useState('')
               {activePage === 'Products' && 'Manage your products and inventory.'}
               {activePage === 'Categories' && 'Manage your product categories.'}
               {activePage === 'Reports' && 'Daily, weekly and monthly stock summaries.'}
+              {activePage === 'Sales' && 'Sell items to a customer and print the receipt.'}
+              {activePage === 'Returns' && 'Return or exchange items from a past sale.'}
               {activePage === 'Stock Management' && 'Record and review stock movements.'}
-              {!['Dashboard', 'Products', 'Categories', 'Stock Management', 'Reports'].includes(activePage) &&
+              {!['Dashboard', 'Products', 'Categories', 'Stock Management', 'Reports', 'Sales', 'Returns'].includes(activePage) &&
                 `${activePage} section is coming soon.`}
             </p>
           </div>
@@ -1000,17 +957,28 @@ const [resetMessage, setResetMessage] = useState('')
 
             <h3>Stock Movement History</h3>
 
-            <button
-              type="button"
-              onClick={printReceipt}
-              disabled={receiptSelection.length === 0}
-              style={{
-                marginBottom: '15px',
-                opacity: receiptSelection.length === 0 ? 0.5 : 1
-              }}
-            >
-              Print Receipt ({receiptSelection.length} selected)
-            </button>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '15px' }}>
+              <button
+                type="button"
+                onClick={() => printSelected('Stock Out')}
+                disabled={selectedSaleCount === 0}
+                style={{ opacity: selectedSaleCount === 0 ? 0.5 : 1 }}
+              >
+                Print Sale Receipt ({selectedSaleCount})
+              </button>
+
+              <button
+                type="button"
+                onClick={() => printSelected('Stock In')}
+                disabled={selectedStockInCount === 0}
+                style={{
+                  background: '#0f766e',
+                  opacity: selectedStockInCount === 0 ? 0.5 : 1
+                }}
+              >
+                Print Stock In Receipt ({selectedStockInCount})
+              </button>
+            </div>
 
             <table>
               <thead>
@@ -1032,14 +1000,12 @@ const [resetMessage, setResetMessage] = useState('')
                   stockMovements.map(movement => (
                     <tr key={movement.id}>
                       <td>
-                        {movement.type === 'Stock Out' && (
-                          <input
-                            type="checkbox"
-                            checked={receiptSelection.includes(movement.id)}
-                            onChange={() => toggleReceiptSelection(movement.id)}
-                            style={{ width: 'auto', padding: 0 }}
-                          />
-                        )}
+                        <input
+                          type="checkbox"
+                          checked={receiptSelection.includes(movement.id)}
+                          onChange={() => toggleReceiptSelection(movement.id)}
+                          style={{ width: 'auto', padding: 0 }}
+                        />
                       </td>
                       <td>{new Date(movement.created_at).toLocaleString()}</td>
                       <td>
@@ -1162,6 +1128,25 @@ const [resetMessage, setResetMessage] = useState('')
           </section>
         )}
 
+        {activePage === 'Sales' && (
+          <Sales
+            products={products}
+            onSaleSaved={async () => {
+              await loadProducts()
+              await loadStockMovements()
+            }}
+          />
+        )}
+        {activePage === 'Returns' && (
+  <Returns
+    products={products}
+    stockMovements={stockMovements}
+    onSaved={async () => {
+      await loadProducts()
+      await loadStockMovements()
+    }}
+  />
+)}
         {activePage === 'Reports' && (
           <Reports
             products={products}

@@ -1,0 +1,255 @@
+import { useState } from 'react'
+import { supabase } from './supabase'
+import { printDocument } from './receipt'
+
+function Sales({ products, onSaleSaved }) {
+  const [customerName, setCustomerName] = useState('')
+  const [selectedProduct, setSelectedProduct] = useState('')
+  const [quantity, setQuantity] = useState('')
+  const [cart, setCart] = useState([])
+  const [saving, setSaving] = useState(false)
+
+  const productMap = new Map(products.map(product => [product.id, product]))
+
+  // Items in the current sale, with the latest product name and price
+  const cartLines = cart
+    .map(line => {
+      const product = productMap.get(line.productId)
+
+      if (!product) return null
+
+      const unitPrice = Number(product.price)
+
+      return {
+        productId: line.productId,
+        name: product.name,
+        quantity: line.quantity,
+        unitPrice,
+        amount: line.quantity * unitPrice
+      }
+    })
+    .filter(Boolean)
+
+  const cartTotal = cartLines.reduce((sum, line) => sum + line.amount, 0)
+
+  function quantityInCart(productId) {
+    const line = cart.find(item => item.productId === productId)
+    return line ? line.quantity : 0
+  }
+
+  function addToCart(event) {
+    event.preventDefault()
+
+    const product = productMap.get(Number(selectedProduct))
+    const amount = Number(quantity)
+
+    if (!product || !Number.isInteger(amount) || amount <= 0) {
+      alert('Please select a product and enter a valid quantity.')
+      return
+    }
+
+    const stillAvailable = product.quantity - quantityInCart(product.id)
+
+    if (amount > stillAvailable) {
+      alert('Not enough stock available! Remaining for this sale: ' + stillAvailable)
+      return
+    }
+
+    setCart(current => {
+      const existing = current.find(line => line.productId === product.id)
+
+      if (existing) {
+        return current.map(line =>
+          line.productId === product.id
+            ? { ...line, quantity: line.quantity + amount }
+            : line
+        )
+      }
+
+      return [...current, { productId: product.id, quantity: amount }]
+    })
+
+    setSelectedProduct('')
+    setQuantity('')
+  }
+
+  function removeFromCart(productId) {
+    setCart(current => current.filter(line => line.productId !== productId))
+  }
+
+  async function completeSale() {
+    if (cartLines.length === 0) {
+      alert('Add at least one item to the sale.')
+      return
+    }
+
+    setSaving(true)
+
+    // Check the stock again using the latest quantities
+    for (const line of cartLines) {
+      const product = productMap.get(line.productId)
+
+      if (line.quantity > product.quantity) {
+        alert('Not enough stock for ' + line.name + '. Available: ' + product.quantity)
+        setSaving(false)
+        return
+      }
+    }
+
+    // Reduce the stock of each item
+    for (const line of cartLines) {
+      const product = productMap.get(line.productId)
+
+      const { error } = await supabase
+        .from('products')
+        .update({ quantity: product.quantity - line.quantity })
+        .eq('id', line.productId)
+
+      if (error) {
+        alert('Unable to update stock for ' + line.name + ': ' + error.message)
+        await onSaleSaved()
+        setSaving(false)
+        return
+      }
+    }
+
+    // Save the sale in the stock movement history
+    const customer = customerName.trim()
+
+    const { data, error: movementError } = await supabase
+      .from('stock_movements')
+      .insert(
+        cartLines.map(line => ({
+          product_id: line.productId,
+          type: 'Stock Out',
+          quantity: line.quantity,
+          unit_price: line.unitPrice,
+          customer_name: customer || null,
+          reason: 'Sale'
+        }))
+      )
+      .select('id')
+
+    if (movementError) {
+      alert('Stock was updated, but the sale history could not be saved: ' + movementError.message)
+    }
+
+    await onSaleSaved()
+
+    const receiptNumber = data && data.length > 0
+      ? 'R-' + Math.max(...data.map(row => row.id))
+      : 'R-' + Date.now().toString().slice(-6)
+
+    printDocument({
+      title: 'Sale Receipt',
+      number: receiptNumber,
+      date: new Date().toLocaleString('en-GB'),
+      partyLabel: 'Customer',
+      partyNames: customer ? [customer] : [],
+      lines: cartLines,
+      showPrices: true
+    })
+
+    setCart([])
+    setCustomerName('')
+    setSaving(false)
+  }
+
+  const availableProducts = products.filter(product => product.quantity > 0)
+
+  return (
+    <section className="products form-section">
+      <h2>New Sale</h2>
+      <p>Add the items the customer is buying, then complete the sale to print one receipt.</p>
+
+      <form onSubmit={addToCart}>
+        <input
+          type="text"
+          placeholder="Customer Name (optional)"
+          value={customerName}
+          onChange={event => setCustomerName(event.target.value)}
+        />
+
+        <select
+          value={selectedProduct}
+          onChange={event => setSelectedProduct(event.target.value)}
+          required
+        >
+          <option value="">Select Product</option>
+          {availableProducts.map(product => (
+            <option key={product.id} value={product.id}>
+              {product.name} (Available: {product.quantity}, Rs. {Number(product.price).toLocaleString('en-PK')})
+            </option>
+          ))}
+        </select>
+
+        <input
+          type="number"
+          placeholder="Quantity"
+          min="1"
+          step="1"
+          value={quantity}
+          onChange={event => setQuantity(event.target.value)}
+          required
+        />
+
+        <button type="submit">Add Item</button>
+      </form>
+
+      <h3>Items in this sale</h3>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Quantity</th>
+            <th>Unit Price</th>
+            <th>Amount</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {cartLines.length === 0 ? (
+            <tr><td colSpan="5">No items added yet.</td></tr>
+          ) : (
+            cartLines.map(line => (
+              <tr key={line.productId}>
+                <td>{line.name}</td>
+                <td>{line.quantity}</td>
+                <td>Rs. {line.unitPrice.toLocaleString('en-PK')}</td>
+                <td>Rs. {line.amount.toLocaleString('en-PK')}</td>
+                <td>
+                  <button
+                    type="button"
+                    onClick={() => removeFromCart(line.productId)}
+                    style={{ background: '#dc2626' }}
+                  >
+                    Remove
+                  </button>
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+
+      <p style={{ marginTop: '15px', fontWeight: 'bold' }}>
+        Total: Rs. {cartTotal.toLocaleString('en-PK')}
+      </p>
+
+      <button
+        type="button"
+        onClick={completeSale}
+        disabled={saving || cartLines.length === 0}
+        style={{
+          marginTop: '15px',
+          opacity: saving || cartLines.length === 0 ? 0.5 : 1
+        }}
+      >
+        {saving ? 'Saving...' : 'Complete Sale & Print Receipt'}
+      </button>
+    </section>
+  )
+}
+
+export default Sales

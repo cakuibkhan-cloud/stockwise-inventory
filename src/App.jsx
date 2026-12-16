@@ -4,10 +4,12 @@ import './App.css'
 import Reports from './Reports'
 import Sales from './Sales'
 import Returns from './Returns'
+import LowStockAlerts from './LowStockAlerts'
 import { printDocument } from './receipt'
 
 const NEW_CATEGORY = '__new__'
-
+// A product counts as low stock when its quantity is at or below this number
+const LOW_STOCK_LIMIT = 10
 
 function App() {
 
@@ -575,7 +577,7 @@ const [resetMessage, setResetMessage] = useState('')
   )
 
   const lowStock = products.filter(
-    product => product.quantity > 0 && product.quantity <= 10
+    product => product.quantity > 0 && product.quantity <= LOW_STOCK_LIMIT
   ).length
 
   const outOfStock = products.filter(product => product.quantity === 0).length
@@ -745,7 +747,16 @@ const [resetMessage, setResetMessage] = useState('')
               {showForm ? 'Close Form' : '+ Add Product'}
             </button>
           )}
-
+          <LowStockAlerts
+  products={products}
+  limit={LOW_STOCK_LIMIT}
+  onRestock={product => {
+    resetForm()
+    setActivePage('Stock Management')
+    setSelectedProduct(String(product.id))
+    setMovementType('Stock In')
+  }}
+/>
           <button type="button" onClick={handleLogout}>
             Sign Out
           </button>
@@ -871,7 +882,7 @@ const [resetMessage, setResetMessage] = useState('')
                         <td>
                           {product.quantity === 0
                             ? 'Out of Stock'
-                            : product.quantity <= 10
+                            : product.quantity <= LOW_STOCK_LIMIT
                               ? 'Low Stock'
                               : 'In Stock'}
                         </td>

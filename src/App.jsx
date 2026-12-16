@@ -366,6 +366,7 @@ const [resetMessage, setResetMessage] = useState('')
           quantity: amount,
           unit_price: movementType === 'Stock Out' ? product.price : null,
           customer_name: customerName.trim() || null,
+          recorded_by: session?.user?.email || null,
           reason: movementReason.trim()
         }
       ])
@@ -1001,12 +1002,13 @@ const [resetMessage, setResetMessage] = useState('')
                   <th>Quantity</th>
                   <th>Unit Price</th>
                   <th>Customer</th>
+                  <th>Recorded By</th>
                   <th>Reason</th>
                 </tr>
               </thead>
               <tbody>
                 {stockMovements.length === 0 ? (
-                  <tr><td colSpan="8">No stock movements recorded yet.</td></tr>
+                  <tr><td colSpan="9">No stock movements recorded yet.</td></tr>
                 ) : (
                   stockMovements.map(movement => (
                     <tr key={movement.id}>
@@ -1031,6 +1033,7 @@ const [resetMessage, setResetMessage] = useState('')
                           : '-'}
                       </td>
                       <td>{movement.customer_name || '-'}</td>
+                      <td>{movement.recorded_by ? movement.recorded_by.split('@')[0] : '-'}</td>
                       <td>{movement.reason}</td>
                     </tr>
                   ))
@@ -1142,6 +1145,7 @@ const [resetMessage, setResetMessage] = useState('')
         {activePage === 'Sales' && (
           <Sales
             products={products}
+            
             onSaleSaved={async () => {
               await loadProducts()
               await loadStockMovements()
@@ -1152,6 +1156,7 @@ const [resetMessage, setResetMessage] = useState('')
   <Returns
     products={products}
     stockMovements={stockMovements}
+    userEmail={session?.user?.email}
     onSaved={async () => {
       await loadProducts()
       await loadStockMovements()

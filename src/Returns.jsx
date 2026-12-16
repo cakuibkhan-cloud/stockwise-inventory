@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { supabase } from './supabase'
 import { printReturnDocument } from './receipt'
 
-function Returns({ products, stockMovements, onSaved }) {
+function Returns({ products, stockMovements, onSaved, userEmail}) {
   const [search, setSearch] = useState('')
   const [returnQty, setReturnQty] = useState({})
   const [returnCondition, setReturnCondition] = useState({})
@@ -202,7 +202,8 @@ function Returns({ products, stockMovements, onSaved }) {
         customer_name: row.movement.customer_name || null,
         reason: row.condition === 'Damaged' ? 'Return (damaged)' : 'Return',
         return_of: row.movement.id,
-        return_condition: row.condition
+        return_condition: row.condition,
+        recorded_by: userEmail || null
       })),
       ...activeNewLines.map(line => ({
         product_id: line.productId,
@@ -210,7 +211,8 @@ function Returns({ products, stockMovements, onSaved }) {
         quantity: line.quantity,
         unit_price: line.unitPrice,
         customer_name: customer,
-        reason: 'Exchange'
+        reason: 'Exchange',
+        recorded_by: userEmail || null
       }))
     ]
 

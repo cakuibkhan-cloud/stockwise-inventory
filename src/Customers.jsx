@@ -1,3 +1,4 @@
+
 import { useState } from 'react'
 import { supabase } from './supabase'
 import { printStatementDocument } from './receipt'
@@ -15,9 +16,10 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
   const productMap = new Map(products.map(product => [product.id, product]))
   const money = value => 'Rs. ' + Number(value).toLocaleString('en-PK')
 
-  // Balance = credit sales - credit returns - payments (positive = customer owes you)
   const balances = {}
-  customers.forEach(customer => { balances[customer.id] = 0 })
+  customers.forEach(customer => {
+    balances[customer.id] = 0
+  })
 
   stockMovements.forEach(movement => {
     if (movement.payment_type !== 'Credit' || balances[movement.customer_id] === undefined) return
@@ -53,7 +55,11 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
 
     const { error } = await supabase
       .from('customers')
-      .insert([{ name: customerName, phone: phone.trim() || null, address: address.trim() || null }])
+      .insert([{
+        name: customerName,
+        phone: phone.trim() || null,
+        address: address.trim() || null
+      }])
 
     if (error) {
       alert('Unable to save customer: ' + error.message)
@@ -100,7 +106,6 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
     setSaving(false)
   }
 
-  // Ledger (statement) for the selected customer
   let entries = []
 
   if (ledgerFor) {
@@ -142,6 +147,43 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
       running += entry.debit - entry.credit
       entry.balance = running
     })
+  }
+
+  const overlayStyle = {
+    position: 'fixed',
+    inset: 0,
+    background: 'rgba(15, 23, 42, 0.65)',
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: '16px',
+    zIndex: 9999
+  }
+
+  const modalStyle = {
+    background: 'white',
+    width: '100%',
+    maxWidth: '750px',
+    maxHeight: '90vh',
+    overflowY: 'auto',
+    borderRadius: '14px',
+    padding: '25px',
+    boxShadow: '0 20px 50px rgba(0,0,0,0.25)'
+  }
+
+  const modalInputStyle = {
+    width: '100%',
+    padding: '13px',
+    border: '1px solid #cbd5e1',
+    borderRadius: '8px',
+    fontSize: '14px',
+    background: 'white',
+    color: '#1e293b'
+  }
+
+  const secondaryButtonStyle = {
+    background: '#64748b',
+    gridColumn: 'auto'
   }
 
   return (
@@ -193,12 +235,22 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
                 <td>{customer.phone || '-'}</td>
                 <td>{money(balances[customer.id] || 0)}</td>
                 <td>
-                  <button type="button" onClick={() => { setPaymentFor(customer); setLedgerFor(null) }}>
-                    Receive Payment
-                  </button>
                   <button
                     type="button"
-                    onClick={() => { setLedgerFor(customer); setPaymentFor(null) }}
+                    onClick={() => {
+                      setPaymentFor(customer)
+                      setLedgerFor(null)
+                    }}
+                  >
+                    Receive Payment
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLedgerFor(customer)
+                      setPaymentFor(null)
+                    }}
                     style={{ background: '#0f766e', marginLeft: '8px' }}
                   >
                     Ledger
@@ -210,83 +262,158 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
         </tbody>
       </table>
 
+      {/* RECEIVE PAYMENT POP-UP */}
       {paymentFor && (
-        <div style={{ marginTop: '25px' }}>
-          <h3>Receive payment from {paymentFor.name}</h3>
-          <p>Current balance: {money(balances[paymentFor.id] || 0)}</p>
+        <div
+          style={overlayStyle}
+          onClick={() => {
+            if (!saving) setPaymentFor(null)
+          }}
+        >
+          <div
+            style={modalStyle}
+            onClick={event => event.stopPropagation()}
+          >
+            <h2 style={{ marginBottom: '12px' }}>
+              Receive Payment
+            </h2>
 
-          <form onSubmit={receivePayment}>
-            <input
-              type="number"
-              placeholder="Amount received (PKR)"
-              min="1"
-              step="0.01"
-              value={amount}
-              onChange={event => setAmount(event.target.value)}
-              required
-            />
-            <input
-              type="text"
-              placeholder="Note (optional)"
-              value={note}
-              onChange={event => setNote(event.target.value)}
-            />
-            <button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Payment'}</button>
-            <button type="button" onClick={() => setPaymentFor(null)} style={{ background: '#64748b' }}>
-              Cancel
-            </button>
-          </form>
+            <p style={{ marginBottom: '8px' }}>
+              Customer: <strong>{paymentFor.name}</strong>
+            </p>
+
+            <p style={{ marginBottom: '20px' }}>
+              Current balance: <strong>{money(balances[paymentFor.id] || 0)}</strong>
+            </p>
+
+            <form
+              onSubmit={receivePayment}
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr',
+                gap: '15px',
+                marginTop: '0'
+              }}
+            >
+              <input
+                style={modalInputStyle}
+                type="number"
+                placeholder="Amount received (PKR)"
+                min="0.01"
+                step="0.01"
+                value={amount}
+                onChange={event => setAmount(event.target.value)}
+                required
+              />
+
+              <input
+                style={modalInputStyle}
+                type="text"
+                placeholder="Note (optional)"
+                value={note}
+                onChange={event => setNote(event.target.value)}
+              />
+
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <button type="submit" disabled={saving}>
+                  {saving ? 'Saving...' : 'Save Payment'}
+                </button>
+
+                <button
+                  type="button"
+                  style={secondaryButtonStyle}
+                  disabled={saving}
+                  onClick={() => setPaymentFor(null)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 
+      {/* CUSTOMER LEDGER POP-UP */}
       {ledgerFor && (
-        <div style={{ marginTop: '25px' }}>
-          <h3>Ledger: {ledgerFor.name}</h3>
+        <div
+          style={overlayStyle}
+          onClick={() => setLedgerFor(null)}
+        >
+          <div
+            style={modalStyle}
+            onClick={event => event.stopPropagation()}
+          >
+            <h2 style={{ marginBottom: '10px' }}>
+              Customer Ledger
+            </h2>
 
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Details</th>
-                <th>Sale (Dr)</th>
-                <th>Return / Payment (Cr)</th>
-                <th>Balance</th>
-              </tr>
-            </thead>
-            <tbody>
-              {entries.length === 0 ? (
-                <tr><td colSpan="5">No credit sales or payments yet.</td></tr>
-              ) : (
-                entries.map((entry, index) => (
-                  <tr key={index}>
-                    <td>{new Date(entry.date).toLocaleDateString('en-GB')}</td>
-                    <td>{entry.text}</td>
-                    <td>{entry.debit ? money(entry.debit) : '-'}</td>
-                    <td>{entry.credit ? money(entry.credit) : '-'}</td>
-                    <td>{money(entry.balance)}</td>
+            <p style={{ marginBottom: '18px' }}>
+              Customer: <strong>{ledgerFor.name}</strong>
+            </p>
+
+            <div style={{ overflowX: 'auto' }}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Details</th>
+                    <th>Sale (Dr)</th>
+                    <th>Return / Payment (Cr)</th>
+                    <th>Balance</th>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                </thead>
+                <tbody>
+                  {entries.length === 0 ? (
+                    <tr>
+                      <td colSpan="5">No credit sales or payments yet.</td>
+                    </tr>
+                  ) : (
+                    entries.map((entry, index) => (
+                      <tr key={index}>
+                        <td>{new Date(entry.date).toLocaleDateString('en-GB')}</td>
+                        <td>{entry.text}</td>
+                        <td>{entry.debit ? money(entry.debit) : '-'}</td>
+                        <td>{entry.credit ? money(entry.credit) : '-'}</td>
+                        <td>{money(entry.balance)}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
 
-          <div style={{ display: 'flex', gap: '10px', marginTop: '15px', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              onClick={() => printStatementDocument({
-                customerName: ledgerFor.name,
-                date: new Date().toLocaleString('en-GB'),
-                entries,
-                balance: balances[ledgerFor.id] || 0
-              })}
-              disabled={entries.length === 0}
-              style={{ opacity: entries.length === 0 ? 0.5 : 1 }}
-            >
-              Print Statement
-            </button>
-            <button type="button" onClick={() => setLedgerFor(null)} style={{ background: '#64748b' }}>
-              Close
-            </button>
+            <h3 style={{ marginTop: '20px' }}>
+              Current Balance: {money(balances[ledgerFor.id] || 0)}
+            </h3>
+
+            <div style={{
+              display: 'flex',
+              gap: '10px',
+              marginTop: '20px',
+              flexWrap: 'wrap'
+            }}>
+              <button
+                type="button"
+                disabled={entries.length === 0}
+                style={{ opacity: entries.length === 0 ? 0.5 : 1 }}
+                onClick={() => printStatementDocument({
+                  customerName: ledgerFor.name,
+                  date: new Date().toLocaleString('en-GB'),
+                  entries,
+                  balance: balances[ledgerFor.id] || 0
+                })}
+              >
+                Print Statement
+              </button>
+
+              <button
+                type="button"
+                style={secondaryButtonStyle}
+                onClick={() => setLedgerFor(null)}
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

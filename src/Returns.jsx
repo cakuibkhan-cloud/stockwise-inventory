@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { supabase } from './supabase'
 import { printReturnDocument } from './receipt'
 
-function Returns({ products, stockMovements, onSaved, userEmail}) {
+function Returns({ products, stockMovements, onSaved, userEmail }) {
   const [search, setSearch] = useState('')
   const [returnQty, setReturnQty] = useState({})
   const [returnCondition, setReturnCondition] = useState({})
@@ -193,6 +193,8 @@ function Returns({ products, stockMovements, onSaved, userEmail}) {
     const customer =
       returnLines.map(row => row.movement.customer_name).find(Boolean) || null
 
+    const firstMovement = returnLines[0].movement
+
     const rows = [
       ...returnLines.map(row => ({
         product_id: row.product.id,
@@ -200,6 +202,8 @@ function Returns({ products, stockMovements, onSaved, userEmail}) {
         quantity: row.qty,
         unit_price: row.unitPrice,
         customer_name: row.movement.customer_name || null,
+        customer_id: row.movement.customer_id || null,
+        payment_type: row.movement.payment_type || null,
         reason: row.condition === 'Damaged' ? 'Return (damaged)' : 'Return',
         return_of: row.movement.id,
         return_condition: row.condition,
@@ -211,6 +215,8 @@ function Returns({ products, stockMovements, onSaved, userEmail}) {
         quantity: line.quantity,
         unit_price: line.unitPrice,
         customer_name: customer,
+        customer_id: firstMovement.customer_id || null,
+        payment_type: firstMovement.payment_type || null,
         reason: 'Exchange',
         recorded_by: userEmail || null
       }))

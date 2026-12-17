@@ -10,6 +10,21 @@ function LowStockAlerts({ products, limit, onRestock }) {
     .filter(product => product.quantity <= limit)
     .sort((a, b) => a.quantity - b.quantity)
 
+  // Products that are expired or expire within 30 days, soonest first
+  const todayStart = new Date()
+  todayStart.setHours(0, 0, 0, 0)
+
+  const expiryAlerts = products
+    .filter(product => product.expiry_date)
+    .map(product => ({
+      product,
+      daysLeft: Math.ceil((new Date(product.expiry_date + 'T00:00:00') - todayStart) / 86400000)
+    }))
+    .filter(item => item.daysLeft <= 30)
+    .sort((a, b) => a.daysLeft - b.daysLeft)
+
+  const totalAlerts = alerts.length + expiryAlerts.length
+
   // Show a pop-up when a product drops to the low stock limit or runs out
   useEffect(() => {
     const current = {}
@@ -65,7 +80,7 @@ function LowStockAlerts({ products, limit, onRestock }) {
           }}
         >
           🔔
-          {alerts.length > 0 && (
+          {totalAlerts > 0 && (
             <span
               style={{
                 marginLeft: '6px',
@@ -76,7 +91,7 @@ function LowStockAlerts({ products, limit, onRestock }) {
                 fontSize: '12px'
               }}
             >
-              {alerts.length}
+              {totalAlerts}
             </span>
           )}
         </button>
@@ -101,9 +116,9 @@ function LowStockAlerts({ products, limit, onRestock }) {
           >
             <div style={{ fontWeight: 'bold', marginBottom: '8px' }}>Stock alerts</div>
 
-            {alerts.length === 0 ? (
+            {totalAlerts === 0 ? (
               <div style={{ fontSize: '13px', color: '#64748b' }}>
-                All products are well stocked.
+                No stock or expiry alerts.
               </div>
             ) : (
               alerts.map(product => (
@@ -145,6 +160,25 @@ function LowStockAlerts({ products, limit, onRestock }) {
                 </div>
               ))
             )}
+
+            {expiryAlerts.length > 0 && (
+              <div style={{ fontWeight: 'bold', margin: '12px 0 4px' }}>Expiry alerts</div>
+            )}
+
+            {expiryAlerts.map(item => (
+              <div
+                key={'expiry-' + item.product.id}
+                style={{ padding: '8px 0', borderTop: '1px solid #e2e8f0' }}
+              >
+                <div style={{ fontSize: '14px' }}>{item.product.name}</div>
+                <div style={{ fontSize: '12px', color: item.daysLeft < 0 ? '#dc2626' : '#d97706' }}>
+                  {item.daysLeft < 0
+                    ? 'Expired ' + (-item.daysLeft) + ' day(s) ago'
+                    : 'Expires in ' + item.daysLeft + ' day(s)'}
+                  {item.product.batch_no ? ' · Batch ' + item.product.batch_no : ''}
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </div>

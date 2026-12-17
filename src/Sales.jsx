@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { supabase } from './supabase'
 import { printDocument } from './receipt'
 
-function Sales({ products, onSaleSaved }) {
+function Sales({ products, customers, onSaleSaved, userEmail }) {
   const [customerName, setCustomerName] = useState('')
+  const [saleCustomerId, setSaleCustomerId] = useState('')
+  const [paymentType, setPaymentType] = useState('Cash')
   const [selectedProduct, setSelectedProduct] = useState('')
   const [quantity, setQuantity] = useState('')
   const [cart, setCart] = useState([])
@@ -83,6 +85,13 @@ function Sales({ products, onSaleSaved }) {
       return
     }
 
+    const selectedCustomer = customers.find(item => String(item.id) === saleCustomerId)
+
+    if (paymentType === 'Credit' && !selectedCustomer) {
+      alert('Select a saved customer for a credit sale. You can add customers in the Customers tab.')
+      return
+    }
+
     setSaving(true)
 
     // Check the stock again using the latest quantities
@@ -114,7 +123,7 @@ function Sales({ products, onSaleSaved }) {
     }
 
     // Save the sale in the stock movement history
-    const customer = customerName.trim()
+    const customer = selectedCustomer ? selectedCustomer.name : customerName.trim()
 
     const { data, error: movementError } = await supabase
       .from('stock_movements')
@@ -125,6 +134,9 @@ function Sales({ products, onSaleSaved }) {
           quantity: line.quantity,
           unit_price: line.unitPrice,
           customer_name: customer || null,
+          customer_id: selectedCustomer ? selectedCustomer.id : null,
+          payment_type: paymentType,
+          recorded_by: userEmail || null,
           reason: 'Sale'
         }))
       )
@@ -147,11 +159,14 @@ function Sales({ products, onSaleSaved }) {
       partyLabel: 'Customer',
       partyNames: customer ? [customer] : [],
       lines: cartLines,
-      showPrices: true
+      showPrices: true,
+      extraInfo: ['Payment: ' + paymentType]
     })
 
     setCart([])
     setCustomerName('')
+    setSaleCustomerId('')
+    setPaymentType('Cash')
     setSaving(false)
   }
 
@@ -163,12 +178,26 @@ function Sales({ products, onSaleSaved }) {
       <p>Add the items the customer is buying, then complete the sale to print one receipt.</p>
 
       <form onSubmit={addToCart}>
-        <input
-          type="text"
-          placeholder="Customer Name (optional)"
-          value={customerName}
-          onChange={event => setCustomerName(event.target.value)}
-        />
+        <select value={saleCustomerId} onChange={event => setSaleCustomerId(event.target.value)}>
+          <option value="">Walk-in customer</option>
+          {customers.map(customer => (
+            <option key={customer.id} value={customer.id}>{customer.name}</option>
+          ))}
+        </select>
+
+        <select value={paymentType} onChange={event => setPaymentType(event.target.value)}>
+          <option value="Cash">Cash</option>
+          <option value="Credit">Credit (add to customer account)</option>
+        </select>
+
+        {saleCustomerId === '' && (
+          <input
+            type="text"
+            placeholder="Customer Name (optional)"
+            value={customerName}
+            onChange={event => setCustomerName(event.target.value)}
+          />
+        )}
 
         <select
           value={selectedProduct}

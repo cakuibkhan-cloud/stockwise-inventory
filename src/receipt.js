@@ -60,17 +60,22 @@ function openReceiptWindow(windowTitle, innerHtml) {
   return true
 }
 
-function infoHtml(title, number, date, partyLabel, partyNames) {
+function infoHtml(title, number, date, partyLabel, partyNames, extraInfo) {
   const partyHtml = partyNames && partyNames.length
     ? `<div class="small">${escapeHtml(partyLabel)}: ${escapeHtml(partyNames.join(', '))}</div>`
     : ''
 
+  const extraHtml = (extraInfo || [])
+    .map(line => `<div class="small">${escapeHtml(line)}</div>`)
+    .join('')
+
   return `
   <div class="title">${escapeHtml(title.toUpperCase())}</div>
   <hr />
-  <div class="small">No: ${escapeHtml(number)}</div>
+  ${number ? `<div class="small">No: ${escapeHtml(number)}</div>` : ''}
   <div class="small">Date: ${escapeHtml(date)}</div>
   ${partyHtml}
+  ${extraHtml}
   <hr />`
 }
 
@@ -92,7 +97,7 @@ function pricedTable(lines) {
 }
 
 // Sale receipt (showPrices = true) or stock in receipt (showPrices = false)
-export function printDocument({ title, number, date, partyLabel, partyNames, lines, showPrices }) {
+export function printDocument({ title, number, date, partyLabel, partyNames, lines, showPrices, extraInfo }) {
   const totalQuantity = lines.reduce((sum, line) => sum + line.quantity, 0)
   const grandTotal = lines.reduce((sum, line) => sum + line.amount, 0)
 
@@ -115,7 +120,7 @@ export function printDocument({ title, number, date, partyLabel, partyNames, lin
 
   return openReceiptWindow(
     title + ' ' + number,
-    `${infoHtml(title, number, date, partyLabel, partyNames)}
+    `${infoHtml(title, number, date, partyLabel, partyNames, extraInfo)}
   ${tableHtml}
   <hr />
   <table><tr class="total">${totalHtml}</tr></table>
@@ -150,5 +155,29 @@ export function printReturnDocument({ title, number, date, customerName, returnL
   <table><tr class="total"><td>${netLabel}</td><td class="num">${money(Math.abs(net))}</td></tr></table>
   <hr />
   <div class="center">Thank you!</div>`
+  )
+}
+
+// Customer statement (ledger) for credit customers
+export function printStatementDocument({ customerName, date, entries, balance }) {
+  const rowsHtml = entries.map(entry => `
+    <tr>
+      <td>${escapeHtml(new Date(entry.date).toLocaleDateString('en-GB'))}</td>
+      <td>${escapeHtml(entry.text)}</td>
+      <td class="num">${entry.debit ? money(entry.debit) : ''}</td>
+      <td class="num">${entry.credit ? money(entry.credit) : ''}</td>
+    </tr>`).join('')
+
+  return openReceiptWindow(
+    'Statement ' + customerName,
+    `${infoHtml('Account Statement', '', date, 'Customer', [customerName])}
+  <table>
+    <thead><tr><th>Date</th><th>Details</th><th class="num">Dr</th><th class="num">Cr</th></tr></thead>
+    <tbody>${rowsHtml}</tbody>
+  </table>
+  <hr />
+  <table><tr class="total"><td>Balance owed</td><td class="num">${money(balance)}</td></tr></table>
+  <hr />
+  <div class="center small">Dr = sale on credit. Cr = return or payment.</div>`
   )
 }

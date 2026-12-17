@@ -5,11 +5,15 @@ import Reports from './Reports'
 import Sales from './Sales'
 import Returns from './Returns'
 import LowStockAlerts from './LowStockAlerts'
+import Customers from './Customers'
+import Purchases from './Purchases'
 import { printDocument } from './receipt'
 
 const NEW_CATEGORY = '__new__'
+
 // A product counts as low stock when its quantity is at or below this number
 const LOW_STOCK_LIMIT = 10
+
 
 function App() {
 
@@ -135,6 +139,8 @@ const [resetMessage, setResetMessage] = useState('')
   const [quantity, setQuantity] = useState('')
   const [price, setPrice] = useState('')
   const [newProductCategory, setNewProductCategory] = useState('')
+  const [batchNo, setBatchNo] = useState('')
+  const [expiryDate, setExpiryDate] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
 
   // Category management (stored in Supabase)
@@ -153,6 +159,9 @@ const [resetMessage, setResetMessage] = useState('')
   // Stock movement history (stored in Supabase)
   const [stockMovements, setStockMovements] = useState([])
   const [receiptSelection, setReceiptSelection] = useState([])
+  const [customers, setCustomers] = useState([])
+  const [payments, setPayments] = useState([])
+  const [suppliers, setSuppliers] = useState([])
 
     // Load products from Supabase
   async function loadProducts() {
@@ -203,12 +212,57 @@ const [resetMessage, setResetMessage] = useState('')
     }
   }
 
+  // Load customers from Supabase
+  async function loadCustomers() {
+    const { data, error } = await supabase
+      .from('customers')
+      .select('*')
+      .order('name', { ascending: true })
+
+    if (error) {
+      alert('Unable to load customers: ' + error.message)
+    } else {
+      setCustomers(data)
+    }
+  }
+
+  // Load customer payments from Supabase
+  async function loadPayments() {
+    const { data, error } = await supabase
+      .from('payments')
+      .select('*')
+      .order('created_at', { ascending: false })
+
+    if (error) {
+      alert('Unable to load payments: ' + error.message)
+    } else {
+      setPayments(data)
+    }
+  }
+
+  // Load suppliers from Supabase
+  async function loadSuppliers() {
+    const { data, error } = await supabase
+      .from('suppliers')
+      .select('*')
+      .order('name', { ascending: true })
+
+    if (error) {
+      alert('Unable to load suppliers: ' + error.message)
+    } else {
+      setSuppliers(data)
+    }
+  }
+
   // Load all data whenever a user session is available
   useEffect(() => {
     if (session) {
       loadProducts()
       loadCategories()
       loadStockMovements()
+      loadCustomers()
+      loadPayments()
+      loadSuppliers()
     }
   }, [session])
 
@@ -218,6 +272,8 @@ const [resetMessage, setResetMessage] = useState('')
     setQuantity('')
     setPrice('')
     setNewProductCategory('')
+    setBatchNo('')
+    setExpiryDate('')
     setEditingId(null)
     setShowForm(false)
   }
@@ -229,6 +285,8 @@ const [resetMessage, setResetMessage] = useState('')
     setCategory(product.category)
     setQuantity(product.quantity)
     setPrice(product.price)
+    setBatchNo(product.batch_no || '')
+    setExpiryDate(product.expiry_date || '')
     setShowForm(true)
     setActivePage('Products')
   }
@@ -297,7 +355,9 @@ const [resetMessage, setResetMessage] = useState('')
       name: name.trim(),
       category: categoryName,
       quantity: Number(quantity),
-      price: Number(price)
+      price: Number(price),
+      batch_no: batchNo.trim() || null,
+      expiry_date: expiryDate || null
     }
 
     let error
@@ -570,6 +630,27 @@ const [resetMessage, setResetMessage] = useState('')
     await loadCategories()
   }
 
+  // Today's summary for the Dashboard
+  const todayKey = new Date().toLocaleDateString('en-CA')
+  const isToday = dateString => new Date(dateString).toLocaleDateString('en-CA') === todayKey
+  const movementValue = movement => movement.quantity * Number(movement.unit_price ?? 0)
+  const sumValues = list => list.reduce((sum, movement) => sum + movementValue(movement), 0)
+
+  const todaysMovements = stockMovements.filter(movement => isToday(movement.created_at))
+  const todaySalesList = todaysMovements.filter(movement => movement.type === 'Stock Out')
+  const todayReturnsList = todaysMovements.filter(movement => movement.type === 'Return')
+
+  const todaySales = sumValues(todaySalesList)
+  const todayReturns = sumValues(todayReturnsList)
+  const todayCreditSales = sumValues(todaySalesList.filter(movement => movement.payment_type === 'Credit'))
+  const todayCreditReturns = sumValues(todayReturnsList.filter(movement => movement.payment_type === 'Credit'))
+  const todayPayments = payments
+    .filter(payment => isToday(payment.created_at))
+    .reduce((sum, payment) => sum + Number(payment.amount), 0)
+  const todayCashCollected =
+    (todaySales - todayCreditSales) - (todayReturns - todayCreditReturns) + todayPayments
+  const negativeStockCount = products.filter(product => product.quantity < 0).length
+
   const totalProducts = products.length
 
   const stockValue = products.reduce(
@@ -594,6 +675,8 @@ const [resetMessage, setResetMessage] = useState('')
     'Categories',
     'Sales',
     'Returns',
+    'Customers',
+    'Purchases',
     'Stock Management',
     'Reports',
     'Settings'
@@ -728,8 +811,10 @@ const [resetMessage, setResetMessage] = useState('')
               {activePage === 'Reports' && 'Daily, weekly and monthly stock summaries.'}
               {activePage === 'Sales' && 'Sell items to a customer and print the receipt.'}
               {activePage === 'Returns' && 'Return or exchange items from a past sale.'}
+              {activePage === 'Customers' && 'Customer accounts, credit balances and payments.'}
+              {activePage === 'Purchases' && 'Record stock bought from suppliers.'}
               {activePage === 'Stock Management' && 'Record and review stock movements.'}
-              {!['Dashboard', 'Products', 'Categories', 'Stock Management', 'Reports', 'Sales', 'Returns'].includes(activePage) &&
+              {!['Dashboard', 'Products', 'Categories', 'Stock Management', 'Reports', 'Sales', 'Returns', 'Customers', 'Purchases'].includes(activePage) &&
                 `${activePage} section is coming soon.`}
             </p>
           </div>
@@ -748,16 +833,18 @@ const [resetMessage, setResetMessage] = useState('')
               {showForm ? 'Close Form' : '+ Add Product'}
             </button>
           )}
+
           <LowStockAlerts
-  products={products}
-  limit={LOW_STOCK_LIMIT}
-  onRestock={product => {
-    resetForm()
-    setActivePage('Stock Management')
-    setSelectedProduct(String(product.id))
-    setMovementType('Stock In')
-  }}
-/>
+            products={products}
+            limit={LOW_STOCK_LIMIT}
+            onRestock={product => {
+              resetForm()
+              setActivePage('Stock Management')
+              setSelectedProduct(String(product.id))
+              setMovementType('Stock In')
+            }}
+          />
+
           <button type="button" onClick={handleLogout}>
             Sign Out
           </button>
@@ -782,6 +869,44 @@ const [resetMessage, setResetMessage] = useState('')
               <h2>{outOfStock}</h2>
             </div>
           </section>
+        )}
+
+        {activePage === 'Dashboard' && (
+          <>
+            <h3 style={{ margin: '10px 0 15px' }}>Today</h3>
+            <section className="stats">
+              <div className="stat-card">
+                <h3>Sales</h3>
+                <h2>Rs. {todaySales.toLocaleString('en-PK')}</h2>
+              </div>
+              <div className="stat-card">
+                <h3>Returns</h3>
+                <h2>Rs. {todayReturns.toLocaleString('en-PK')}</h2>
+              </div>
+              <div className="stat-card">
+                <h3>Net Sales</h3>
+                <h2>Rs. {(todaySales - todayReturns).toLocaleString('en-PK')}</h2>
+              </div>
+              <div className="stat-card">
+                <h3>Credit Given</h3>
+                <h2>Rs. {(todayCreditSales - todayCreditReturns).toLocaleString('en-PK')}</h2>
+              </div>
+              <div className="stat-card">
+                <h3>Payments Received</h3>
+                <h2>Rs. {todayPayments.toLocaleString('en-PK')}</h2>
+              </div>
+              <div className="stat-card">
+                <h3>Cash Collected</h3>
+                <h2>Rs. {todayCashCollected.toLocaleString('en-PK')}</h2>
+              </div>
+            </section>
+
+            {negativeStockCount > 0 && (
+              <p style={{ color: '#dc2626', fontWeight: 'bold' }}>
+                Warning: {negativeStockCount} product(s) have negative stock. Please check the Products page.
+              </p>
+            )}
+          </>
         )}
 
         {activePage === 'Products' && (
@@ -839,6 +964,19 @@ const [resetMessage, setResetMessage] = useState('')
                     onChange={event => setPrice(event.target.value)}
                     required
                   />
+                  <input
+                    type="text"
+                    placeholder="Batch No (optional)"
+                    value={batchNo}
+                    onChange={event => setBatchNo(event.target.value)}
+                  />
+                  <input
+                    type="date"
+                    title="Expiry date (optional)"
+                    value={expiryDate}
+                    onChange={event => setExpiryDate(event.target.value)}
+                    style={{ color: '#1e293b', background: 'white' }}
+                  />
                   <button type="submit">
                     {editingId !== null ? 'Update Product' : 'Save Product'}
                   </button>
@@ -864,15 +1002,16 @@ const [resetMessage, setResetMessage] = useState('')
                     <th>Category</th>
                     <th>Quantity</th>
                     <th>Unit Price</th>
+                    <th>Batch / Expiry</th>
                     <th>Status</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {products.length === 0 ? (
-                    <tr><td colSpan="6">No products added yet.</td></tr>
+                    <tr><td colSpan="7">No products added yet.</td></tr>
                   ) : filteredProducts.length === 0 ? (
-                    <tr><td colSpan="6">No matching products found.</td></tr>
+                    <tr><td colSpan="7">No matching products found.</td></tr>
                   ) : (
                     filteredProducts.map(product => (
                       <tr key={product.id}>
@@ -880,6 +1019,15 @@ const [resetMessage, setResetMessage] = useState('')
                         <td>{product.category}</td>
                         <td>{product.quantity}</td>
                         <td>Rs. {product.price.toLocaleString('en-PK')}</td>
+                        <td>
+                          {product.batch_no ? 'Batch ' + product.batch_no : '-'}
+                          {product.expiry_date && (
+                            <>
+                              <br />
+                              {'Exp ' + new Date(product.expiry_date).toLocaleDateString('en-GB')}
+                            </>
+                          )}
+                        </td>
                         <td>
                           {product.quantity === 0
                             ? 'Out of Stock'
@@ -1145,24 +1293,55 @@ const [resetMessage, setResetMessage] = useState('')
         {activePage === 'Sales' && (
           <Sales
             products={products}
-            
+            customers={customers}
+            userEmail={session?.user?.email}
             onSaleSaved={async () => {
               await loadProducts()
               await loadStockMovements()
             }}
           />
         )}
+
         {activePage === 'Returns' && (
-  <Returns
-    products={products}
-    stockMovements={stockMovements}
-    userEmail={session?.user?.email}
-    onSaved={async () => {
-      await loadProducts()
-      await loadStockMovements()
-    }}
-  />
-)}
+          <Returns
+            products={products}
+            stockMovements={stockMovements}
+            userEmail={session?.user?.email}
+            onSaved={async () => {
+              await loadProducts()
+              await loadStockMovements()
+            }}
+          />
+        )}
+
+        {activePage === 'Customers' && (
+          <Customers
+            customers={customers}
+            payments={payments}
+            stockMovements={stockMovements}
+            products={products}
+            userEmail={session?.user?.email}
+            onSaved={async () => {
+              await loadCustomers()
+              await loadPayments()
+            }}
+          />
+        )}
+
+        {activePage === 'Purchases' && (
+          <Purchases
+            products={products}
+            suppliers={suppliers}
+            stockMovements={stockMovements}
+            userEmail={session?.user?.email}
+            onSaved={async () => {
+              await loadProducts()
+              await loadSuppliers()
+              await loadStockMovements()
+            }}
+          />
+        )}
+
         {activePage === 'Reports' && (
           <Reports
             products={products}

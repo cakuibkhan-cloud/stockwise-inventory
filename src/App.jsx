@@ -1035,18 +1035,69 @@ const [resetMessage, setResetMessage] = useState('')
                               ? 'Low Stock'
                               : 'In Stock'}
                         </td>
-                        <td>
-                          <button type="button" onClick={() => editProduct(product)}>
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => deleteProduct(product)}
-                            style={{ background: '#dc2626', marginLeft: '8px' }}
-                          >
-                            Delete
-                          </button>
-                        </td>
+                       
+<td>
+  <div
+    style={{
+      display: 'flex',
+      alignItems: 'center',
+      gap: '10px',
+      flexWrap: 'wrap',
+      minWidth: '155px'
+    }}
+  >
+    <button
+      type="button"
+      onClick={() => editProduct(product)}
+      aria-label={`Edit ${product.name}`}
+      title="Edit product"
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: '7px',
+        background: '#2563eb',
+        color: '#ffffff',
+        padding: '9px 14px',
+        borderRadius: '7px',
+        fontSize: '13px',
+        fontWeight: '600',
+        whiteSpace: 'nowrap',
+        minWidth: '82px',
+        boxShadow: '0 1px 3px rgba(0,0,0,0.12)'
+      }}
+    >
+      <span aria-hidden="true">✎</span>
+      Edit
+    </button>
+
+    <button
+      type="button"
+      onClick={() => deleteProduct(product)}
+      aria-label={`Delete ${product.name}`}
+      title="Delete product"
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: '7px',
+        background: '#dc2626',
+        color: '#ffffff',
+        padding: '9px 14px',
+        borderRadius: '7px',
+        fontSize: '13px',
+        fontWeight: '600',
+        whiteSpace: 'nowrap',
+        minWidth: '88px',
+        boxShadow: '0 1px 3px rgba(0,0,0,0.12)'
+      }}
+    >
+      <span aria-hidden="true">▤</span>
+      Delete
+    </button>
+  </div>
+</td>
+
                       </tr>
                     ))
                   )}

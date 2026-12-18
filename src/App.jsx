@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from './supabase'
 import './App.css'
+import './responsive.css'
 import Reports from './Reports'
 import Sales from './Sales'
 import Returns from './Returns'

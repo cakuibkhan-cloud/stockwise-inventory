@@ -1,0 +1,244 @@
+/* StockWise responsive layout (PC and mobile).
+   Loaded after App.css, so these rules take priority.
+   To undo everything, remove the import line for this file in App.jsx. */
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Remove the leftover Vite starter styles from index.css:
+   the 1126px width limit, the side border lines and the centered text.
+   (Delete the "text-align: left" lines below if you prefer centered headings.) */
+#root {
+  width: 100%;
+  max-width: none;
+  border-inline: none;
+  text-align: left;
+}
+
+.app {
+  flex: 1;
+}
+
+header h1 {
+  margin: 0 0 6px;
+}
+
+/* ---------- Login and password screens ---------- */
+.auth-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #f4f6f9;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 400px;
+  background: white;
+  padding: 32px 28px;
+  border-radius: 14px;
+  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.08);
+  text-align: center;
+}
+
+.auth-card h1 {
+  font-size: 28px;
+  margin: 0 0 6px;
+  color: #172554;
+}
+
+.auth-card h2 {
+  font-size: 18px;
+  margin: 0 0 6px;
+  color: #172554;
+}
+
+.auth-card p {
+  color: #64748b;
+  font-size: 14px;
+  margin-bottom: 18px;
+}
+
+.auth-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-card input {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 16px;
+  background: white;
+  color: #1e293b;
+}
+
+.auth-card button {
+  width: 100%;
+}
+
+/* ---------- PC and large screens ---------- */
+@media (min-width: 901px) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+
+  .main-content {
+    padding: 30px 36px;
+  }
+}
+
+/* ---------- Tablets and phones ---------- */
+@media (max-width: 768px) {
+  .app {
+    flex-direction: column;
+  }
+
+  /* The sidebar becomes a top bar; the menu scrolls sideways */
+  .sidebar {
+    width: 100%;
+    height: auto;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    padding: 10px 12px 8px;
+  }
+
+  .sidebar h2 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    text-align: left;
+  }
+
+  .sidebar nav {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .sidebar nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sidebar nav p {
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 9px 14px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .main-content {
+    padding: 14px;
+  }
+
+  /* Page title on its own row, buttons below it */
+  header {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  header > div:first-child {
+    flex: 1 1 100%;
+  }
+
+  header h1 {
+    font-size: 22px;
+    margin: 0 0 4px;
+  }
+
+  header p {
+    font-size: 13px;
+  }
+
+  header button {
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+
+  /* Cards and tables */
+  .stats {
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .stat-card {
+    padding: 14px;
+  }
+
+  .stat-card h3 {
+    font-size: 12px;
+    margin-bottom: 8px;
+  }
+
+  .stat-card h2 {
+    font-size: 18px;
+    overflow-wrap: anywhere;
+  }
+
+  .products {
+    padding: 14px;
+  }
+
+  .products h2 {
+    font-size: 18px;
+    margin-bottom: 14px;
+  }
+
+  table {
+    min-width: 480px;
+  }
+
+  th,
+  td {
+    padding: 10px 8px;
+  }
+
+  td {
+    font-size: 13px;
+  }
+
+  /* 16px stops phones from zooming in when a field is tapped */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  button {
+    min-height: 40px;
+  }
+
+  /* The stock alerts bell panel fits the screen width */
+  .alerts-panel {
+    position: fixed !important;
+    top: 70px !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    max-height: 70vh !important;
+  }
+}
+
+/* Very small phones: one card per row */
+@media (max-width: 340px) {
+  .stats {
+    grid-template-columns: 1fr;
+  }
+}

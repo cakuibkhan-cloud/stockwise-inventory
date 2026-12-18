@@ -98,6 +98,7 @@ function LowStockAlerts({ products, limit, onRestock }) {
 
         {open && (
           <div
+          className="alerts-panel"
             style={{
               position: 'absolute',
               right: 0,

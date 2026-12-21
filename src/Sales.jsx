@@ -6,6 +6,7 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
   const [customerName, setCustomerName] = useState('')
   const [saleCustomerId, setSaleCustomerId] = useState('')
   const [paymentType, setPaymentType] = useState('Cash')
+  const [saleType, setSaleType] = useState('retail')
   const [selectedProduct, setSelectedProduct] = useState('')
   const [quantity, setQuantity] = useState('')
   const [cart, setCart] = useState([])
@@ -20,14 +21,21 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
 
       if (!product) return null
 
-      const unitPrice = Number(product.price)
+      const missingPrice =
+        saleType === 'wholesale' && product.wholesale_price == null
+
+      const unitPrice =
+        saleType === 'wholesale'
+          ? Number(product.wholesale_price ?? 0)
+          : Number(product.price)
 
       return {
         productId: line.productId,
         name: product.name,
         quantity: line.quantity,
         unitPrice,
-        amount: line.quantity * unitPrice
+        amount: line.quantity * unitPrice,
+        missingPrice
       }
     })
     .filter(Boolean)
@@ -92,6 +100,16 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
       return
     }
 
+        const missing = cartLines.filter(line => line.missingPrice)
+
+    if (missing.length > 0) {
+      alert(
+        'No wholesale price set for: ' + missing.map(line => line.name).join(', ') +
+        '. Set it on the Products page, or switch to Retail.'
+      )
+      return
+    }
+
     setSaving(true)
 
     // Check the stock again using the latest quantities
@@ -133,6 +151,7 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
           type: 'Stock Out',
           quantity: line.quantity,
           unit_price: line.unitPrice,
+          sale_type: saleType,
           customer_name: customer || null,
           customer_id: selectedCustomer ? selectedCustomer.id : null,
           payment_type: paymentType,
@@ -160,13 +179,17 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
       partyNames: customer ? [customer] : [],
       lines: cartLines,
       showPrices: true,
-      extraInfo: ['Payment: ' + paymentType]
+      extraInfo: [
+        'Sale type: ' + (saleType === 'wholesale' ? 'Wholesale' : 'Retail'),
+        'Payment: ' + paymentType
+      ]
     })
 
     setCart([])
     setCustomerName('')
     setSaleCustomerId('')
     setPaymentType('Cash')
+    setSaleType('retail')
     setSaving(false)
   }
 
@@ -190,6 +213,11 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
           <option value="Credit">Credit (add to customer account)</option>
         </select>
 
+        <select value={saleType} onChange={event => setSaleType(event.target.value)}>
+          <option value="retail">Retail sale</option>
+          <option value="wholesale">Wholesale sale</option>
+        </select>
+
         {saleCustomerId === '' && (
           <input
             type="text"
@@ -207,7 +235,7 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
           <option value="">Select Product</option>
           {availableProducts.map(product => (
             <option key={product.id} value={product.id}>
-              {product.name} (Available: {product.quantity}, Rs. {Number(product.price).toLocaleString('en-PK')})
+              {product.name} (Available: {product.quantity}, Rs. {Number(saleType === 'wholesale' ? (product.wholesale_price ?? 0) : product.price).toLocaleString('en-PK')})
             </option>
           ))}
         </select>
@@ -245,7 +273,11 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
               <tr key={line.productId}>
                 <td>{line.name}</td>
                 <td>{line.quantity}</td>
-                <td>Rs. {line.unitPrice.toLocaleString('en-PK')}</td>
+                <td>
+                  {line.missingPrice
+                    ? <span style={{ color: '#dc2626' }}>No wholesale price</span>
+                    : 'Rs. ' + line.unitPrice.toLocaleString('en-PK')}
+                </td>
                 <td>Rs. {line.amount.toLocaleString('en-PK')}</td>
                 <td>
                   <button

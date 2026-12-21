@@ -11,6 +11,7 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
   const [newQuantity, setNewQuantity] = useState('')
   const [newItems, setNewItems] = useState([])
   const [saving, setSaving] = useState(false)
+  const [openSaleTime, setOpenSaleTime] = useState(null)
 
   const productMap = new Map(products.map(product => [product.id, product]))
 
@@ -51,6 +52,11 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
     )
     .slice(0, 50)
 
+  // Items of the sale that is open in the pop-up (same time = same sale)
+  const modalRows = openSaleTime
+    ? allRows.filter(row => row.movement.created_at === openSaleTime)
+    : []
+
   // Rows the shopkeeper has entered a return quantity for
   const returnLines = allRows
     .map(row => ({
@@ -61,6 +67,12 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
     .filter(row => row.qty > 0)
 
   const refundTotal = returnLines.reduce((sum, row) => sum + row.qty * row.unitPrice, 0)
+
+  // New exchange items follow the sale type of the first returned item
+  const exchangeSaleType =
+    returnLines.length > 0 && returnLines[0].movement.sale_type === 'wholesale'
+      ? 'wholesale'
+      : 'retail'
 
   function restockedFor(productId) {
     return returnLines
@@ -75,14 +87,21 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
 
       if (!product) return null
 
-      const unitPrice = Number(product.price)
+      const missingPrice =
+        exchangeSaleType === 'wholesale' && product.wholesale_price == null
+
+      const unitPrice =
+        exchangeSaleType === 'wholesale'
+          ? Number(product.wholesale_price ?? 0)
+          : Number(product.price)
 
       return {
         productId: item.productId,
         name: product.name,
         quantity: item.quantity,
         unitPrice,
-        amount: item.quantity * unitPrice
+        amount: item.quantity * unitPrice,
+        missingPrice
       }
     })
     .filter(Boolean)
@@ -130,6 +149,14 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
     setNewItems(current => current.filter(item => item.productId !== productId))
   }
 
+  function closeModal() {
+    setOpenSaleTime(null)
+    setReturnQty({})
+    setReturnCondition({})
+    setNewItems([])
+    setIsExchange(false)
+  }
+
   async function completeReturn() {
     if (returnLines.length === 0) {
       alert('Enter a return quantity for at least one item.')
@@ -144,6 +171,16 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
         )
         return
       }
+    }
+
+    const missing = activeNewLines.filter(line => line.missingPrice)
+
+    if (missing.length > 0) {
+      alert(
+        'No wholesale price set for: ' + missing.map(line => line.name).join(', ') +
+        '. Set it on the Products page first.'
+      )
+      return
     }
 
     setSaving(true)
@@ -218,6 +255,7 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
         customer_id: firstMovement.customer_id || null,
         payment_type: firstMovement.payment_type || null,
         reason: 'Exchange',
+        sale_type: exchangeSaleType,
         recorded_by: userEmail || null
       }))
     ]
@@ -256,6 +294,7 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
     setReturnCondition({})
     setNewItems([])
     setIsExchange(false)
+    setOpenSaleTime(null)
     setSearch('')
     setSaving(false)
   }
@@ -284,13 +323,12 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
             <th>Sold</th>
             <th>Price</th>
             <th>Returned</th>
-            <th>Return Now</th>
-            <th>Condition</th>
+            <th>Action</th>
           </tr>
         </thead>
         <tbody>
           {visibleRows.length === 0 ? (
-            <tr><td colSpan="8">No sales with returnable items found.</td></tr>
+            <tr><td colSpan="7">No sales with returnable items found.</td></tr>
           ) : (
             visibleRows.map(row => (
               <tr key={row.movement.id}>
@@ -301,30 +339,12 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
                 <td>Rs. {row.unitPrice.toLocaleString('en-PK')}</td>
                 <td>{row.returned}</td>
                 <td>
-                  <input
-                    type="number"
-                    min="0"
-                    max={row.returnable}
-                    step="1"
-                    value={returnQty[row.movement.id] || ''}
-                    placeholder="0"
-                    onChange={event =>
-                      setReturnQty(current => ({ ...current, [row.movement.id]: event.target.value }))
-                    }
-                    style={{ width: '80px', padding: '8px' }}
-                  />
-                </td>
-                <td>
-                  <select
-                    value={returnCondition[row.movement.id] || 'Back to stock'}
-                    onChange={event =>
-                      setReturnCondition(current => ({ ...current, [row.movement.id]: event.target.value }))
-                    }
-                    style={{ minWidth: '130px', padding: '8px' }}
+                  <button
+                    type="button"
+                    onClick={() => setOpenSaleTime(row.movement.created_at)}
                   >
-                    <option value="Back to stock">Back to stock</option>
-                    <option value="Damaged">Damaged</option>
-                  </select>
+                    Return
+                  </button>
                 </td>
               </tr>
             ))
@@ -332,107 +352,206 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
         </tbody>
       </table>
 
-      <label style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '20px' }}>
-        <input
-          type="checkbox"
-          checked={isExchange}
-          onChange={event => setIsExchange(event.target.checked)}
-          style={{ width: 'auto', padding: 0 }}
-        />
-        This is an exchange (customer takes new items)
-      </label>
+      {openSaleTime && (
+        <div
+          onClick={closeModal}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.55)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '15px'
+          }}
+        >
+          <div
+            onClick={event => event.stopPropagation()}
+            style={{
+              background: 'white',
+              color: '#1e293b',
+              borderRadius: '12px',
+              padding: '24px',
+              width: 'min(900px, 100%)',
+              maxHeight: '90vh',
+              overflowY: 'auto'
+            }}
+          >
+            <h2>Return or Exchange</h2>
+            <p>
+              {modalRows[0]?.movement.customer_name || 'Walk-in customer'}
+              {modalRows[0]
+                ? ' - ' + new Date(modalRows[0].movement.created_at).toLocaleDateString('en-GB')
+                : ''}
+            </p>
 
-      {isExchange && (
-        <div style={{ marginTop: '15px' }}>
-          <h3>New items for the customer</h3>
-
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', margin: '10px 0' }}>
-            <select
-              value={newProduct}
-              onChange={event => setNewProduct(event.target.value)}
-              style={{ flex: 1, minWidth: '220px' }}
-            >
-              <option value="">Select Product</option>
-              {availableProducts.map(product => (
-                <option key={product.id} value={product.id}>
-                  {product.name} (Available: {product.quantity}, Rs. {Number(product.price).toLocaleString('en-PK')})
-                </option>
-              ))}
-            </select>
-
-            <input
-              type="number"
-              placeholder="Quantity"
-              min="1"
-              step="1"
-              value={newQuantity}
-              onChange={event => setNewQuantity(event.target.value)}
-              style={{ width: '120px' }}
-            />
-
-            <button type="button" onClick={addNewItem}>Add Item</button>
-          </div>
-
-          <table>
-            <thead>
-              <tr>
-                <th>Product</th>
-                <th>Quantity</th>
-                <th>Unit Price</th>
-                <th>Amount</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {newLines.length === 0 ? (
-                <tr><td colSpan="5">No new items added yet.</td></tr>
-              ) : (
-                newLines.map(line => (
-                  <tr key={line.productId}>
-                    <td>{line.name}</td>
-                    <td>{line.quantity}</td>
-                    <td>Rs. {line.unitPrice.toLocaleString('en-PK')}</td>
-                    <td>Rs. {line.amount.toLocaleString('en-PK')}</td>
+            <table>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Sold</th>
+                  <th>Price</th>
+                  <th>Returned</th>
+                  <th>Return Now</th>
+                  <th>Condition</th>
+                </tr>
+              </thead>
+              <tbody>
+                {modalRows.map(row => (
+                  <tr key={row.movement.id}>
+                    <td>{row.product.name}</td>
+                    <td>{row.movement.quantity}</td>
+                    <td>Rs. {row.unitPrice.toLocaleString('en-PK')}</td>
+                    <td>{row.returned}</td>
                     <td>
-                      <button
-                        type="button"
-                        onClick={() => removeNewItem(line.productId)}
-                        style={{ background: '#dc2626' }}
+                      <input
+                        type="number"
+                        min="0"
+                        max={row.returnable}
+                        step="1"
+                        value={returnQty[row.movement.id] || ''}
+                        placeholder="0"
+                        onChange={event =>
+                          setReturnQty(current => ({ ...current, [row.movement.id]: event.target.value }))
+                        }
+                        style={{ width: '80px', padding: '8px' }}
+                      />
+                    </td>
+                    <td>
+                      <select
+                        value={returnCondition[row.movement.id] || 'Back to stock'}
+                        onChange={event =>
+                          setReturnCondition(current => ({ ...current, [row.movement.id]: event.target.value }))
+                        }
+                        style={{ minWidth: '130px', padding: '8px' }}
                       >
-                        Remove
-                      </button>
+                        <option value="Back to stock">Back to stock</option>
+                        <option value="Damaged">Damaged</option>
+                      </select>
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ))}
+              </tbody>
+            </table>
+
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '20px' }}>
+              <input
+                type="checkbox"
+                checked={isExchange}
+                onChange={event => setIsExchange(event.target.checked)}
+                style={{ width: 'auto', padding: 0 }}
+              />
+              This is an exchange (customer takes new items)
+            </label>
+
+            {isExchange && (
+              <div style={{ marginTop: '15px' }}>
+                <h3>New items for the customer</h3>
+                <p>Prices: {exchangeSaleType === 'wholesale' ? 'Wholesale' : 'Retail'} (same as the returned sale)</p>
+
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', margin: '10px 0' }}>
+                  <select
+                    value={newProduct}
+                    onChange={event => setNewProduct(event.target.value)}
+                    style={{ flex: 1, minWidth: '220px' }}
+                  >
+                    <option value="">Select Product</option>
+                    {availableProducts.map(product => (
+                      <option key={product.id} value={product.id}>
+                        {product.name} (Available: {product.quantity}, Rs. {Number(exchangeSaleType === 'wholesale' ? (product.wholesale_price ?? 0) : product.price).toLocaleString('en-PK')})
+                      </option>
+                    ))}
+                  </select>
+
+                  <input
+                    type="number"
+                    placeholder="Quantity"
+                    min="1"
+                    step="1"
+                    value={newQuantity}
+                    onChange={event => setNewQuantity(event.target.value)}
+                    style={{ width: '120px' }}
+                  />
+
+                  <button type="button" onClick={addNewItem}>Add Item</button>
+                </div>
+
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>Quantity</th>
+                      <th>Unit Price</th>
+                      <th>Amount</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {newLines.length === 0 ? (
+                      <tr><td colSpan="5">No new items added yet.</td></tr>
+                    ) : (
+                      newLines.map(line => (
+                        <tr key={line.productId}>
+                          <td>{line.name}</td>
+                          <td>{line.quantity}</td>
+                          <td>
+                            {line.missingPrice
+                              ? <span style={{ color: '#dc2626' }}>No wholesale price</span>
+                              : 'Rs. ' + line.unitPrice.toLocaleString('en-PK')}
+                          </td>
+                          <td>Rs. {line.amount.toLocaleString('en-PK')}</td>
+                          <td>
+                            <button
+                              type="button"
+                              onClick={() => removeNewItem(line.productId)}
+                              style={{ background: '#dc2626' }}
+                            >
+                              Remove
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <div style={{ marginTop: '20px', lineHeight: 1.8 }}>
+              <div>Returned items: Rs. {refundTotal.toLocaleString('en-PK')}</div>
+              {isExchange && <div>New items: Rs. {newTotal.toLocaleString('en-PK')}</div>}
+              <div style={{ fontWeight: 'bold' }}>
+                {netLabel}: Rs. {Math.abs(netAmount).toLocaleString('en-PK')}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={completeReturn}
+              disabled={saving || returnLines.length === 0}
+              style={{
+                marginTop: '15px',
+                opacity: saving || returnLines.length === 0 ? 0.5 : 1
+              }}
+            >
+              {saving
+                ? 'Saving...'
+                : isExchange && newLines.length > 0
+                  ? 'Complete Exchange & Print Receipt'
+                  : 'Complete Return & Print Receipt'}
+            </button>
+
+            <button
+              type="button"
+              onClick={closeModal}
+              style={{ marginTop: '15px', marginLeft: '10px', background: '#64748b' }}
+            >
+              Cancel
+            </button>
+          </div>
         </div>
       )}
-
-      <div style={{ marginTop: '20px', lineHeight: 1.8 }}>
-        <div>Returned items: Rs. {refundTotal.toLocaleString('en-PK')}</div>
-        {isExchange && <div>New items: Rs. {newTotal.toLocaleString('en-PK')}</div>}
-        <div style={{ fontWeight: 'bold' }}>
-          {netLabel}: Rs. {Math.abs(netAmount).toLocaleString('en-PK')}
-        </div>
-      </div>
-
-      <button
-        type="button"
-        onClick={completeReturn}
-        disabled={saving || returnLines.length === 0}
-        style={{
-          marginTop: '15px',
-          opacity: saving || returnLines.length === 0 ? 0.5 : 1
-        }}
-      >
-        {saving
-          ? 'Saving...'
-          : isExchange && newLines.length > 0
-            ? 'Complete Exchange & Print Receipt'
-            : 'Complete Return & Print Receipt'}
-      </button>
     </section>
   )
 }

@@ -139,6 +139,7 @@ const [resetMessage, setResetMessage] = useState('')
   const [category, setCategory] = useState('')
   const [quantity, setQuantity] = useState('')
   const [price, setPrice] = useState('')
+  const [wholesalePrice, setWholesalePrice] = useState('')
   const [newProductCategory, setNewProductCategory] = useState('')
   const [batchNo, setBatchNo] = useState('')
   const [expiryDate, setExpiryDate] = useState('')
@@ -156,6 +157,7 @@ const [resetMessage, setResetMessage] = useState('')
   const [movementQuantity, setMovementQuantity] = useState('')
   const [movementReason, setMovementReason] = useState('')
   const [customerName, setCustomerName] = useState('')
+  const [saleType, setSaleType] = useState('retail')
 
   // Stock movement history (stored in Supabase)
   const [stockMovements, setStockMovements] = useState([])
@@ -272,6 +274,7 @@ const [resetMessage, setResetMessage] = useState('')
     setCategory('')
     setQuantity('')
     setPrice('')
+    setWholesalePrice('')
     setNewProductCategory('')
     setBatchNo('')
     setExpiryDate('')
@@ -286,6 +289,7 @@ const [resetMessage, setResetMessage] = useState('')
     setCategory(product.category)
     setQuantity(product.quantity)
     setPrice(product.price)
+    setWholesalePrice(product.wholesale_price ?? '')
     setBatchNo(product.batch_no || '')
     setExpiryDate(product.expiry_date || '')
     setShowForm(true)
@@ -357,6 +361,7 @@ const [resetMessage, setResetMessage] = useState('')
       category: categoryName,
       quantity: Number(quantity),
       price: Number(price),
+      wholesale_price: wholesalePrice === '' ? null : Number(wholesalePrice),
       batch_no: batchNo.trim() || null,
       expiry_date: expiryDate || null
     }
@@ -404,6 +409,16 @@ const [resetMessage, setResetMessage] = useState('')
       return
     }
 
+      if (movementType === 'Stock Out' && saleType === 'wholesale' && product.wholesale_price == null) {
+      alert('This product has no wholesale price. Please set it on the Products page first.')
+      return
+    }
+
+    const salePrice =
+      saleType === 'wholesale'
+        ? Number(product.wholesale_price)
+        : product.price
+
     const updatedQuantity = movementType === 'Stock In'
       ? product.quantity + amount
       : product.quantity - amount
@@ -425,7 +440,8 @@ const [resetMessage, setResetMessage] = useState('')
           product_id: product.id,
           type: movementType,
           quantity: amount,
-          unit_price: movementType === 'Stock Out' ? product.price : null,
+          unit_price: movementType === 'Stock Out' ? salePrice : null,
+          sale_type: movementType === 'Stock Out' ? saleType : null,
           customer_name: customerName.trim() || null,
           recorded_by: session?.user?.email || null,
           reason: movementReason.trim()
@@ -442,6 +458,7 @@ const [resetMessage, setResetMessage] = useState('')
     setMovementQuantity('')
     setMovementReason('')
     setCustomerName('')
+    setSaleType('retail')
     setSelectedProduct('')
   }
 
@@ -966,6 +983,14 @@ const [resetMessage, setResetMessage] = useState('')
                     required
                   />
                   <input
+                    type="number"
+                    placeholder="Wholesale Price (PKR, optional)"
+                    min="0"
+                    step="0.01"
+                    value={wholesalePrice}
+                    onChange={event => setWholesalePrice(event.target.value)}
+                  />
+                  <input
                     type="text"
                     placeholder="Batch No (optional)"
                     value={batchNo}
@@ -1002,7 +1027,8 @@ const [resetMessage, setResetMessage] = useState('')
                     <th>Product</th>
                     <th>Category</th>
                     <th>Quantity</th>
-                    <th>Unit Price</th>
+                    <th>Retail Price</th>
+                    <th>Wholesale Price</th>
                     <th>Batch / Expiry</th>
                     <th>Status</th>
                     <th>Actions</th>
@@ -1010,9 +1036,9 @@ const [resetMessage, setResetMessage] = useState('')
                 </thead>
                 <tbody>
                   {products.length === 0 ? (
-                    <tr><td colSpan="7">No products added yet.</td></tr>
+                    <tr><td colSpan="8">No products added yet.</td></tr>
                   ) : filteredProducts.length === 0 ? (
-                    <tr><td colSpan="7">No matching products found.</td></tr>
+                    <tr><td colSpan="8">No matching products found.</td></tr>
                   ) : (
                     filteredProducts.map(product => (
                       <tr key={product.id}>
@@ -1020,6 +1046,11 @@ const [resetMessage, setResetMessage] = useState('')
                         <td>{product.category}</td>
                         <td>{product.quantity}</td>
                         <td>Rs. {product.price.toLocaleString('en-PK')}</td>
+                        <td>
+                          {product.wholesale_price != null
+                            ? 'Rs. ' + Number(product.wholesale_price).toLocaleString('en-PK')
+                            : '-'}
+                        </td>
                         <td>
                           {product.batch_no ? 'Batch ' + product.batch_no : '-'}
                           {product.expiry_date && (
@@ -1138,6 +1169,16 @@ const [resetMessage, setResetMessage] = useState('')
                   <option value="Stock Out">Stock Out</option>
                 </select>
 
+                {movementType === 'Stock Out' && (
+                  <select
+                    value={saleType}
+                    onChange={event => setSaleType(event.target.value)}
+                  >
+                    <option value="retail">Retail sale</option>
+                    <option value="wholesale">Wholesale sale</option>
+                  </select>
+                )}
+
                 <input
                   type="number"
                   placeholder="Enter Quantity"
@@ -1201,6 +1242,7 @@ const [resetMessage, setResetMessage] = useState('')
                   <th>Movement</th>
                   <th>Quantity</th>
                   <th>Unit Price</th>
+                  <th>Sale Type</th>
                   <th>Customer</th>
                   <th>Recorded By</th>
                   <th>Reason</th>
@@ -1208,7 +1250,7 @@ const [resetMessage, setResetMessage] = useState('')
               </thead>
               <tbody>
                 {stockMovements.length === 0 ? (
-                  <tr><td colSpan="9">No stock movements recorded yet.</td></tr>
+                  <tr><td colSpan="10">No stock movements recorded yet.</td></tr>
                 ) : (
                   stockMovements.map(movement => (
                     <tr key={movement.id}>
@@ -1225,13 +1267,19 @@ const [resetMessage, setResetMessage] = useState('')
                         {products.find(product => product.id === movement.product_id)?.name
                           ?? 'Deleted product'}
                       </td>
-                      <td>{movement.type}</td>
+                                            <td>
+                        {movement.type}
+                        {movement.type === 'Stock Out' && movement.sale_type
+                          ? ' (' + movement.sale_type + ')'
+                          : ''}
+                      </td>
                       <td>{movement.quantity}</td>
                       <td>
                         {movement.unit_price !== null && movement.unit_price !== undefined
                           ? 'Rs. ' + Number(movement.unit_price).toLocaleString('en-PK')
                           : '-'}
                       </td>
+                      <td>{movement.sale_type || '-'}</td>
                       <td>{movement.customer_name || '-'}</td>
                       <td>{movement.recorded_by ? movement.recorded_by.split('@')[0] : '-'}</td>
                       <td>{movement.reason}</td>

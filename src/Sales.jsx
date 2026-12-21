@@ -7,6 +7,8 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
   const [saleCustomerId, setSaleCustomerId] = useState('')
   const [paymentType, setPaymentType] = useState('Cash')
   const [saleType, setSaleType] = useState('retail')
+  const [discountInput, setDiscountInput] = useState('')
+  const discountPercent = Math.min(100, Math.max(0, Number(discountInput) || 0))
   const [selectedProduct, setSelectedProduct] = useState('')
   const [quantity, setQuantity] = useState('')
   const [cart, setCart] = useState([])
@@ -35,12 +37,16 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
         quantity: line.quantity,
         unitPrice,
         amount: line.quantity * unitPrice,
+        finalPrice: Math.round(unitPrice * (100 - discountPercent)) / 100,
+        finalAmount: (line.quantity * Math.round(unitPrice * (100 - discountPercent))) / 100,
         missingPrice
       }
     })
     .filter(Boolean)
 
   const cartTotal = cartLines.reduce((sum, line) => sum + line.amount, 0)
+  const finalTotal = Math.round(cartLines.reduce((sum, line) => sum + line.finalAmount, 0) * 100) / 100
+  const discountAmount = Math.round((cartTotal - finalTotal) * 100) / 100
 
   function quantityInCart(productId) {
     const line = cart.find(item => item.productId === productId)
@@ -100,7 +106,7 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
       return
     }
 
-        const missing = cartLines.filter(line => line.missingPrice)
+    const missing = cartLines.filter(line => line.missingPrice)
 
     if (missing.length > 0) {
       alert(
@@ -123,6 +129,30 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
       }
     }
 
+    // Create the invoice first, so nothing changes if this fails
+    const invoiceCustomer = selectedCustomer ? selectedCustomer.name : customerName.trim()
+
+    const { data: invoice, error: invoiceError } = await supabase
+      .from('invoices')
+      .insert([{
+        customer_name: invoiceCustomer || null,
+        sale_type: saleType,
+        payment_type: paymentType,
+        subtotal: cartTotal,
+        discount_percent: discountPercent,
+        discount_amount: discountAmount,
+        total: finalTotal,
+        recorded_by: userEmail || null
+      }])
+      .select('id')
+      .single()
+
+    if (invoiceError) {
+      alert('Unable to create the invoice: ' + invoiceError.message)
+      setSaving(false)
+      return
+    }
+
     // Reduce the stock of each item
     for (const line of cartLines) {
       const product = productMap.get(line.productId)
@@ -143,15 +173,16 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
     // Save the sale in the stock movement history
     const customer = selectedCustomer ? selectedCustomer.name : customerName.trim()
 
-    const { data, error: movementError } = await supabase
+    const { error: movementError } = await supabase
       .from('stock_movements')
       .insert(
         cartLines.map(line => ({
           product_id: line.productId,
           type: 'Stock Out',
           quantity: line.quantity,
-          unit_price: line.unitPrice,
+          unit_price: line.finalPrice,
           sale_type: saleType,
+          invoice_id: invoice.id,
           customer_name: customer || null,
           customer_id: selectedCustomer ? selectedCustomer.id : null,
           payment_type: paymentType,
@@ -159,7 +190,6 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
           reason: 'Sale'
         }))
       )
-      .select('id')
 
     if (movementError) {
       alert('Stock was updated, but the sale history could not be saved: ' + movementError.message)
@@ -167,9 +197,7 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
 
     await onSaleSaved()
 
-    const receiptNumber = data && data.length > 0
-      ? 'R-' + Math.max(...data.map(row => row.id))
-      : 'R-' + Date.now().toString().slice(-6)
+    const receiptNumber = 'INV-' + (1000 + invoice.id)
 
     printDocument({
       title: 'Sale Receipt',
@@ -177,11 +205,20 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
       date: new Date().toLocaleString('en-GB'),
       partyLabel: 'Customer',
       partyNames: customer ? [customer] : [],
-      lines: cartLines,
+      lines: cartLines.map(line => ({
+        name: line.name,
+        quantity: line.quantity,
+        unitPrice: line.finalPrice,
+        amount: line.finalAmount
+      })),
       showPrices: true,
       extraInfo: [
         'Sale type: ' + (saleType === 'wholesale' ? 'Wholesale' : 'Retail'),
-        'Payment: ' + paymentType
+        'Payment: ' + paymentType,
+        ...(discountPercent > 0
+          ? ['Discount: ' + discountPercent + '% (Rs. ' + discountAmount.toLocaleString('en-PK') +
+             ' off Rs. ' + cartTotal.toLocaleString('en-PK') + ')']
+          : [])
       ]
     })
 
@@ -190,6 +227,7 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
     setSaleCustomerId('')
     setPaymentType('Cash')
     setSaleType('retail')
+    setDiscountInput('')
     setSaving(false)
   }
 
@@ -294,9 +332,27 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
         </tbody>
       </table>
 
-      <p style={{ marginTop: '15px', fontWeight: 'bold' }}>
-        Total: Rs. {cartTotal.toLocaleString('en-PK')}
-      </p>
+      <div style={{ marginTop: '15px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+        <label>Discount %</label>
+        <input
+          type="number"
+          min="0"
+          max="100"
+          step="0.01"
+          placeholder="0"
+          value={discountInput}
+          onChange={event => setDiscountInput(event.target.value)}
+          style={{ width: '110px' }}
+        />
+      </div>
+
+      <div style={{ marginTop: '10px', lineHeight: 1.8 }}>
+        <div>Subtotal: Rs. {cartTotal.toLocaleString('en-PK')}</div>
+        {discountPercent > 0 && (
+          <div>Discount ({discountPercent}%): - Rs. {discountAmount.toLocaleString('en-PK')}</div>
+        )}
+        <div style={{ fontWeight: 'bold' }}>Total: Rs. {finalTotal.toLocaleString('en-PK')}</div>
+      </div>
 
       <button
         type="button"

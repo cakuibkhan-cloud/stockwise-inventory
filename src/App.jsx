@@ -8,6 +8,7 @@ import Returns from './Returns'
 import LowStockAlerts from './LowStockAlerts'
 import Customers from './Customers'
 import Purchases from './Purchases'
+import SalesHistory from './SalesHistory'
 import { printDocument } from './receipt'
 
 const NEW_CATEGORY = '__new__'
@@ -692,6 +693,7 @@ const [resetMessage, setResetMessage] = useState('')
     'Products',
     'Categories',
     'Sales',
+    'Sales History',
     'Returns',
     'Customers',
     'Purchases',
@@ -705,7 +707,7 @@ const [resetMessage, setResetMessage] = useState('')
     return (
       <div className="auth-screen">
         <div className="auth-card">
-          <h2>📦 StockWise</h2>
+          <h2>逃 StockWise</h2>
           <p>Checking your login...</p>
         </div>
       </div>
@@ -718,7 +720,7 @@ const [resetMessage, setResetMessage] = useState('')
     return (
       <div className="auth-screen">
         <div className="auth-card">
-          <h1>📦 StockWise</h1>
+          <h1>逃 StockWise</h1>
           <h2>Set a New Password</h2>
           <p>Enter your new password below.</p>
 
@@ -750,7 +752,7 @@ const [resetMessage, setResetMessage] = useState('')
     return (
       <div className="auth-screen">
         <div className="auth-card">
-          <h1>📦 StockWise</h1>
+          <h1>逃 StockWise</h1>
           <h2>Welcome Back</h2>
           <p>Sign in to access your inventory.</p>
 
@@ -800,7 +802,7 @@ const [resetMessage, setResetMessage] = useState('')
   return (
     <div className="app">
       <aside className="sidebar">
-        <h2>📦 StockWise</h2>
+        <h2>逃 StockWise</h2>
 
         <nav>
           {menuItems.map(item => (
@@ -828,11 +830,12 @@ const [resetMessage, setResetMessage] = useState('')
               {activePage === 'Categories' && 'Manage your product categories.'}
               {activePage === 'Reports' && 'Daily, weekly and monthly stock summaries.'}
               {activePage === 'Sales' && 'Sell items to a customer and print the receipt.'}
+              {activePage === 'Sales History' && 'All invoices, with reprint.'}
               {activePage === 'Returns' && 'Return or exchange items from a past sale.'}
               {activePage === 'Customers' && 'Customer accounts, credit balances and payments.'}
               {activePage === 'Purchases' && 'Record stock bought from suppliers.'}
               {activePage === 'Stock Management' && 'Record and review stock movements.'}
-              {!['Dashboard', 'Products', 'Categories', 'Stock Management', 'Reports', 'Sales', 'Returns', 'Customers', 'Purchases'].includes(activePage) &&
+              {!['Dashboard', 'Products', 'Categories', 'Stock Management', 'Reports', 'Sales', 'Returns', 'Customers', 'Purchases', 'Sales History'].includes(activePage) &&
                 `${activePage} section is coming soon.`}
             </p>
           </div>
@@ -1099,7 +1102,7 @@ const [resetMessage, setResetMessage] = useState('')
         boxShadow: '0 1px 3px rgba(0,0,0,0.12)'
       }}
     >
-      <span aria-hidden="true">✎</span>
+      <span aria-hidden="true">✏️</span>
       Edit
     </button>
 
@@ -1124,7 +1127,7 @@ const [resetMessage, setResetMessage] = useState('')
         boxShadow: '0 1px 3px rgba(0,0,0,0.12)'
       }}
     >
-      <span aria-hidden="true">▤</span>
+      <span aria-hidden="true">笆､</span>
       Delete
     </button>
   </div>
@@ -1400,6 +1403,10 @@ const [resetMessage, setResetMessage] = useState('')
               await loadStockMovements()
             }}
           />
+        )}
+
+        {activePage === 'Sales History' && (
+          <SalesHistory products={products} stockMovements={stockMovements} />
         )}
 
         {activePage === 'Returns' && (

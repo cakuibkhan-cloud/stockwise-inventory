@@ -713,7 +713,8 @@ const [resetMessage, setResetMessage] = useState('')
     'Products',
     'Categories',
     'Sales',
-    'Returns',
+    'Sales History',
+    'Returns',,
     'Customers',
     'Purchases',
     'Stock Management',
@@ -849,11 +850,12 @@ const [resetMessage, setResetMessage] = useState('')
               {activePage === 'Categories' && 'Manage your product categories.'}
               {activePage === 'Reports' && 'Daily, weekly and monthly stock summaries.'}
               {activePage === 'Sales' && 'Sell items to a customer and print the receipt.'}
+              {activePage === 'Sales History' && 'View and manage past sales.'}
               {activePage === 'Returns' && 'Return or exchange items from a past sale.'}
               {activePage === 'Customers' && 'Customer accounts, credit balances and payments.'}
               {activePage === 'Purchases' && 'Record stock bought from suppliers.'}
               {activePage === 'Stock Management' && 'Record and review stock movements.'}
-              {!['Dashboard', 'Products', 'Categories', 'Stock Management', 'Reports', 'Sales', 'Returns', 'Customers', 'Purchases'].includes(activePage) &&
+              {!['Dashboard', 'Products', 'Categories', 'Stock Management', 'Reports', 'Sales', 'Sales History', 'Returns', 'Customers', 'Purchases' ].includes(activePage) &&
                 `${activePage} section is coming soon.`}
             </p>
           </div>
@@ -1444,6 +1446,9 @@ const [resetMessage, setResetMessage] = useState('')
               await loadStockMovements()
             }}
           />
+        )}
+        {activePage === 'Sales History' && (
+          <SalesHistory products={products} stockMovements={stockMovements} />
         )}
 
         {activePage === 'Returns' && (

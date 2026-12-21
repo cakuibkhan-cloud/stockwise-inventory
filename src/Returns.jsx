@@ -15,6 +15,13 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
 
   const productMap = new Map(products.map(product => [product.id, product]))
 
+  // Rows from the same invoice belong together (older sales: same time)
+  const saleKey = movement =>
+    movement.invoice_id ? 'i' + movement.invoice_id : 't' + movement.created_at
+
+  const invoiceLabel = movement =>
+    movement.invoice_id ? 'INV-' + (1000 + movement.invoice_id) : '-'
+
   // Units of each sale row that have already been returned
   const returnedBySale = {}
 
@@ -47,6 +54,7 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
   const visibleRows = allRows
     .filter(row =>
       !term ||
+      invoiceLabel(row.movement).toLowerCase().includes(term) ||
       (row.movement.customer_name || '').toLowerCase().includes(term) ||
       row.product.name.toLowerCase().includes(term)
     )
@@ -54,7 +62,7 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
 
   // Items of the sale that is open in the pop-up (same time = same sale)
   const modalRows = openSaleTime
-    ? allRows.filter(row => row.movement.created_at === openSaleTime)
+    ? allRows.filter(row => saleKey(row.movement) === openSaleTime)
     : []
 
   // Rows the shopkeeper has entered a return quantity for
@@ -243,6 +251,7 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
         payment_type: row.movement.payment_type || null,
         reason: row.condition === 'Damaged' ? 'Return (damaged)' : 'Return',
         return_of: row.movement.id,
+        invoice_id: row.movement.invoice_id || null,
         return_condition: row.condition,
         recorded_by: userEmail || null
       })),
@@ -255,6 +264,7 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
         customer_id: firstMovement.customer_id || null,
         payment_type: firstMovement.payment_type || null,
         reason: 'Exchange',
+        invoice_id: firstMovement.invoice_id || null,
         sale_type: exchangeSaleType,
         recorded_by: userEmail || null
       }))
@@ -317,6 +327,7 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
       <table>
         <thead>
           <tr>
+            <th>Invoice</th>
             <th>Date</th>
             <th>Customer</th>
             <th>Product</th>
@@ -328,10 +339,11 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
         </thead>
         <tbody>
           {visibleRows.length === 0 ? (
-            <tr><td colSpan="7">No sales with returnable items found.</td></tr>
+            <tr><td colSpan="8">No sales with returnable items found.</td></tr>
           ) : (
             visibleRows.map(row => (
               <tr key={row.movement.id}>
+                <td>{invoiceLabel(row.movement)}</td>
                 <td>{new Date(row.movement.created_at).toLocaleDateString('en-GB')}</td>
                 <td>{row.movement.customer_name || '-'}</td>
                 <td>{row.product.name}</td>
@@ -341,7 +353,7 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
                 <td>
                   <button
                     type="button"
-                    onClick={() => setOpenSaleTime(row.movement.created_at)}
+                    onClick={() => setOpenSaleTime(saleKey(row.movement))}
                   >
                     Return
                   </button>

@@ -30,9 +30,17 @@ function SalesHistory({ products, stockMovements }) {
   const productMap = new Map(products.map(product => [product.id, product]))
   const invoiceNumber = invoice => 'INV-' + (1000 + invoice.id)
 
+  const returnedOf = invoice =>
+    stockMovements
+      .filter(movement => movement.invoice_id === invoice.id && movement.type === 'Return')
+      .reduce((sum, movement) => sum + movement.quantity * Number(movement.unit_price ?? 0), 0)
+
   function linesOf(invoice) {
     return stockMovements.filter(
-      movement => movement.invoice_id === invoice.id && movement.type === 'Stock Out'
+      movement =>
+        movement.invoice_id === invoice.id &&
+        movement.type === 'Stock Out' &&
+        movement.reason !== 'Exchange'
     )
   }
 
@@ -62,6 +70,9 @@ function SalesHistory({ products, stockMovements }) {
       extraInfo: [
         'Sale type: ' + (invoice.sale_type === 'wholesale' ? 'Wholesale' : 'Retail'),
         'Payment: ' + invoice.payment_type,
+        ...(returnedOf(invoice) > 0
+          ? ['Returned since sale: Rs. ' + returnedOf(invoice).toLocaleString('en-PK')]
+          : []),
         ...(discountPercent > 0
           ? ['Discount: ' + discountPercent + '% (Rs. ' +
              Number(invoice.discount_amount).toLocaleString('en-PK') + ' off Rs. ' +
@@ -101,15 +112,16 @@ function SalesHistory({ products, stockMovements }) {
             <th>Items</th>
             <th>Discount</th>
             <th>Amount</th>
+            <th>Returned</th>
             <th>Payment</th>
             <th>Action</th>
           </tr>
         </thead>
         <tbody>
           {loading ? (
-            <tr><td colSpan="9">Loading...</td></tr>
+            <tr><td colSpan="10">Loading...</td></tr>
           ) : visible.length === 0 ? (
-            <tr><td colSpan="9">No invoices found.</td></tr>
+            <tr><td colSpan="10">No invoices found.</td></tr>
           ) : (
             visible.map(invoice => (
               <tr key={invoice.id}>
@@ -124,6 +136,11 @@ function SalesHistory({ products, stockMovements }) {
                     : '-'}
                 </td>
                 <td>Rs. {Number(invoice.total).toLocaleString('en-PK')}</td>
+                <td>
+                  {returnedOf(invoice) > 0
+                    ? <span style={{ color: '#dc2626' }}>- Rs. {returnedOf(invoice).toLocaleString('en-PK')}</span>
+                    : '-'}
+                </td>
                 <td>{invoice.payment_type}</td>
                 <td>
                   <button type="button" onClick={() => printInvoice(invoice)}>

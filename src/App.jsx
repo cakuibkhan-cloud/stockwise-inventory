@@ -9,6 +9,9 @@ import LowStockAlerts from './LowStockAlerts'
 import Customers from './Customers'
 import Purchases from './Purchases'
 import SalesHistory from './SalesHistory'
+import AlertBanner from './AlertBanner'
+import BusinessCards from './BusinessCards'
+import { expiryState } from './stockStatus'
 import { printDocument } from './receipt'
 
 const NEW_CATEGORY = '__new__'
@@ -145,6 +148,7 @@ const [resetMessage, setResetMessage] = useState('')
   const [batchNo, setBatchNo] = useState('')
   const [expiryDate, setExpiryDate] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
 
   // Category management (stored in Supabase)
   const [categories, setCategories] = useState([])
@@ -683,17 +687,32 @@ const [resetMessage, setResetMessage] = useState('')
 
   const outOfStock = products.filter(product => product.quantity === 0).length
 
-  const filteredProducts = products.filter(product =>
-    product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    product.category.toLowerCase().includes(searchTerm.toLowerCase())
-  )
+  const filteredProducts = products.filter(product => {
+    const matchesSearch =
+      product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      product.category.toLowerCase().includes(searchTerm.toLowerCase())
+
+    if (!matchesSearch) return false
+
+    if (statusFilter === 'low') {
+      return product.quantity > 0 && product.quantity <= LOW_STOCK_LIMIT
+    }
+    if (statusFilter === 'out') return product.quantity <= 0
+    if (statusFilter === 'expired') {
+      return product.quantity > 0 && expiryState(product) === 'expired'
+    }
+    if (statusFilter === 'soon') {
+      return product.quantity > 0 && expiryState(product) === 'soon'
+    }
+
+    return true
+  })
 
   const menuItems = [
     'Dashboard',
     'Products',
     'Categories',
     'Sales',
-    'Sales History',
     'Returns',
     'Customers',
     'Purchases',
@@ -707,7 +726,7 @@ const [resetMessage, setResetMessage] = useState('')
     return (
       <div className="auth-screen">
         <div className="auth-card">
-          <h2>逃 StockWise</h2>
+          <h2>StockWise</h2>
           <p>Checking your login...</p>
         </div>
       </div>
@@ -720,7 +739,7 @@ const [resetMessage, setResetMessage] = useState('')
     return (
       <div className="auth-screen">
         <div className="auth-card">
-          <h1>逃 StockWise</h1>
+          <h1>StockWise</h1>
           <h2>Set a New Password</h2>
           <p>Enter your new password below.</p>
 
@@ -752,7 +771,7 @@ const [resetMessage, setResetMessage] = useState('')
     return (
       <div className="auth-screen">
         <div className="auth-card">
-          <h1>逃 StockWise</h1>
+          <h1>StockWise</h1>
           <h2>Welcome Back</h2>
           <p>Sign in to access your inventory.</p>
 
@@ -802,7 +821,7 @@ const [resetMessage, setResetMessage] = useState('')
   return (
     <div className="app">
       <aside className="sidebar">
-        <h2>逃 StockWise</h2>
+        <h2>StockWise</h2>
 
         <nav>
           {menuItems.map(item => (
@@ -830,12 +849,11 @@ const [resetMessage, setResetMessage] = useState('')
               {activePage === 'Categories' && 'Manage your product categories.'}
               {activePage === 'Reports' && 'Daily, weekly and monthly stock summaries.'}
               {activePage === 'Sales' && 'Sell items to a customer and print the receipt.'}
-              {activePage === 'Sales History' && 'All invoices, with reprint.'}
               {activePage === 'Returns' && 'Return or exchange items from a past sale.'}
               {activePage === 'Customers' && 'Customer accounts, credit balances and payments.'}
               {activePage === 'Purchases' && 'Record stock bought from suppliers.'}
               {activePage === 'Stock Management' && 'Record and review stock movements.'}
-              {!['Dashboard', 'Products', 'Categories', 'Stock Management', 'Reports', 'Sales', 'Returns', 'Customers', 'Purchases', 'Sales History'].includes(activePage) &&
+              {!['Dashboard', 'Products', 'Categories', 'Stock Management', 'Reports', 'Sales', 'Returns', 'Customers', 'Purchases'].includes(activePage) &&
                 `${activePage} section is coming soon.`}
             </p>
           </div>
@@ -870,6 +888,8 @@ const [resetMessage, setResetMessage] = useState('')
             Sign Out
           </button>
         </header>
+
+        <AlertBanner products={products} limit={LOW_STOCK_LIMIT} />
 
         {activePage === 'Dashboard' && (
           <section className="stats">
@@ -921,6 +941,8 @@ const [resetMessage, setResetMessage] = useState('')
                 <h2>Rs. {todayCashCollected.toLocaleString('en-PK')}</h2>
               </div>
             </section>
+
+            <BusinessCards products={products} stockMovements={stockMovements} />
 
             {negativeStockCount > 0 && (
               <p style={{ color: '#dc2626', fontWeight: 'bold' }}>
@@ -1024,6 +1046,18 @@ const [resetMessage, setResetMessage] = useState('')
                 className="search-input"
               />
 
+              <select
+                value={statusFilter}
+                onChange={event => setStatusFilter(event.target.value)}
+                style={{ marginBottom: '15px' }}
+              >
+                <option value="all">All items</option>
+                <option value="low">Low stock</option>
+                <option value="out">Out of stock</option>
+                <option value="expired">Expired</option>
+                <option value="soon">Expiring within 90 days</option>
+              </select>
+
               <table>
                 <thead>
                   <tr>
@@ -1033,15 +1067,16 @@ const [resetMessage, setResetMessage] = useState('')
                     <th>Retail Price</th>
                     <th>Wholesale Price</th>
                     <th>Batch / Expiry</th>
+                    <th>Value</th>
                     <th>Status</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {products.length === 0 ? (
-                    <tr><td colSpan="8">No products added yet.</td></tr>
+                    <tr><td colSpan="9">No products added yet.</td></tr>
                   ) : filteredProducts.length === 0 ? (
-                    <tr><td colSpan="8">No matching products found.</td></tr>
+                    <tr><td colSpan="9">No matching products found.</td></tr>
                   ) : (
                     filteredProducts.map(product => (
                       <tr key={product.id}>
@@ -1064,75 +1099,81 @@ const [resetMessage, setResetMessage] = useState('')
                           )}
                         </td>
                         <td>
+                          Rs. {(product.quantity * product.price).toLocaleString('en-PK')}
+                        </td>
+                        <td>
                           {product.quantity === 0
                             ? 'Out of Stock'
                             : product.quantity <= LOW_STOCK_LIMIT
                               ? 'Low Stock'
                               : 'In Stock'}
+                          {expiryState(product) === 'expired' && (
+                            <><br /><span style={{ color: '#dc2626' }}>Expired</span></>
+                          )}
+                          {expiryState(product) === 'soon' && (
+                            <><br /><span style={{ color: '#d97706' }}>Expiring soon</span></>
+                          )}
                         </td>
-                       
-<td>
-  <div
-    style={{
-      display: 'flex',
-      alignItems: 'center',
-      gap: '10px',
-      flexWrap: 'wrap',
-      minWidth: '155px'
-    }}
-  >
-    <button
-      type="button"
-      onClick={() => editProduct(product)}
-      aria-label={`Edit ${product.name}`}
-      title="Edit product"
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: '7px',
-        background: '#2563eb',
-        color: '#ffffff',
-        padding: '9px 14px',
-        borderRadius: '7px',
-        fontSize: '13px',
-        fontWeight: '600',
-        whiteSpace: 'nowrap',
-        minWidth: '82px',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.12)'
-      }}
-    >
-      <span aria-hidden="true">✏️</span>
-      Edit
-    </button>
 
-    <button
-      type="button"
-      onClick={() => deleteProduct(product)}
-      aria-label={`Delete ${product.name}`}
-      title="Delete product"
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: '7px',
-        background: '#dc2626',
-        color: '#ffffff',
-        padding: '9px 14px',
-        borderRadius: '7px',
-        fontSize: '13px',
-        fontWeight: '600',
-        whiteSpace: 'nowrap',
-        minWidth: '88px',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.12)'
-      }}
-    >
-      <span aria-hidden="true">笆､</span>
-      Delete
-    </button>
-  </div>
-</td>
+                        <td>
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '10px',
+                              flexWrap: 'wrap',
+                              minWidth: '155px'
+                            }}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => editProduct(product)}
+                              aria-label={`Edit ${product.name}`}
+                              title="Edit product"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '7px',
+                                background: '#2563eb',
+                                color: '#ffffff',
+                                padding: '9px 14px',
+                                borderRadius: '7px',
+                                fontSize: '13px',
+                                fontWeight: '600',
+                                whiteSpace: 'nowrap',
+                                minWidth: '82px',
+                                boxShadow: '0 1px 3px rgba(0,0,0,0.12)'
+                              }}
+                            >
+                              Edit
+                            </button>
 
+                            <button
+                              type="button"
+                              onClick={() => deleteProduct(product)}
+                              aria-label={`Delete ${product.name}`}
+                              title="Delete product"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '7px',
+                                background: '#dc2626',
+                                color: '#ffffff',
+                                padding: '9px 14px',
+                                borderRadius: '7px',
+                                fontSize: '13px',
+                                fontWeight: '600',
+                                whiteSpace: 'nowrap',
+                                minWidth: '88px',
+                                boxShadow: '0 1px 3px rgba(0,0,0,0.12)'
+                              }}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </td>
                       </tr>
                     ))
                   )}
@@ -1270,7 +1311,7 @@ const [resetMessage, setResetMessage] = useState('')
                         {products.find(product => product.id === movement.product_id)?.name
                           ?? 'Deleted product'}
                       </td>
-                                            <td>
+                      <td>
                         {movement.type}
                         {movement.type === 'Stock Out' && movement.sale_type
                           ? ' (' + movement.sale_type + ')'
@@ -1403,10 +1444,6 @@ const [resetMessage, setResetMessage] = useState('')
               await loadStockMovements()
             }}
           />
-        )}
-
-        {activePage === 'Sales History' && (
-          <SalesHistory products={products} stockMovements={stockMovements} />
         )}
 
         {activePage === 'Returns' && (

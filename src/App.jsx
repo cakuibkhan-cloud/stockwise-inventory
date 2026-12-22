@@ -1117,20 +1117,22 @@ function App() {
                           <td>
                             Rs. {(product.quantity * product.price).toLocaleString('en-PK')}
                           </td>
-                          <td>
+                            <td>
+                            <div className="status-stack">
                             <span className={'badge ' + (product.quantity === 0 ? 'badge-grey' : product.quantity <= LOW_STOCK_LIMIT ? 'badge-amber' : 'badge-green')}>
                               {product.quantity === 0
                                 ? 'Out of Stock'
                                 : product.quantity <= LOW_STOCK_LIMIT
                                   ? 'Low Stock'
                                   : 'In Stock'}
-                            </span>
+                                                       </span>
                             {expiryState(product) === 'expired' && (
-                              <><br /><span style={{ color: '#dc2626' }}><span className="badge-expired-dot" />Expired</span></>
+                              <><span style={{ color: '#dc2626' }}><span className="badge-expired-dot" />Expired</span></>
                             )}
                             {expiryState(product) === 'soon' && (
-                              <><br /><span className="badge-soon-glow soon-badge">Expiring soon</span></>
+                              <><span className="badge-soon-glow soon-badge">Expiring soon</span></>
                             )}
+                            </div>
                           </td>
                           <td>
                             <div

@@ -1,0 +1,110 @@
+/* StockWise animations, "Bouncy" preset from the preview.
+   Element rules work at once; class rules need the class added in JSX. */
+:root {
+  --dur: 480ms;
+  --dur-fast: 320ms;
+  --ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --slide-y: 20px;
+  --slide-x: 22px;
+}
+
+@keyframes rowIn {
+  from { opacity: 0; transform: translateY(var(--slide-y)); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Table rows slide in one after another.
+   "backwards" leaves no transform behind after the animation. */
+tbody tr {
+  animation: rowIn var(--dur) var(--ease) backwards;
+  transition: background-color 160ms ease;
+}
+tbody tr:nth-child(2) { animation-delay: 45ms; }
+tbody tr:nth-child(3) { animation-delay: 90ms; }
+tbody tr:nth-child(4) { animation-delay: 135ms; }
+tbody tr:nth-child(5) { animation-delay: 180ms; }
+tbody tr:nth-child(6) { animation-delay: 225ms; }
+tbody tr:nth-child(7) { animation-delay: 270ms; }
+tbody tr:nth-child(n+8) { animation-delay: 315ms; }
+
+/* Buttons shrink slightly when pressed */
+button {
+  transition: transform var(--dur-fast) var(--ease),
+              background-color 160ms ease, box-shadow 160ms ease;
+}
+button:not(:disabled):active { transform: scale(0.95); }
+
+/* Soft focus glow on form fields */
+input, select, textarea {
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+input:not([type="checkbox"]):not([type="radio"]):focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14);
+}
+
+/* ===== Inside-tab effects ===== */
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modalIn { from { opacity: 0; transform: translateY(18px) scale(0.88); } }
+@keyframes drawerIn { from { opacity: 0; transform: translateX(100%); } }
+@keyframes cartIn {
+  0% { opacity: 0; transform: translateX(calc(var(--slide-x) * -1)); background: #d1fae5; }
+  55% { opacity: 1; transform: none; background: #d1fae5; }
+  100% { background: transparent; }
+}
+@keyframes cartOut { to { opacity: 0; transform: translateX(18px) scaleY(0.8); } }
+@keyframes numPop { 45% { transform: scale(1.1); color: #2563eb; } }
+@keyframes pulseDot { 50% { transform: scale(1.3); opacity: 0.55; } }
+@keyframes amberGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.35); }
+  50% { box-shadow: 0 0 0 5px rgba(217, 119, 6, 0); }
+}
+@keyframes redFlash { 50% { background: #fecaca; transform: scale(1.06); } }
+@keyframes barGrow { from { transform: scaleX(0); } }
+
+.tab-panel-enter, .stagger-row { animation: rowIn var(--dur) var(--ease) backwards; }
+.modal-backdrop { animation: fadeIn var(--dur-fast) ease-out backwards; }
+.modal-panel, .toast-pop { animation: modalIn var(--dur) var(--ease) backwards; }
+.receipt-drawer { animation: drawerIn var(--dur) var(--ease) backwards; }
+tbody tr.cart-row-enter { animation: cartIn calc(var(--dur) * 2.2) var(--ease) backwards; }
+tbody tr.cart-row-exit { animation: cartOut var(--dur-fast) ease-in forwards; pointer-events: none; }
+.num-pop { display: inline-block; animation: numPop var(--dur-fast) var(--ease); }
+.badge-expired-dot {
+  display: inline-block; width: 7px; height: 7px; margin-right: 6px;
+  border-radius: 50%; background: #dc2626;
+  animation: pulseDot 1.6s ease-in-out infinite;
+}
+.badge-soon-glow { animation: amberGlow 2.2s ease-in-out infinite; }
+.badge-return-flash { display: inline-block; animation: redFlash calc(var(--dur) * 2) var(--ease); }
+.customer-card { transition: transform var(--dur-fast) var(--ease), box-shadow 160ms ease; }
+.customer-card:hover { transform: translateY(-7px); box-shadow: 0 10px 25px -8px rgba(15, 23, 42, 0.2); }
+.balance-fill { transform-origin: left; animation: barGrow calc(var(--dur) * 1.5) var(--ease) backwards; }
+.drawer-expand {
+  display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden;
+  transition: grid-template-rows var(--dur) var(--ease), opacity var(--dur) ease, visibility var(--dur);
+}
+.drawer-expand.open { grid-template-rows: 1fr; opacity: 1; visibility: visible; }
+.drawer-expand > .drawer-inner { overflow: hidden; min-height: 0; }
+
+/* Respect the device's "reduce motion" setting */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.filter-pills { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); max-width: 520px; margin-bottom: 15px; padding: 4px; background: #f1f5f9; border-radius: 12px; }
+.filter-indicator { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 5); background: #2563eb; border-radius: 9px; transition: transform var(--dur) var(--ease); }
+.filter-pills button { position: relative; margin: 0; padding: 8px 2px; border: 0; background: transparent; color: #475569; font-size: 13px; cursor: pointer; }
+.filter-pills button.active { color: #fff; }
+.soon-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; color: #b45309; background: #fffbeb; }
+.return-badge { padding: 2px 8px; border-radius: 999px; color: #dc2626; background: #fef2f2; }
+.toast { position: fixed; right: 16px; bottom: 16px; z-index: 1100; padding: 12px 18px; border-radius: 10px; background: #0f172a; color: #fff; }
+/* Let pop-ups cover the screen again after the page animation ends */
+.animate-in {
+  animation-fill-mode: backwards;
+}

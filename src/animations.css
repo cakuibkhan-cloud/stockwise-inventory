@@ -182,3 +182,37 @@ input.search-input:focus,
   background-color: #fff;
   box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
 }
+/* Section headings inside tabs */
+.animate-in :is(h2, h3):not(.stat-card *, .modal-panel *) {
+  padding: 4px 0 4px 12px;
+  border-left: 5px solid #2563eb;
+  border-radius: 3px;
+  color: #172554;
+  letter-spacing: -0.2px;
+}
+
+/* Table headers */
+.animate-in table th {
+  padding: 13px 14px;
+  background: #172554;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+.animate-in table th:first-child { border-radius: 10px 0 0 10px; }
+.animate-in table th:last-child { border-radius: 0 10px 10px 0; }
+
+/* Each row */
+.animate-in table td {
+  padding: 13px 14px;
+  border-bottom: 1px solid #e2e8f0;
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+.animate-in table tbody tr:nth-child(even) td { background: #f8fafc; }
+.animate-in table tbody tr:hover td { background: #eff6ff; }
+.animate-in table tbody tr:hover td:first-child {
+  box-shadow: inset 4px 0 0 #2563eb;
+}
+.animate-in table td:first-child { font-weight: 600; }

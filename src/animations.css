@@ -149,3 +149,36 @@ tbody tr.cart-row-exit { animation: cartOut var(--dur-fast) ease-in forwards; po
 .tone-amber { background: #fffbeb; color: #d97706; }
 .tone-red { background: #fef2f2; color: #dc2626; }
 .tone-purple { background: #f5f3ff; color: #7c3aed; }
+/* Search boxes */
+input.search-input,
+.form-section input.search-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 0 16px;
+  padding: 12px 18px 12px 46px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 999px;
+  background: #f8fafc url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") no-repeat 17px center;
+  color: #0f172a;
+  font-size: 14px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+
+input.search-input::placeholder {
+  color: #94a3b8;
+}
+
+input.search-input:hover {
+  border-color: #93c5fd;
+}
+
+input.search-input:focus,
+.form-section input.search-input:focus {
+  outline: none;
+  border-color: #2563eb;
+  background-color: #fff;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+}

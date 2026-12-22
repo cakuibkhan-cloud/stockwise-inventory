@@ -1,3 +1,4 @@
+import { CardIcon } from './icons'
 import { expiryState } from './stockStatus'
 
 const rs = value =>
@@ -58,23 +59,28 @@ function BusinessCards({ products, stockMovements }) {
 
       <section className="stats">
         <div className="stat-card">
+          <CardIcon title="Retail Revenue" />
           <h3>Retail Revenue</h3>
           <h2>{rs(revenue.retail)}</h2>
         </div>
         <div className="stat-card">
+          <CardIcon title="Wholesale Revenue" />
           <h3>Wholesale Revenue</h3>
           <h2>{rs(revenue.wholesale)}</h2>
           <p>{wholesaleShare}% of total</p>
         </div>
         <div className="stat-card">
+          <CardIcon title="Avg Retail Sale" />
           <h3>Avg Retail Sale</h3>
           <h2>{rs(average('retail'))}</h2>
         </div>
         <div className="stat-card">
+          <CardIcon title="Avg Wholesale Sale" />
           <h3>Avg Wholesale Sale</h3>
           <h2>{rs(average('wholesale'))}</h2>
         </div>
         <div className="stat-card">
+          <CardIcon title="Expiry Risk (retail value)" />
           <h3>Expiry Risk (retail value)</h3>
           <h2 style={{ color: '#dc2626' }}>{rs(expiryRisk)}</h2>
         </div>

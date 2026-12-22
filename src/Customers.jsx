@@ -3,6 +3,9 @@ import { useState } from 'react'
 import { supabase } from './supabase'
 import { printStatementDocument } from './receipt'
 
+// Credit limit used by the balance bars (same for every customer)
+const CREDIT_LIMIT = 25000
+
 function Customers({ customers, payments, stockMovements, products, onSaved, userEmail }) {
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
@@ -216,61 +219,52 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
 
       <h3>Customers</h3>
 
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Phone</th>
-            <th>Balance (owes you)</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {customers.length === 0 ? (
-            <tr><td colSpan="4">No customers added yet.</td></tr>
-          ) : (
-            customers.map(customer => (
-              <tr key={customer.id}>
-                <td>{customer.name}</td>
-                <td>{customer.phone || '-'}</td>
-                <td>{money(balances[customer.id] || 0)}</td>
-                <td>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPaymentFor(customer)
-                      setLedgerFor(null)
-                    }}
-                  >
-                    Receive Payment
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLedgerFor(customer)
-                      setPaymentFor(null)
-                    }}
-                    style={{ background: '#0f766e', marginLeft: '8px' }}
-                  >
-                    Ledger
-                  </button>
-                </td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+      {customers.length === 0 && <p>No customers added yet.</p>}
+      <div className="customer-grid">
+        {customers.map((customer, index) => {
+          const balance = balances[customer.id] || 0
+          const used = Math.round((balance / CREDIT_LIMIT) * 100)
+          const color = used >= 80 ? 'red' : used >= 50 ? 'amber' : 'green'
+          return (
+            <div key={customer.id} className="customer-card stagger-row" style={{ animationDelay: Math.min(index, 8) * 60 + 'ms' }}>
+              <div className="card-top">
+                <div>
+                  <strong>{customer.name}</strong>
+                  <div className="card-phone">{customer.phone || '-'}</div>
+                </div>
+                <span className={'badge badge-' + color}>{used}% of limit</span>
+              </div>
+              <div className="card-top">
+                <span>Balance</span>
+                <strong>{money(balance)}</strong>
+              </div>
+              <div className="balance-track">
+                <div className={'balance-fill fill-' + color} style={{ width: Math.min(100, Math.max(0, used)) + '%' }} />
+              </div>
+              <div className="card-actions">
+                <button type="button" onClick={() => { setPaymentFor(customer); setLedgerFor(null) }}>
+                  Receive Payment
+                </button>
+                <button type="button" onClick={() => { setLedgerFor(customer); setPaymentFor(null) }} style={{ background: '#0f766e' }}>
+                  Ledger
+                </button>
+              </div>
+            </div>
+          )
+        })}
+      </div>
 
       {/* RECEIVE PAYMENT POP-UP */}
       {paymentFor && (
         <div
+          className="modal-backdrop"
           style={overlayStyle}
           onClick={() => {
             if (!saving) setPaymentFor(null)
           }}
         >
           <div
+            className="modal-panel"
             style={modalStyle}
             onClick={event => event.stopPropagation()}
           >
@@ -336,10 +330,12 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
       {/* CUSTOMER LEDGER POP-UP */}
       {ledgerFor && (
         <div
+          className="modal-backdrop"
           style={overlayStyle}
           onClick={() => setLedgerFor(null)}
         >
           <div
+            className="modal-panel"
             style={modalStyle}
             onClick={event => event.stopPropagation()}
           >

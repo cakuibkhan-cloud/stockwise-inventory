@@ -60,7 +60,7 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
     )
     .slice(0, 50)
 
-  // Items of the sale that is open in the pop-up (same time = same sale)
+  // Items of the sale that is open in the pop-up
   const modalRows = openSaleTime
     ? allRows.filter(row => saleKey(row.movement) === openSaleTime)
     : []
@@ -318,7 +318,7 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
 
       <input
         type="text"
-        placeholder="Search by customer name or product"
+        placeholder="Search by invoice, customer name, or product"
         value={search}
         onChange={event => setSearch(event.target.value)}
         className="search-input"
@@ -366,6 +366,7 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
 
       {openSaleTime && (
         <div
+          className="modal-backdrop"
           onClick={closeModal}
           style={{
             position: 'fixed',
@@ -379,6 +380,7 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
           }}
         >
           <div
+            className="modal-panel"
             onClick={event => event.stopPropagation()}
             style={{
               background: 'white',
@@ -458,7 +460,7 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
             </label>
 
             {isExchange && (
-              <div style={{ marginTop: '15px' }}>
+              <div className="tab-panel-enter" style={{ marginTop: '15px' }}>
                 <h3>New items for the customer</h3>
                 <p>Prices: {exchangeSaleType === 'wholesale' ? 'Wholesale' : 'Retail'} (same as the returned sale)</p>
 
@@ -534,7 +536,7 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
               <div>Returned items: Rs. {refundTotal.toLocaleString('en-PK')}</div>
               {isExchange && <div>New items: Rs. {newTotal.toLocaleString('en-PK')}</div>}
               <div style={{ fontWeight: 'bold' }}>
-                {netLabel}: Rs. {Math.abs(netAmount).toLocaleString('en-PK')}
+                {netLabel}: <span key={netAmount} className="num-pop">Rs. {Math.abs(netAmount).toLocaleString('en-PK')}</span>
               </div>
             </div>
 

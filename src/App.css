@@ -228,3 +228,86 @@ header h1 {
   border-radius: 8px;
   font-size: 14px;
 }
+:root {
+  --anim-duration: 280ms;
+  --anim-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --card-lift: -4px;
+  --slide-distance: 14px;
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(var(--slide-distance));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modalBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Cards hover lift + subtle blue border glow */
+.stat-card {
+  transition: transform var(--anim-duration) var(--anim-ease),
+              box-shadow var(--anim-duration) var(--anim-ease),
+              border-color var(--anim-duration) var(--anim-ease);
+}
+
+.stat-card:hover {
+  transform: translateY(var(--card-lift));
+  box-shadow: 0 14px 30px -10px rgba(15, 23, 42, 0.12),
+              0 4px 12px -4px rgba(37, 99, 235, 0.12);
+}
+
+/* Smooth entrance for cards, tables, and page changes */
+.animate-in {
+  animation: fadeSlideUp var(--anim-duration) var(--anim-ease) both;
+}
+
+/* Modal animation */
+.modal-backdrop {
+  animation: modalBackdropIn 200ms ease-out both;
+}
+
+.modal-panel {
+  animation: modalPanelIn var(--anim-duration) var(--anim-ease) both;
+}
+
+/* Top/sidebar nav hover polish */
+.sidebar nav p {
+  position: relative;
+  overflow: hidden;
+  transition: color 200ms ease, transform 200ms ease, background 200ms ease;
+}
+
+.sidebar nav p:hover:not(.active) {
+  transform: translateX(4px);
+}
+
+/* Accessibility: respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .animate-in,
+  .modal-backdrop,
+  .modal-panel,
+  .stat-card,
+  .sidebar nav p {
+    animation: none !important;
+    transition: none !important;
+  }
+}

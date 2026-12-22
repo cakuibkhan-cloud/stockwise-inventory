@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import { supabase } from './supabase'
 import './App.css'
 import './responsive.css'
+import './animations.css'
+import { MenuIcon, CardIcon } from './icons'
 import Reports from './Reports'
 import Sales from './Sales'
 import Returns from './Returns'
@@ -19,18 +21,16 @@ const NEW_CATEGORY = '__new__'
 // A product counts as low stock when its quantity is at or below this number
 const LOW_STOCK_LIMIT = 10
 
-
 function App() {
-
   const [activePage, setActivePage] = useState('Dashboard')
 
   // Authentication
   const [session, setSession] = useState(null)
   const [isResettingPassword, setIsResettingPassword] = useState(
-  window.location.hash.includes('type=recovery')
-)
-const [newPassword, setNewPassword] = useState('')
-const [resetMessage, setResetMessage] = useState('')
+    window.location.hash.includes('type=recovery')
+  )
+  const [newPassword, setNewPassword] = useState('')
+  const [resetMessage, setResetMessage] = useState('')
   const [authLoading, setAuthLoading] = useState(true)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -38,7 +38,7 @@ const [resetMessage, setResetMessage] = useState('')
   const [loginLoading, setLoginLoading] = useState(false)
   const [loginMessage, setLoginMessage] = useState('')
 
-    useEffect(() => {
+  useEffect(() => {
     supabase.auth.getSession().then(({ data, error }) => {
       if (error) {
         console.error('Session error:', error.message)
@@ -50,7 +50,6 @@ const [resetMessage, setResetMessage] = useState('')
 
     const { data: { subscription } } =
       supabase.auth.onAuthStateChange((event, session) => {
-
         if (event === 'PASSWORD_RECOVERY') {
           setIsResettingPassword(true)
         }
@@ -79,6 +78,7 @@ const [resetMessage, setResetMessage] = useState('')
 
     setLoginLoading(false)
   }
+
   // Send a password reset email
   async function handleForgotPassword() {
     setLoginError('')
@@ -123,6 +123,7 @@ const [resetMessage, setResetMessage] = useState('')
     setNewPassword('')
     setIsResettingPassword(false)
   }
+
   // Sign out function
   async function handleLogout() {
     const { error } = await supabase.auth.signOut()
@@ -132,7 +133,7 @@ const [resetMessage, setResetMessage] = useState('')
     }
   }
 
-    // Product inventory
+  // Product inventory
   const [products, setProducts] = useState([])
   const [productsLoading, setProductsLoading] = useState(true)
 
@@ -171,7 +172,7 @@ const [resetMessage, setResetMessage] = useState('')
   const [payments, setPayments] = useState([])
   const [suppliers, setSuppliers] = useState([])
 
-    // Load products from Supabase
+  // Load products from Supabase
   async function loadProducts() {
     setProductsLoading(true)
 
@@ -322,7 +323,7 @@ const [resetMessage, setResetMessage] = useState('')
     await loadProducts()
   }
 
-   // Add or update product in Supabase
+  // Add or update product in Supabase
   async function addProduct(event) {
     event.preventDefault()
 
@@ -414,7 +415,7 @@ const [resetMessage, setResetMessage] = useState('')
       return
     }
 
-      if (movementType === 'Stock Out' && saleType === 'wholesale' && product.wholesale_price == null) {
+    if (movementType === 'Stock Out' && saleType === 'wholesale' && product.wholesale_price == null) {
       alert('This product has no wholesale price. Please set it on the Products page first.')
       return
     }
@@ -508,7 +509,6 @@ const [resetMessage, setResetMessage] = useState('')
   }
 
   // Print a separate receipt for the ticked rows of one type
-  // ('Stock Out' = sale receipt, 'Stock In' = stock in receipt)
   function printSelected(type) {
     const selected = stockMovements
       .filter(movement => receiptSelection.includes(movement.id) && movement.type === type)
@@ -714,7 +714,7 @@ const [resetMessage, setResetMessage] = useState('')
     'Categories',
     'Sales',
     'Sales History',
-    'Returns',,
+    'Returns',
     'Customers',
     'Purchases',
     'Stock Management',
@@ -734,8 +734,7 @@ const [resetMessage, setResetMessage] = useState('')
     )
   }
 
-  // Login screen
-   // Password reset screen
+  // Password reset screen
   if (isResettingPassword) {
     return (
       <div className="auth-screen">
@@ -834,6 +833,7 @@ const [resetMessage, setResetMessage] = useState('')
                 if (item !== 'Products') resetForm()
               }}
             >
+              <MenuIcon name={item} />
               {item}
             </p>
           ))}
@@ -850,12 +850,12 @@ const [resetMessage, setResetMessage] = useState('')
               {activePage === 'Categories' && 'Manage your product categories.'}
               {activePage === 'Reports' && 'Daily, weekly and monthly stock summaries.'}
               {activePage === 'Sales' && 'Sell items to a customer and print the receipt.'}
-              {activePage === 'Sales History' && 'View and manage past sales.'}
+              {activePage === 'Sales History' && 'All invoices, with reprint.'}
               {activePage === 'Returns' && 'Return or exchange items from a past sale.'}
               {activePage === 'Customers' && 'Customer accounts, credit balances and payments.'}
               {activePage === 'Purchases' && 'Record stock bought from suppliers.'}
               {activePage === 'Stock Management' && 'Record and review stock movements.'}
-              {!['Dashboard', 'Products', 'Categories', 'Stock Management', 'Reports', 'Sales', 'Sales History', 'Returns', 'Customers', 'Purchases' ].includes(activePage) &&
+              {!['Dashboard', 'Products', 'Categories', 'Stock Management', 'Reports', 'Sales', 'Sales History', 'Returns', 'Customers', 'Purchases'].includes(activePage) &&
                 `${activePage} section is coming soon.`}
             </p>
           </div>
@@ -893,288 +893,555 @@ const [resetMessage, setResetMessage] = useState('')
 
         <AlertBanner products={products} limit={LOW_STOCK_LIMIT} />
 
-        {activePage === 'Dashboard' && (
-          <section className="stats">
-            <div className="stat-card">
-              <h3>Total Products</h3>
-              <h2>{totalProducts}</h2>
-            </div>
-            <div className="stat-card">
-              <h3>Total Stock Value</h3>
-              <h2>Rs. {stockValue.toLocaleString('en-PK')}</h2>
-            </div>
-            <div className="stat-card">
-              <h3>Low Stock Items</h3>
-              <h2>{lowStock}</h2>
-            </div>
-            <div className="stat-card">
-              <h3>Out of Stock</h3>
-              <h2>{outOfStock}</h2>
-            </div>
-          </section>
-        )}
+        <div key={activePage} className="animate-in">
+          {activePage === 'Dashboard' && (
+            <>
+              <section className="stats">
+                <div className="stat-card">
+                  <CardIcon title="Total Products" />
+                  <h3>Total Products</h3>
+                  <h2>{totalProducts}</h2>
+                </div>
+                <div className="stat-card">
+                  <CardIcon title="Total Stock Value" />
+                  <h3>Total Stock Value</h3>
+                  <h2>Rs. {stockValue.toLocaleString('en-PK')}</h2>
+                </div>
+                <div className="stat-card">
+                  <CardIcon title="Low Stock Items" />
+                  <h3>Low Stock Items</h3>
+                  <h2>{lowStock}</h2>
+                </div>
+                <div className="stat-card">
+                  <CardIcon title="Out of Stock" />
+                  <h3>Out of Stock</h3>
+                  <h2>{outOfStock}</h2>
+                </div>
+              </section>
 
-        {activePage === 'Dashboard' && (
-          <>
-            <h3 style={{ margin: '10px 0 15px' }}>Today</h3>
-            <section className="stats">
-              <div className="stat-card">
-                <h3>Sales</h3>
-                <h2>Rs. {todaySales.toLocaleString('en-PK')}</h2>
-              </div>
-              <div className="stat-card">
-                <h3>Returns</h3>
-                <h2>Rs. {todayReturns.toLocaleString('en-PK')}</h2>
-              </div>
-              <div className="stat-card">
-                <h3>Net Sales</h3>
-                <h2>Rs. {(todaySales - todayReturns).toLocaleString('en-PK')}</h2>
-              </div>
-              <div className="stat-card">
-                <h3>Credit Given</h3>
-                <h2>Rs. {(todayCreditSales - todayCreditReturns).toLocaleString('en-PK')}</h2>
-              </div>
-              <div className="stat-card">
-                <h3>Payments Received</h3>
-                <h2>Rs. {todayPayments.toLocaleString('en-PK')}</h2>
-              </div>
-              <div className="stat-card">
-                <h3>Cash Collected</h3>
-                <h2>Rs. {todayCashCollected.toLocaleString('en-PK')}</h2>
-              </div>
-            </section>
+              <h3 style={{ margin: '10px 0 15px' }}>Today</h3>
+              <section className="stats">
+                <div className="stat-card">
+                  <CardIcon title="Sales" />
+                  <h3>Sales</h3>
+                  <h2>Rs. {todaySales.toLocaleString('en-PK')}</h2>
+                </div>
+                <div className="stat-card">
+                  <CardIcon title="Returns" />
+                  <h3>Returns</h3>
+                  <h2>Rs. {todayReturns.toLocaleString('en-PK')}</h2>
+                </div>
+                <div className="stat-card">
+                  <CardIcon title="Net Sales" />
+                  <h3>Net Sales</h3>
+                  <h2>Rs. {(todaySales - todayReturns).toLocaleString('en-PK')}</h2>
+                </div>
+                <div className="stat-card">
+                  <CardIcon title="Credit Given" />
+                  <h3>Credit Given</h3>
+                  <h2>Rs. {(todayCreditSales - todayCreditReturns).toLocaleString('en-PK')}</h2>
+                </div>
+                <div className="stat-card">
+                  <CardIcon title="Payments Received" />
+                  <h3>Payments Received</h3>
+                  <h2>Rs. {todayPayments.toLocaleString('en-PK')}</h2>
+                </div>
+                <div className="stat-card">
+                  <CardIcon title="Cash Collected" />
+                  <h3>Cash Collected</h3>
+                  <h2>Rs. {todayCashCollected.toLocaleString('en-PK')}</h2>
+                </div>
+              </section>
 
-            <BusinessCards products={products} stockMovements={stockMovements} />
+              <BusinessCards products={products} stockMovements={stockMovements} />
 
-            {negativeStockCount > 0 && (
-              <p style={{ color: '#dc2626', fontWeight: 'bold' }}>
-                Warning: {negativeStockCount} product(s) have negative stock. Please check the Products page.
-              </p>
-            )}
-          </>
-        )}
+              {negativeStockCount > 0 && (
+                <p style={{ color: '#dc2626', fontWeight: 'bold' }}>
+                  Warning: {negativeStockCount} product(s) have negative stock. Please check the Products page.
+                </p>
+              )}
+            </>
+          )}
 
-        {activePage === 'Products' && (
-          <>
-            {showForm && (
-              <section className="products form-section">
-                <h2>{editingId !== null ? 'Edit Product' : 'Add New Product'}</h2>
-                <form onSubmit={addProduct}>
-                  <input
-                    type="text"
-                    placeholder="Product Name"
-                    value={name}
-                    onChange={event => setName(event.target.value)}
-                    required
-                  />
-                  <select
-                    value={category}
-                    onChange={event => setCategory(event.target.value)}
-                    required
-                  >
-                    <option value="">Select Category</option>
-                    {category && category !== NEW_CATEGORY &&
-                      !categories.some(item => item.name === category) && (
-                        <option value={category}>{category}</option>
-                    )}
-                    {categories.map(item => (
-                      <option key={item.id} value={item.name}>{item.name}</option>
-                    ))}
-                    <option value={NEW_CATEGORY}>+ New Category</option>
-                  </select>
-
-                  {category === NEW_CATEGORY && (
+          {activePage === 'Products' && (
+            <>
+              {showForm && (
+                <section className="products form-section tab-panel-enter">
+                  <h2>{editingId !== null ? 'Edit Product' : 'Add New Product'}</h2>
+                  <form onSubmit={addProduct}>
                     <input
                       type="text"
-                      placeholder="New category name"
-                      value={newProductCategory}
-                      onChange={event => setNewProductCategory(event.target.value)}
+                      placeholder="Product Name"
+                      value={name}
+                      onChange={event => setName(event.target.value)}
                       required
                     />
+                    <select
+                      value={category}
+                      onChange={event => setCategory(event.target.value)}
+                      required
+                    >
+                      <option value="">Select Category</option>
+                      {category && category !== NEW_CATEGORY &&
+                        !categories.some(item => item.name === category) && (
+                          <option value={category}>{category}</option>
+                      )}
+                      {categories.map(item => (
+                        <option key={item.id} value={item.name}>{item.name}</option>
+                      ))}
+                      <option value={NEW_CATEGORY}>+ New Category</option>
+                    </select>
+
+                    {category === NEW_CATEGORY && (
+                      <input
+                        type="text"
+                        placeholder="New category name"
+                        value={newProductCategory}
+                        onChange={event => setNewProductCategory(event.target.value)}
+                        required
+                      />
+                    )}
+                    <input
+                      type="number"
+                      placeholder="Quantity"
+                      min="0"
+                      value={quantity}
+                      onChange={event => setQuantity(event.target.value)}
+                      required
+                    />
+                    <input
+                      type="number"
+                      placeholder="Unit Price (PKR)"
+                      min="0"
+                      step="0.01"
+                      value={price}
+                      onChange={event => setPrice(event.target.value)}
+                      required
+                    />
+                    <input
+                      type="number"
+                      placeholder="Wholesale Price (PKR, optional)"
+                      min="0"
+                      step="0.01"
+                      value={wholesalePrice}
+                      onChange={event => setWholesalePrice(event.target.value)}
+                    />
+                    <input
+                      type="text"
+                      placeholder="Batch No (optional)"
+                      value={batchNo}
+                      onChange={event => setBatchNo(event.target.value)}
+                    />
+                    <input
+                      type="date"
+                      title="Expiry date (optional)"
+                      value={expiryDate}
+                      onChange={event => setExpiryDate(event.target.value)}
+                      style={{ color: '#1e293b', background: 'white' }}
+                    />
+                    <button type="submit">
+                      {editingId !== null ? 'Update Product' : 'Save Product'}
+                    </button>
+                    <button type="button" onClick={resetForm}>Cancel</button>
+                  </form>
+                </section>
+              )}
+
+              <section className="products">
+                <h2>Products Inventory</h2>
+                <input
+                  type="text"
+                  placeholder="Search by product name or category..."
+                  value={searchTerm}
+                  onChange={event => setSearchTerm(event.target.value)}
+                  className="search-input"
+                />
+
+                <div className="filter-pills">
+                  <span
+                    className="filter-indicator"
+                    style={{ transform: `translateX(${['all', 'low', 'out', 'expired', 'soon'].indexOf(statusFilter) * 100}%)` }}
+                  />
+                  {[['all', 'All'], ['low', 'Low'], ['out', 'Out'], ['expired', 'Expired'], ['soon', 'Expiring']].map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={statusFilter === value ? 'active' : ''}
+                      onClick={() => setStatusFilter(value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>Category</th>
+                      <th>Quantity</th>
+                      <th>Retail Price</th>
+                      <th>Wholesale Price</th>
+                      <th>Batch / Expiry</th>
+                      <th>Value</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {products.length === 0 ? (
+                      <tr><td colSpan="9">No products added yet.</td></tr>
+                    ) : filteredProducts.length === 0 ? (
+                      <tr><td colSpan="9">No matching products found.</td></tr>
+                    ) : (
+                      filteredProducts.map(product => (
+                        <tr key={product.id}>
+                          <td>{product.name}</td>
+                          <td>{product.category}</td>
+                          <td>{product.quantity}</td>
+                          <td>Rs. {product.price.toLocaleString('en-PK')}</td>
+                          <td>
+                            {product.wholesale_price != null
+                              ? 'Rs. ' + Number(product.wholesale_price).toLocaleString('en-PK')
+                              : '-'}
+                          </td>
+                          <td>
+                            {product.batch_no ? 'Batch ' + product.batch_no : '-'}
+                            {product.expiry_date && (
+                              <>
+                                <br />
+                                {'Exp ' + new Date(product.expiry_date).toLocaleDateString('en-GB')}
+                              </>
+                            )}
+                          </td>
+                          <td>
+                            Rs. {(product.quantity * product.price).toLocaleString('en-PK')}
+                          </td>
+                          <td>
+                            <span className={'badge ' + (product.quantity === 0 ? 'badge-grey' : product.quantity <= LOW_STOCK_LIMIT ? 'badge-amber' : 'badge-green')}>
+                              {product.quantity === 0
+                                ? 'Out of Stock'
+                                : product.quantity <= LOW_STOCK_LIMIT
+                                  ? 'Low Stock'
+                                  : 'In Stock'}
+                            </span>
+                            {expiryState(product) === 'expired' && (
+                              <><br /><span style={{ color: '#dc2626' }}><span className="badge-expired-dot" />Expired</span></>
+                            )}
+                            {expiryState(product) === 'soon' && (
+                              <><br /><span className="badge-soon-glow soon-badge">Expiring soon</span></>
+                            )}
+                          </td>
+                          <td>
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '10px',
+                                flexWrap: 'wrap',
+                                minWidth: '155px'
+                              }}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => editProduct(product)}
+                                aria-label={`Edit ${product.name}`}
+                                title="Edit product"
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  gap: '7px',
+                                  background: '#2563eb',
+                                  color: '#ffffff',
+                                  padding: '9px 14px',
+                                  borderRadius: '7px',
+                                  fontSize: '13px',
+                                  fontWeight: '600',
+                                  whiteSpace: 'nowrap',
+                                  minWidth: '82px',
+                                  boxShadow: '0 1px 3px rgba(0,0,0,0.12)'
+                                }}
+                              >
+                                Edit
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => deleteProduct(product)}
+                                aria-label={`Delete ${product.name}`}
+                                title="Delete product"
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  gap: '7px',
+                                  background: '#dc2626',
+                                  color: '#ffffff',
+                                  padding: '9px 14px',
+                                  borderRadius: '7px',
+                                  fontSize: '13px',
+                                  fontWeight: '600',
+                                  whiteSpace: 'nowrap',
+                                  minWidth: '88px',
+                                  boxShadow: '0 1px 3px rgba(0,0,0,0.12)'
+                                }}
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </section>
+            </>
+          )}
+
+          {activePage === 'Stock Management' && (
+            <section className="products form-section">
+              <h2>Stock Management</h2>
+              <p>Record incoming and outgoing stock.</p>
+
+              {products.length === 0 ? (
+                <p>Please add a product before recording stock movements.</p>
+              ) : (
+                <form onSubmit={recordStockMovement}>
+                  <select
+                    value={selectedProduct}
+                    onChange={event => setSelectedProduct(event.target.value)}
+                    required
+                  >
+                    <option value="">Select Product</option>
+                    {products.map(product => (
+                      <option key={product.id} value={product.id}>
+                        {product.name} (Available: {product.quantity})
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={movementType}
+                    onChange={event => setMovementType(event.target.value)}
+                  >
+                    <option value="Stock In">Stock In</option>
+                    <option value="Stock Out">Stock Out</option>
+                  </select>
+
+                  {movementType === 'Stock Out' && (
+                    <select
+                      value={saleType}
+                      onChange={event => setSaleType(event.target.value)}
+                    >
+                      <option value="retail">Retail sale</option>
+                      <option value="wholesale">Wholesale sale</option>
+                    </select>
                   )}
+
                   <input
                     type="number"
-                    placeholder="Quantity"
-                    min="0"
-                    value={quantity}
-                    onChange={event => setQuantity(event.target.value)}
+                    placeholder="Enter Quantity"
+                    min="1"
+                    step="1"
+                    value={movementQuantity}
+                    onChange={event => setMovementQuantity(event.target.value)}
                     required
                   />
-                  <input
-                    type="number"
-                    placeholder="Unit Price (PKR)"
-                    min="0"
-                    step="0.01"
-                    value={price}
-                    onChange={event => setPrice(event.target.value)}
-                    required
-                  />
-                  <input
-                    type="number"
-                    placeholder="Wholesale Price (PKR, optional)"
-                    min="0"
-                    step="0.01"
-                    value={wholesalePrice}
-                    onChange={event => setWholesalePrice(event.target.value)}
-                  />
+
                   <input
                     type="text"
-                    placeholder="Batch No (optional)"
-                    value={batchNo}
-                    onChange={event => setBatchNo(event.target.value)}
+                    placeholder="Reason (e.g. Purchase, Sale, Damage)"
+                    value={movementReason}
+                    onChange={event => setMovementReason(event.target.value)}
+                    required
                   />
+
                   <input
-                    type="date"
-                    title="Expiry date (optional)"
-                    value={expiryDate}
-                    onChange={event => setExpiryDate(event.target.value)}
-                    style={{ color: '#1e293b', background: 'white' }}
+                    type="text"
+                    placeholder="Customer Name (optional)"
+                    value={customerName}
+                    onChange={event => setCustomerName(event.target.value)}
                   />
-                  <button type="submit">
-                    {editingId !== null ? 'Update Product' : 'Save Product'}
-                  </button>
-                  <button type="button" onClick={resetForm}>Cancel</button>
+
+                  <button type="submit">Record Stock Movement</button>
                 </form>
-              </section>
-            )}
+              )}
 
-            <section className="products">
-              <h2>Products Inventory</h2>
-              <input
-                type="text"
-                placeholder="Search by product name or category..."
-                value={searchTerm}
-                onChange={event => setSearchTerm(event.target.value)}
-                className="search-input"
-              />
+              <h3>Stock Movement History</h3>
 
-              <select
-                value={statusFilter}
-                onChange={event => setStatusFilter(event.target.value)}
-                style={{ marginBottom: '15px' }}
-              >
-                <option value="all">All items</option>
-                <option value="low">Low stock</option>
-                <option value="out">Out of stock</option>
-                <option value="expired">Expired</option>
-                <option value="soon">Expiring within 90 days</option>
-              </select>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '15px' }}>
+                <button
+                  type="button"
+                  onClick={() => printSelected('Stock Out')}
+                  disabled={selectedSaleCount === 0}
+                  style={{ opacity: selectedSaleCount === 0 ? 0.5 : 1 }}
+                >
+                  Print Sale Receipt ({selectedSaleCount})
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => printSelected('Stock In')}
+                  disabled={selectedStockInCount === 0}
+                  style={{
+                    background: '#0f766e',
+                    opacity: selectedStockInCount === 0 ? 0.5 : 1
+                  }}
+                >
+                  Print Stock In Receipt ({selectedStockInCount})
+                </button>
+              </div>
 
               <table>
                 <thead>
                   <tr>
+                    <th>Receipt</th>
+                    <th>Date</th>
                     <th>Product</th>
-                    <th>Category</th>
+                    <th>Movement</th>
                     <th>Quantity</th>
-                    <th>Retail Price</th>
-                    <th>Wholesale Price</th>
-                    <th>Batch / Expiry</th>
-                    <th>Value</th>
-                    <th>Status</th>
-                    <th>Actions</th>
+                    <th>Unit Price</th>
+                    <th>Sale Type</th>
+                    <th>Customer</th>
+                    <th>Recorded By</th>
+                    <th>Reason</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {products.length === 0 ? (
-                    <tr><td colSpan="9">No products added yet.</td></tr>
-                  ) : filteredProducts.length === 0 ? (
-                    <tr><td colSpan="9">No matching products found.</td></tr>
+                  {stockMovements.length === 0 ? (
+                    <tr><td colSpan="10">No stock movements recorded yet.</td></tr>
                   ) : (
-                    filteredProducts.map(product => (
-                      <tr key={product.id}>
-                        <td>{product.name}</td>
-                        <td>{product.category}</td>
-                        <td>{product.quantity}</td>
-                        <td>Rs. {product.price.toLocaleString('en-PK')}</td>
+                    stockMovements.map(movement => (
+                      <tr key={movement.id}>
                         <td>
-                          {product.wholesale_price != null
-                            ? 'Rs. ' + Number(product.wholesale_price).toLocaleString('en-PK')
+                          <input
+                            type="checkbox"
+                            checked={receiptSelection.includes(movement.id)}
+                            onChange={() => toggleReceiptSelection(movement.id)}
+                            style={{ width: 'auto', padding: 0 }}
+                          />
+                        </td>
+                        <td>{new Date(movement.created_at).toLocaleString()}</td>
+                        <td>
+                          {products.find(product => product.id === movement.product_id)?.name
+                            ?? 'Deleted product'}
+                        </td>
+                        <td>
+                          {movement.type}
+                          {movement.type === 'Stock Out' && movement.sale_type
+                            ? ' (' + movement.sale_type + ')'
+                            : ''}
+                        </td>
+                        <td>{movement.quantity}</td>
+                        <td>
+                          {movement.unit_price !== null && movement.unit_price !== undefined
+                            ? 'Rs. ' + Number(movement.unit_price).toLocaleString('en-PK')
                             : '-'}
                         </td>
+                        <td>{movement.sale_type || '-'}</td>
+                        <td>{movement.customer_name || '-'}</td>
+                        <td>{movement.recorded_by ? movement.recorded_by.split('@')[0] : '-'}</td>
+                        <td>{movement.reason}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </section>
+          )}
+
+          {activePage === 'Categories' && (
+            <section className="products form-section">
+              <h2>Categories Management</h2>
+
+              <form
+                onSubmit={event => {
+                  event.preventDefault()
+                  addCategory()
+                }}
+              >
+                <input
+                  type="text"
+                  placeholder="Enter category name"
+                  value={newCategory}
+                  onChange={event => setNewCategory(event.target.value)}
+                  required
+                />
+
+                <button type="submit">Add Category</button>
+              </form>
+
+              <h3>Available Categories</h3>
+
+              <table>
+                <thead>
+                  <tr>
+                    <th>Category Name</th>
+                    <th>Products</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {categories.length === 0 ? (
+                    <tr>
+                      <td colSpan="3">No categories added yet.</td>
+                    </tr>
+                  ) : (
+                    categories.map(item => (
+                      <tr key={item.id}>
                         <td>
-                          {product.batch_no ? 'Batch ' + product.batch_no : '-'}
-                          {product.expiry_date && (
+                          {editingCategory === item.id ? (
+                            <input
+                              type="text"
+                              value={editingCategoryName}
+                              onChange={event => setEditingCategoryName(event.target.value)}
+                              style={{
+                                padding: '10px',
+                                border: '1px solid #cbd5e1',
+                                borderRadius: '8px',
+                                background: 'white',
+                                color: '#1e293b',
+                                width: '100%'
+                              }}
+                            />
+                          ) : (
+                            item.name
+                          )}
+                        </td>
+                        <td>
+                          {products.filter(product => product.category === item.name).length}
+                        </td>
+                        <td>
+                          {editingCategory === item.id ? (
                             <>
-                              <br />
-                              {'Exp ' + new Date(product.expiry_date).toLocaleDateString('en-GB')}
+                              <button type="button" onClick={() => saveCategory(item)}>
+                                Save
+                              </button>
+                              <button
+                                type="button"
+                                onClick={cancelEditCategory}
+                                style={{ background: '#64748b', marginLeft: '8px' }}
+                              >
+                                Cancel
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button type="button" onClick={() => startEditCategory(item)}>
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => deleteCategory(item)}
+                                style={{ background: '#dc2626', marginLeft: '8px' }}
+                              >
+                                Delete
+                              </button>
                             </>
                           )}
-                        </td>
-                        <td>
-                          Rs. {(product.quantity * product.price).toLocaleString('en-PK')}
-                        </td>
-                        <td>
-                          {product.quantity === 0
-                            ? 'Out of Stock'
-                            : product.quantity <= LOW_STOCK_LIMIT
-                              ? 'Low Stock'
-                              : 'In Stock'}
-                          {expiryState(product) === 'expired' && (
-                            <><br /><span style={{ color: '#dc2626' }}>Expired</span></>
-                          )}
-                          {expiryState(product) === 'soon' && (
-                            <><br /><span style={{ color: '#d97706' }}>Expiring soon</span></>
-                          )}
-                        </td>
-
-                        <td>
-                          <div
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '10px',
-                              flexWrap: 'wrap',
-                              minWidth: '155px'
-                            }}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => editProduct(product)}
-                              aria-label={`Edit ${product.name}`}
-                              title="Edit product"
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: '7px',
-                                background: '#2563eb',
-                                color: '#ffffff',
-                                padding: '9px 14px',
-                                borderRadius: '7px',
-                                fontSize: '13px',
-                                fontWeight: '600',
-                                whiteSpace: 'nowrap',
-                                minWidth: '82px',
-                                boxShadow: '0 1px 3px rgba(0,0,0,0.12)'
-                              }}
-                            >
-                              Edit
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => deleteProduct(product)}
-                              aria-label={`Delete ${product.name}`}
-                              title="Delete product"
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: '7px',
-                                background: '#dc2626',
-                                color: '#ffffff',
-                                padding: '9px 14px',
-                                borderRadius: '7px',
-                                fontSize: '13px',
-                                fontWeight: '600',
-                                whiteSpace: 'nowrap',
-                                minWidth: '88px',
-                                boxShadow: '0 1px 3px rgba(0,0,0,0.12)'
-                              }}
-                            >
-                              Delete
-                            </button>
-                          </div>
                         </td>
                       </tr>
                     ))
@@ -1182,329 +1449,79 @@ const [resetMessage, setResetMessage] = useState('')
                 </tbody>
               </table>
             </section>
-          </>
-        )}
+          )}
 
-        {activePage === 'Stock Management' && (
-          <section className="products form-section">
-            <h2>Stock Management</h2>
-            <p>Record incoming and outgoing stock.</p>
-
-            {products.length === 0 ? (
-              <p>Please add a product before recording stock movements.</p>
-            ) : (
-              <form onSubmit={recordStockMovement}>
-                <select
-                  value={selectedProduct}
-                  onChange={event => setSelectedProduct(event.target.value)}
-                  required
-                >
-                  <option value="">Select Product</option>
-                  {products.map(product => (
-                    <option key={product.id} value={product.id}>
-                      {product.name} (Available: {product.quantity})
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  value={movementType}
-                  onChange={event => setMovementType(event.target.value)}
-                >
-                  <option value="Stock In">Stock In</option>
-                  <option value="Stock Out">Stock Out</option>
-                </select>
-
-                {movementType === 'Stock Out' && (
-                  <select
-                    value={saleType}
-                    onChange={event => setSaleType(event.target.value)}
-                  >
-                    <option value="retail">Retail sale</option>
-                    <option value="wholesale">Wholesale sale</option>
-                  </select>
-                )}
-
-                <input
-                  type="number"
-                  placeholder="Enter Quantity"
-                  min="1"
-                  step="1"
-                  value={movementQuantity}
-                  onChange={event => setMovementQuantity(event.target.value)}
-                  required
-                />
-
-                <input
-                  type="text"
-                  placeholder="Reason (e.g. Purchase, Sale, Damage)"
-                  value={movementReason}
-                  onChange={event => setMovementReason(event.target.value)}
-                  required
-                />
-
-                <input
-                  type="text"
-                  placeholder="Customer Name (optional)"
-                  value={customerName}
-                  onChange={event => setCustomerName(event.target.value)}
-                />
-
-                <button type="submit">Record Stock Movement</button>
-              </form>
-            )}
-
-            <h3>Stock Movement History</h3>
-
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '15px' }}>
-              <button
-                type="button"
-                onClick={() => printSelected('Stock Out')}
-                disabled={selectedSaleCount === 0}
-                style={{ opacity: selectedSaleCount === 0 ? 0.5 : 1 }}
-              >
-                Print Sale Receipt ({selectedSaleCount})
-              </button>
-
-              <button
-                type="button"
-                onClick={() => printSelected('Stock In')}
-                disabled={selectedStockInCount === 0}
-                style={{
-                  background: '#0f766e',
-                  opacity: selectedStockInCount === 0 ? 0.5 : 1
-                }}
-              >
-                Print Stock In Receipt ({selectedStockInCount})
-              </button>
-            </div>
-
-            <table>
-              <thead>
-                <tr>
-                  <th>Receipt</th>
-                  <th>Date</th>
-                  <th>Product</th>
-                  <th>Movement</th>
-                  <th>Quantity</th>
-                  <th>Unit Price</th>
-                  <th>Sale Type</th>
-                  <th>Customer</th>
-                  <th>Recorded By</th>
-                  <th>Reason</th>
-                </tr>
-              </thead>
-              <tbody>
-                {stockMovements.length === 0 ? (
-                  <tr><td colSpan="10">No stock movements recorded yet.</td></tr>
-                ) : (
-                  stockMovements.map(movement => (
-                    <tr key={movement.id}>
-                      <td>
-                        <input
-                          type="checkbox"
-                          checked={receiptSelection.includes(movement.id)}
-                          onChange={() => toggleReceiptSelection(movement.id)}
-                          style={{ width: 'auto', padding: 0 }}
-                        />
-                      </td>
-                      <td>{new Date(movement.created_at).toLocaleString()}</td>
-                      <td>
-                        {products.find(product => product.id === movement.product_id)?.name
-                          ?? 'Deleted product'}
-                      </td>
-                      <td>
-                        {movement.type}
-                        {movement.type === 'Stock Out' && movement.sale_type
-                          ? ' (' + movement.sale_type + ')'
-                          : ''}
-                      </td>
-                      <td>{movement.quantity}</td>
-                      <td>
-                        {movement.unit_price !== null && movement.unit_price !== undefined
-                          ? 'Rs. ' + Number(movement.unit_price).toLocaleString('en-PK')
-                          : '-'}
-                      </td>
-                      <td>{movement.sale_type || '-'}</td>
-                      <td>{movement.customer_name || '-'}</td>
-                      <td>{movement.recorded_by ? movement.recorded_by.split('@')[0] : '-'}</td>
-                      <td>{movement.reason}</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </section>
-        )}
-
-        {activePage === 'Categories' && (
-          <section className="products form-section">
-            <h2>Categories Management</h2>
-
-            <form
-              onSubmit={event => {
-                event.preventDefault()
-                addCategory()
+          {activePage === 'Sales' && (
+            <Sales
+              products={products}
+              customers={customers}
+              userEmail={session?.user?.email}
+              onSaleSaved={async () => {
+                await loadProducts()
+                await loadStockMovements()
               }}
-            >
-              <input
-                type="text"
-                placeholder="Enter category name"
-                value={newCategory}
-                onChange={event => setNewCategory(event.target.value)}
-                required
-              />
+            />
+          )}
 
-              <button type="submit">Add Category</button>
-            </form>
+          {activePage === 'Sales History' && (
+            <SalesHistory products={products} stockMovements={stockMovements} />
+          )}
 
-            <h3>Available Categories</h3>
+          {activePage === 'Returns' && (
+            <Returns
+              products={products}
+              stockMovements={stockMovements}
+              userEmail={session?.user?.email}
+              onSaved={async () => {
+                await loadProducts()
+                await loadStockMovements()
+              }}
+            />
+          )}
 
-            <table>
-              <thead>
-                <tr>
-                  <th>Category Name</th>
-                  <th>Products</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
+          {activePage === 'Customers' && (
+            <Customers
+              customers={customers}
+              payments={payments}
+              stockMovements={stockMovements}
+              products={products}
+              userEmail={session?.user?.email}
+              onSaved={async () => {
+                await loadCustomers()
+                await loadPayments()
+              }}
+            />
+          )}
 
-              <tbody>
-                {categories.length === 0 ? (
-                  <tr>
-                    <td colSpan="3">No categories added yet.</td>
-                  </tr>
-                ) : (
-                  categories.map(item => (
-                    <tr key={item.id}>
-                      <td>
-                        {editingCategory === item.id ? (
-                          <input
-                            type="text"
-                            value={editingCategoryName}
-                            onChange={event => setEditingCategoryName(event.target.value)}
-                            style={{
-                              padding: '10px',
-                              border: '1px solid #cbd5e1',
-                              borderRadius: '8px',
-                              background: 'white',
-                              color: '#1e293b',
-                              width: '100%'
-                            }}
-                          />
-                        ) : (
-                          item.name
-                        )}
-                      </td>
-                      <td>
-                        {products.filter(product => product.category === item.name).length}
-                      </td>
-                      <td>
-                        {editingCategory === item.id ? (
-                          <>
-                            <button type="button" onClick={() => saveCategory(item)}>
-                              Save
-                            </button>
-                            <button
-                              type="button"
-                              onClick={cancelEditCategory}
-                              style={{ background: '#64748b', marginLeft: '8px' }}
-                            >
-                              Cancel
-                            </button>
-                          </>
-                        ) : (
-                          <>
-                            <button type="button" onClick={() => startEditCategory(item)}>
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => deleteCategory(item)}
-                              style={{ background: '#dc2626', marginLeft: '8px' }}
-                            >
-                              Delete
-                            </button>
-                          </>
-                        )}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </section>
-        )}
+          {activePage === 'Purchases' && (
+            <Purchases
+              products={products}
+              suppliers={suppliers}
+              stockMovements={stockMovements}
+              userEmail={session?.user?.email}
+              onSaved={async () => {
+                await loadProducts()
+                await loadSuppliers()
+                await loadStockMovements()
+              }}
+            />
+          )}
 
-        {activePage === 'Sales' && (
-          <Sales
-            products={products}
-            customers={customers}
-            userEmail={session?.user?.email}
-            onSaleSaved={async () => {
-              await loadProducts()
-              await loadStockMovements()
-            }}
-          />
-        )}
-        {activePage === 'Sales History' && (
-          <SalesHistory products={products} stockMovements={stockMovements} />
-        )}
+          {activePage === 'Reports' && (
+            <Reports
+              products={products}
+              stockMovements={stockMovements}
+              categories={categories}
+            />
+          )}
 
-        {activePage === 'Returns' && (
-          <Returns
-            products={products}
-            stockMovements={stockMovements}
-            userEmail={session?.user?.email}
-            onSaved={async () => {
-              await loadProducts()
-              await loadStockMovements()
-            }}
-          />
-        )}
-
-        {activePage === 'Customers' && (
-          <Customers
-            customers={customers}
-            payments={payments}
-            stockMovements={stockMovements}
-            products={products}
-            userEmail={session?.user?.email}
-            onSaved={async () => {
-              await loadCustomers()
-              await loadPayments()
-            }}
-          />
-        )}
-
-        {activePage === 'Purchases' && (
-          <Purchases
-            products={products}
-            suppliers={suppliers}
-            stockMovements={stockMovements}
-            userEmail={session?.user?.email}
-            onSaved={async () => {
-              await loadProducts()
-              await loadSuppliers()
-              await loadStockMovements()
-            }}
-          />
-        )}
-
-        {activePage === 'Reports' && (
-          <Reports
-            products={products}
-            stockMovements={stockMovements}
-            categories={categories}
-          />
-        )}
-
-        {activePage === 'Settings' && (
-          <section className="products">
-            <h2>{activePage}</h2>
-            <p>This section will be developed later.</p>
-          </section>
-        )}
+          {activePage === 'Settings' && (
+            <section className="products">
+              <h2>{activePage}</h2>
+              <p>This section will be developed later.</p>
+            </section>
+          )}
+        </div>
       </main>
     </div>
   )

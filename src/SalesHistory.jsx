@@ -127,7 +127,7 @@ function SalesHistory({ products, stockMovements }) {
               <tr key={invoice.id}>
                 <td><strong>{invoiceNumber(invoice)}</strong></td>
                 <td>{new Date(invoice.created_at).toLocaleString('en-GB')}</td>
-                <td>{invoice.sale_type === 'wholesale' ? 'Wholesale' : 'Retail'}</td>
+                <td><span className="badge badge-blue">{invoice.sale_type === 'wholesale' ? 'Wholesale' : 'Retail'}</span></td>
                 <td>{invoice.customer_name || 'Walk-in'}</td>
                 <td>{linesOf(invoice).length}</td>
                 <td>
@@ -138,7 +138,7 @@ function SalesHistory({ products, stockMovements }) {
                 <td>Rs. {Number(invoice.total).toLocaleString('en-PK')}</td>
                 <td>
                   {returnedOf(invoice) > 0
-                    ? <span style={{ color: '#dc2626' }}>- Rs. {returnedOf(invoice).toLocaleString('en-PK')}</span>
+                    ? <span className="badge-return-flash return-badge">- Rs. {returnedOf(invoice).toLocaleString('en-PK')}</span>
                     : '-'}
                 </td>
                 <td>{invoice.payment_type}</td>

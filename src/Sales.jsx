@@ -13,6 +13,8 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
   const [quantity, setQuantity] = useState('')
   const [cart, setCart] = useState([])
   const [saving, setSaving] = useState(false)
+  const [removingId, setRemovingId] = useState(null)
+  const [toast, setToast] = useState('')
 
   const productMap = new Map(products.map(product => [product.id, product]))
 
@@ -90,7 +92,11 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
   }
 
   function removeFromCart(productId) {
-    setCart(current => current.filter(line => line.productId !== productId))
+    setRemovingId(productId)
+    setTimeout(() => {
+      setCart(current => current.filter(line => line.productId !== productId))
+      setRemovingId(null)
+    }, 320)
   }
 
   async function completeSale() {
@@ -229,6 +235,10 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
     setSaleType('retail')
     setDiscountInput('')
     setSaving(false)
+    if (!movementError) {
+      setToast('Sale ' + receiptNumber + ' saved')
+      setTimeout(() => setToast(''), 3000)
+    }
   }
 
   const availableProducts = products.filter(product => product.quantity > 0)
@@ -236,6 +246,7 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
   return (
     <section className="products form-section">
       <h2>New Sale</h2>
+      {toast && <div className="toast toast-pop" role="status">{toast}</div>}
       <p>Add the items the customer is buying, then complete the sale to print one receipt.</p>
 
       <form onSubmit={addToCart}>
@@ -308,7 +319,7 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
             <tr><td colSpan="5">No items added yet.</td></tr>
           ) : (
             cartLines.map(line => (
-              <tr key={line.productId}>
+              <tr key={line.productId} className={removingId === line.productId ? 'cart-row-exit' : 'cart-row-enter'}>
                 <td>{line.name}</td>
                 <td>{line.quantity}</td>
                 <td>
@@ -332,32 +343,49 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
         </tbody>
       </table>
 
-      <div style={{ marginTop: '15px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-        <label>Discount %</label>
+      <div className="order-summary">
+        <h3>Order Summary</h3>
+        <div className="summary-row">
+          <label>Discount %</label>
+          <input
+            type="number"
+            min="0"
+            max="100"
+            step="0.01"
+            placeholder="0"
+            value={discountInput}
+            onChange={event => setDiscountInput(event.target.value)}
+            style={{ width: '100px' }}
+          />
+        </div>
         <input
-          type="number"
+          type="range"
+          className="discount-slider"
+          aria-label="Discount percent"
           min="0"
           max="100"
-          step="0.01"
-          placeholder="0"
-          value={discountInput}
+          step="1"
+          value={discountPercent}
           onChange={event => setDiscountInput(event.target.value)}
-          style={{ width: '110px' }}
         />
-      </div>
-
-      <div style={{ marginTop: '10px', lineHeight: 1.8 }}>
-        <div>Subtotal: Rs. {cartTotal.toLocaleString('en-PK')}</div>
-        {discountPercent > 0 && (
-          <div>Discount ({discountPercent}%): - Rs. {discountAmount.toLocaleString('en-PK')}</div>
-        )}
-        <div style={{ fontWeight: 'bold' }}>Total: Rs. {finalTotal.toLocaleString('en-PK')}</div>
+        <div className="summary-row">
+          <span>Subtotal</span>
+          <strong key={cartTotal} className="num-pop">Rs. {cartTotal.toLocaleString('en-PK')}</strong>
+        </div>
+        <div className="summary-row">
+          <span>Discount</span>
+          <strong key={discountAmount} className="num-pop" style={{ color: '#dc2626' }}>- Rs. {discountAmount.toLocaleString('en-PK')}</strong>
+        </div>
+        <div className="summary-row summary-total">
+          <span>Total</span>
+          <strong key={finalTotal} className="num-pop">Rs. {finalTotal.toLocaleString('en-PK')}</strong>
+        </div>
       </div>
 
       <button
         type="button"
         onClick={completeSale}
-        disabled={saving || cartLines.length === 0}
+        disabled={saving || removingId !== null || cartLines.length === 0}
         style={{
           marginTop: '15px',
           opacity: saving || cartLines.length === 0 ? 0.5 : 1

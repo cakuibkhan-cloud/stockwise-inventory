@@ -10,6 +10,8 @@ function Purchases({ products, suppliers, stockMovements, onSaved, userEmail }) 
   const [unitCost, setUnitCost] = useState('')
   const [reference, setReference] = useState('')
   const [saving, setSaving] = useState(false)
+  // Rows that existed when the tab opened; later ones get the slide-in
+  const [oldIds] = useState(() => new Set(stockMovements.map(item => item.id)))
 
   const productMap = new Map(products.map(product => [product.id, product]))
   const supplierMap = new Map(suppliers.map(supplier => [supplier.id, supplier]))
@@ -195,7 +197,7 @@ function Purchases({ products, suppliers, stockMovements, onSaved, userEmail }) 
               <tr key={supplier.id}>
                 <td>{supplier.name}</td>
                 <td>{supplier.phone || '-'}</td>
-                <td>{money(totalBySupplier[supplier.id] || 0)}</td>
+                <td><span key={totalBySupplier[supplier.id]} className="num-pop">{money(totalBySupplier[supplier.id] || 0)}</span></td>
               </tr>
             ))
           )}
@@ -220,7 +222,7 @@ function Purchases({ products, suppliers, stockMovements, onSaved, userEmail }) 
             <tr><td colSpan="7">No purchases recorded yet.</td></tr>
           ) : (
             purchases.map(movement => (
-              <tr key={movement.id}>
+              <tr key={movement.id} className={oldIds.has(movement.id) ? undefined : 'cart-row-enter'}>
                 <td>{new Date(movement.created_at).toLocaleDateString('en-GB')}</td>
                 <td>{supplierMap.get(movement.supplier_id)?.name ?? '-'}</td>
                 <td>{productMap.get(movement.product_id)?.name ?? 'Deleted product'}</td>

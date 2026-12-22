@@ -127,7 +127,7 @@ function SalesHistory({ products, stockMovements }) {
               <tr key={invoice.id}>
                 <td><strong>{invoiceNumber(invoice)}</strong></td>
                 <td>{new Date(invoice.created_at).toLocaleString('en-GB')}</td>
-                <td><span className="badge badge-blue">{invoice.sale_type === 'wholesale' ? 'Wholesale' : 'Retail'}</span></td>
+                <td><span className={`sale-badge ${invoice.sale_type === 'wholesale' ? 'wholesale' : 'retail'}`}>{invoice.sale_type === 'wholesale' ? 'Wholesale' : 'Retail'}</span></td>
                 <td>{invoice.customer_name || 'Walk-in'}</td>
                 <td>{linesOf(invoice).length}</td>
                 <td>

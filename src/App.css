@@ -311,3 +311,20 @@ header h1 {
     transition: none !important;
   }
 }
+.sale-badge {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sale-badge.retail {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.sale-badge.wholesale {
+  background: #dcfce7;
+  color: #15803d;
+}

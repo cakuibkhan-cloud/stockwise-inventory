@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase } from './supabase'
 import { printDocument } from './receipt'
+import './sales.css'
 
 function Sales({ products, customers, onSaleSaved, userEmail }) {
   const [customerName, setCustomerName] = useState('')
@@ -9,8 +10,7 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
   const [saleType, setSaleType] = useState('retail')
   const [discountInput, setDiscountInput] = useState('')
   const discountPercent = Math.min(100, Math.max(0, Number(discountInput) || 0))
-  const [selectedProduct, setSelectedProduct] = useState('')
-  const [quantity, setQuantity] = useState('')
+  const [search, setSearch] = useState('')
   const [cart, setCart] = useState([])
   const [saving, setSaving] = useState(false)
   const [removingId, setRemovingId] = useState(null)
@@ -55,40 +55,17 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
     return line ? line.quantity : 0
   }
 
-  function addToCart(event) {
-    event.preventDefault()
+  // Set the quantity of a product in the cart (adds it if it is not there yet)
+  function setLineQuantity(product, value) {
+    const amount = Math.min(product.quantity, Math.max(1, Math.floor(Number(value) || 1)))
 
-    const product = productMap.get(Number(selectedProduct))
-    const amount = Number(quantity)
-
-    if (!product || !Number.isInteger(amount) || amount <= 0) {
-      alert('Please select a product and enter a valid quantity.')
-      return
-    }
-
-    const stillAvailable = product.quantity - quantityInCart(product.id)
-
-    if (amount > stillAvailable) {
-      alert('Not enough stock available! Remaining for this sale: ' + stillAvailable)
-      return
-    }
-
-    setCart(current => {
-      const existing = current.find(line => line.productId === product.id)
-
-      if (existing) {
-        return current.map(line =>
-          line.productId === product.id
-            ? { ...line, quantity: line.quantity + amount }
-            : line
-        )
-      }
-
-      return [...current, { productId: product.id, quantity: amount }]
-    })
-
-    setSelectedProduct('')
-    setQuantity('')
+    setCart(current =>
+      current.some(line => line.productId === product.id)
+        ? current.map(line =>
+            line.productId === product.id ? { ...line, quantity: amount } : line
+          )
+        : [...current, { productId: product.id, quantity: amount }]
+    )
   }
 
   function removeFromCart(productId) {
@@ -241,158 +218,184 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
     }
   }
 
-  const availableProducts = products.filter(product => product.quantity > 0)
+  const term = search.trim().toLowerCase()
+  const visibleProducts = products.filter(product =>
+    product.quantity > 0 &&
+    (product.name + ' ' + (product.category || '')).toLowerCase().includes(term)
+  )
+  const money = value => 'Rs. ' + Number(value).toLocaleString('en-PK')
 
   return (
-    <section className="products form-section">
+    <section className="pos">
       <h2>New Sale</h2>
       {toast && <div className="toast toast-pop" role="status">{toast}</div>}
-      <p>Add the items the customer is buying, then complete the sale to print one receipt.</p>
 
-      <form onSubmit={addToCart}>
-        <select value={saleCustomerId} onChange={event => setSaleCustomerId(event.target.value)}>
-          <option value="">Walk-in customer</option>
-          {customers.map(customer => (
-            <option key={customer.id} value={customer.id}>{customer.name}</option>
-          ))}
-        </select>
+      <div className="pos-layout">
+        <div>
+          <div className="pos-box pos-toolbar">
+            <input
+              type="search"
+              placeholder="Search products by name or category..."
+              value={search}
+              onChange={event => setSearch(event.target.value)}
+            />
+            <div className="pos-toggle">
+              {['retail', 'wholesale'].map(type => (
+                <button
+                  key={type}
+                  type="button"
+                  className={saleType === type ? 'active ' + type : ''}
+                  onClick={() => setSaleType(type)}
+                >
+                  {type === 'retail' ? 'Retail' : 'Wholesale'}
+                </button>
+              ))}
+            </div>
+          </div>
 
-        <select value={paymentType} onChange={event => setPaymentType(event.target.value)}>
-          <option value="Cash">Cash</option>
-          <option value="Credit">Credit (add to customer account)</option>
-        </select>
+          <div className="pos-grid">
+            {visibleProducts.length === 0 && <p>No products found.</p>}
+            {visibleProducts.map(product => {
+              const inCart = quantityInCart(product.id)
+              const left = product.quantity - inCart
+              const price = saleType === 'wholesale' ? product.wholesale_price : product.price
 
-        <select value={saleType} onChange={event => setSaleType(event.target.value)}>
-          <option value="retail">Retail sale</option>
-          <option value="wholesale">Wholesale sale</option>
-        </select>
-
-        {saleCustomerId === '' && (
-          <input
-            type="text"
-            placeholder="Customer Name (optional)"
-            value={customerName}
-            onChange={event => setCustomerName(event.target.value)}
-          />
-        )}
-
-        <select
-          value={selectedProduct}
-          onChange={event => setSelectedProduct(event.target.value)}
-          required
-        >
-          <option value="">Select Product</option>
-          {availableProducts.map(product => (
-            <option key={product.id} value={product.id}>
-              {product.name} (Available: {product.quantity}, Rs. {Number(saleType === 'wholesale' ? (product.wholesale_price ?? 0) : product.price).toLocaleString('en-PK')})
-            </option>
-          ))}
-        </select>
-
-        <input
-          type="number"
-          placeholder="Quantity"
-          min="1"
-          step="1"
-          value={quantity}
-          onChange={event => setQuantity(event.target.value)}
-          required
-        />
-
-        <button type="submit">Add Item</button>
-      </form>
-
-      <h3>Items in this sale</h3>
-
-      <table>
-        <thead>
-          <tr>
-            <th>Product</th>
-            <th>Quantity</th>
-            <th>Unit Price</th>
-            <th>Amount</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {cartLines.length === 0 ? (
-            <tr><td colSpan="5">No items added yet.</td></tr>
-          ) : (
-            cartLines.map(line => (
-              <tr key={line.productId} className={removingId === line.productId ? 'cart-row-exit' : 'cart-row-enter'}>
-                <td>{line.name}</td>
-                <td>{line.quantity}</td>
-                <td>
-                  {line.missingPrice
-                    ? <span style={{ color: '#dc2626' }}>No wholesale price</span>
-                    : 'Rs. ' + line.unitPrice.toLocaleString('en-PK')}
-                </td>
-                <td>Rs. {line.amount.toLocaleString('en-PK')}</td>
-                <td>
-                  <button
-                    type="button"
-                    onClick={() => removeFromCart(line.productId)}
-                    style={{ background: '#dc2626' }}
-                  >
-                    Remove
-                  </button>
-                </td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-
-      <div className="order-summary">
-        <h3>Order Summary</h3>
-        <div className="summary-row">
-          <label>Discount %</label>
-          <input
-            type="number"
-            min="0"
-            max="100"
-            step="0.01"
-            placeholder="0"
-            value={discountInput}
-            onChange={event => setDiscountInput(event.target.value)}
-            style={{ width: '100px' }}
-          />
+              return (
+                <div key={product.id} className="pos-box pos-card">
+                  <div className="pos-card-top">
+                    <small>{product.category}</small>
+                    <span className={left <= 10 ? 'pos-stock low' : 'pos-stock'}>{left} left</span>
+                  </div>
+                  <strong>{product.name}</strong>
+                  <div className="pos-card-bottom">
+                    <div>
+                      <div className="pos-price">{price == null ? 'No price' : money(price)}</div>
+                      <small>
+                        {saleType === 'wholesale'
+                          ? 'Retail: ' + money(product.price)
+                          : product.wholesale_price != null && 'Wholesale: ' + money(product.wholesale_price)}
+                      </small>
+                    </div>
+                    <button
+                      type="button"
+                      className="pos-add"
+                      disabled={left <= 0 || saving}
+                      onClick={() => setLineQuantity(product, inCart + 1)}
+                    >
+                      + Add
+                    </button>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
         </div>
-        <input
-          type="range"
-          className="discount-slider"
-          aria-label="Discount percent"
-          min="0"
-          max="100"
-          step="1"
-          value={discountPercent}
-          onChange={event => setDiscountInput(event.target.value)}
-        />
-        <div className="summary-row">
-          <span>Subtotal</span>
-          <strong key={cartTotal} className="num-pop">Rs. {cartTotal.toLocaleString('en-PK')}</strong>
-        </div>
-        <div className="summary-row">
-          <span>Discount</span>
-          <strong key={discountAmount} className="num-pop" style={{ color: '#dc2626' }}>- Rs. {discountAmount.toLocaleString('en-PK')}</strong>
-        </div>
-        <div className="summary-row summary-total">
-          <span>Total</span>
-          <strong key={finalTotal} className="num-pop">Rs. {finalTotal.toLocaleString('en-PK')}</strong>
-        </div>
+
+        <aside className="pos-receipt">
+          <div className="pos-receipt-head">
+            <b>CURRENT RECEIPT</b>
+            <div className="pos-selects">
+              <select value={saleCustomerId} onChange={event => setSaleCustomerId(event.target.value)}>
+                <option value="">Walk-in customer</option>
+                {customers.map(customer => (
+                  <option key={customer.id} value={customer.id}>{customer.name}</option>
+                ))}
+              </select>
+              <select value={paymentType} onChange={event => setPaymentType(event.target.value)}>
+                <option value="Cash">Cash</option>
+                <option value="Credit">Credit</option>
+              </select>
+            </div>
+            {saleCustomerId === '' && (
+              <input
+                type="text"
+                placeholder="Customer Name (optional)"
+                value={customerName}
+                onChange={event => setCustomerName(event.target.value)}
+              />
+            )}
+          </div>
+
+          <div className="pos-lines">
+            {cartLines.length === 0 && <p>No items added yet.</p>}
+            {cartLines.map(line => {
+              const product = productMap.get(line.productId)
+
+              return (
+                <div key={line.productId} className={'pos-line ' + (removingId === line.productId ? 'cart-row-exit' : 'cart-row-enter')}>
+                  <div className="pos-line-name">
+                    <strong>{line.name}</strong>
+                    <small className={line.missingPrice ? 'pos-red' : ''}>
+                      {line.missingPrice ? 'No wholesale price' : money(line.unitPrice) + ' × ' + line.quantity}
+                    </small>
+                  </div>
+                  <div className="pos-qty">
+                    <button type="button" aria-label="Decrease" disabled={line.quantity <= 1} onClick={() => setLineQuantity(product, line.quantity - 1)}>−</button>
+                    <input
+                      type="number"
+                      aria-label="Quantity"
+                      min="1"
+                      max={product.quantity}
+                      value={line.quantity}
+                      onChange={event => setLineQuantity(product, event.target.value)}
+                    />
+                    <button type="button" aria-label="Increase" disabled={line.quantity >= product.quantity} onClick={() => setLineQuantity(product, line.quantity + 1)}>+</button>
+                  </div>
+                  <b>{money(line.amount)}</b>
+                  <button type="button" className="pos-remove" aria-label="Remove" onClick={() => removeFromCart(line.productId)}>×</button>
+                </div>
+              )
+            })}
+          </div>
+
+          <div className="pos-summary">
+            <div className="pos-discount">
+              <span>Discount %</span>
+              {[0, 5, 10, 15].map(value => (
+                <button
+                  key={value}
+                  type="button"
+                  className={discountPercent === value ? 'active' : ''}
+                  onClick={() => setDiscountInput(String(value))}
+                >
+                  {value}%
+                </button>
+              ))}
+              <input
+                type="number"
+                aria-label="Discount percent"
+                min="0"
+                max="100"
+                step="0.01"
+                placeholder="0"
+                value={discountInput}
+                onChange={event => setDiscountInput(event.target.value)}
+              />
+            </div>
+            <input
+              type="range"
+              className="discount-slider"
+              aria-label="Discount slider"
+              min="0"
+              max="100"
+              step="1"
+              value={discountPercent}
+              onChange={event => setDiscountInput(event.target.value)}
+            />
+            <div className="pos-row"><span>Subtotal</span><b key={cartTotal} className="num-pop">{money(cartTotal)}</b></div>
+            <div className="pos-row pos-red"><span>Discount</span><b key={discountAmount} className="num-pop">- {money(discountAmount)}</b></div>
+            <div className="pos-row pos-total"><span>Total</span><b key={finalTotal} className="num-pop">{money(finalTotal)}</b></div>
+            <button
+              type="button"
+              className="pos-complete"
+              onClick={completeSale}
+              disabled={saving || removingId !== null || cartLines.length === 0}
+            >
+              {saving ? 'Saving...' : 'Complete Sale & Print Receipt'}
+            </button>
+          </div>
+        </aside>
       </div>
-
-      <button
-        type="button"
-        onClick={completeSale}
-        disabled={saving || removingId !== null || cartLines.length === 0}
-        style={{
-          marginTop: '15px',
-          opacity: saving || cartLines.length === 0 ? 0.5 : 1
-        }}
-      >
-        {saving ? 'Saving...' : 'Complete Sale & Print Receipt'}
-      </button>
     </section>
   )
 }

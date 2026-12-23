@@ -224,7 +224,7 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
     (product.name + ' ' + (product.category || '')).toLowerCase().includes(term)
   )
   const money = value => 'Rs. ' + Number(value).toLocaleString('en-PK')
-
+  const categoryNames = [...new Set(products.map(product => product.category || ''))].sort()
   return (
     <section className="pos">
       <h2>New Sale</h2>
@@ -263,7 +263,11 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
               return (
                 <div key={product.id} className="pos-box pos-card">
                   <div className="pos-card-top">
-                    <small>{product.category}</small>
+                    {product.category && (
+  <span className={'pos-cat cat-' + (categoryNames.indexOf(product.category) % 8)}>
+    {product.category}
+  </span>
+)}
                     <span className={left <= 10 ? 'pos-stock low' : 'pos-stock'}>{left} left</span>
                   </div>
                   <strong>{product.name}</strong>

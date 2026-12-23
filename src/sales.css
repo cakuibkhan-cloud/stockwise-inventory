@@ -46,3 +46,48 @@
   .pos-line { flex-wrap: wrap; }
   .pos-line-name { flex-basis: 100%; }
 }
+/* ===== Bouncy animations for the Sales page ===== */
+
+/* Product cards slide in one after another */
+.pos .pos-card {
+  animation: rowIn var(--dur) var(--ease) backwards;
+  transition: transform var(--dur-fast) var(--ease), box-shadow 160ms ease, border-color 160ms ease;
+}
+.pos .pos-card:nth-child(2) { animation-delay: 45ms; }
+.pos .pos-card:nth-child(3) { animation-delay: 90ms; }
+.pos .pos-card:nth-child(4) { animation-delay: 135ms; }
+.pos .pos-card:nth-child(5) { animation-delay: 180ms; }
+.pos .pos-card:nth-child(6) { animation-delay: 225ms; }
+.pos .pos-card:nth-child(7) { animation-delay: 270ms; }
+.pos .pos-card:nth-child(n+8) { animation-delay: 315ms; }
+
+/* Cards lift on hover */
+.pos .pos-card:hover {
+  transform: translateY(-5px);
+  border-color: #93c5fd;
+  box-shadow: 0 10px 25px -8px rgba(15, 23, 42, 0.2);
+}
+
+/* Buttons lift on hover and shrink when pressed (keep this order) */
+.pos button:not(:disabled):hover { transform: translateY(-2px); }
+.pos button:not(:disabled):active { transform: scale(0.93); }
+
+/* Receipt panel slides up */
+.pos .pos-receipt { animation: rowIn var(--dur) var(--ease) 120ms backwards; }
+
+/* Cart lines: enter and remove */
+.pos .pos-line.cart-row-enter { animation: cartIn calc(var(--dur) * 2.2) var(--ease) backwards; }
+.pos .pos-line.cart-row-exit { animation: cartOut var(--dur-fast) ease-in forwards; pointer-events: none; }
+
+/* Low stock badge glows */
+.pos .pos-stock.low { animation: amberGlow 2.2s ease-in-out infinite; }
+/* Category colors */
+.pos .pos-cat { padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+.pos .cat-0 { background: #dbeafe; color: #1d4ed8; }
+.pos .cat-1 { background: #f3e8ff; color: #7e22ce; }
+.pos .cat-2 { background: #ffedd5; color: #c2410c; }
+.pos .cat-3 { background: #fce7f3; color: #be185d; }
+.pos .cat-4 { background: #cffafe; color: #0e7490; }
+.pos .cat-5 { background: #e0e7ff; color: #4338ca; }
+.pos .cat-6 { background: #fee2e2; color: #b91c1c; }
+.pos .cat-7 { background: #e2e8f0; color: #334155; }

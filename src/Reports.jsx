@@ -147,7 +147,7 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
   return (
     <>
     <div className="rep-bar">
-      <nav className="rep-tabs" aria-label="Reports">
+      <nav className="page-tabs" aria-label="Reports">
         {tabs.map(tab => (
           <button
             key={tab.view}

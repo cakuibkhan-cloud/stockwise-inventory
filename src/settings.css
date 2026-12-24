@@ -6,9 +6,7 @@
 
 .settings {
   width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 24px;
+  padding: 0;
   color: var(--ink);
   box-sizing: border-box;
   animation: settingsFadeIn 0.35s ease;
@@ -25,32 +23,12 @@
   }
 }
 
-/* Main heading */
-.settings > h2 {
-  font-size: 27px;
-  font-weight: 750;
-  color: var(--title);
-  margin: 0 0 8px;
-  letter-spacing: -0.7px;
-}
-
-.settings > h2::after {
-  content: "Manage your shop, alerts and staff accounts";
-  display: block;
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--muted);
-  letter-spacing: 0;
-  margin-top: 7px;
-}
-
 /* Settings cards */
 .settings-box {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 25px;
-  margin-top: 22px;
   box-shadow: 0 3px 12px rgba(15, 23, 42, 0.035);
   transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
@@ -329,17 +307,8 @@
 
 /* Responsive layout */
 @media (max-width: 768px) {
-  .settings {
-    padding: 15px;
-  }
-
-  .settings > h2 {
-    font-size: 23px;
-  }
-
   .settings-box {
     padding: 19px;
-    margin-top: 16px;
   }
 
   .user-management form {
@@ -361,10 +330,6 @@
 }
 
 @media (max-width: 480px) {
-  .settings {
-    padding: 10px;
-  }
-
   .settings-box {
     padding: 15px;
     border-radius: 11px;
@@ -453,4 +418,11 @@
 
 .settings-box .trail-reset:hover:not(:disabled) {
   background: var(--surface-3);
+}
+
+/* One tab is open at a time; short forms stay a comfortable width */
+.settings .page-tabs { width: fit-content; max-width: 100%; margin-bottom: 18px; }
+.settings-box:not(.user-management) { max-width: 760px; }
+@media (max-width: 600px) {
+  .settings .page-tabs { width: 100%; }
 }

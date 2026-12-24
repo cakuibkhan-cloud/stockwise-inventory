@@ -10,12 +10,24 @@ const ROLE_OPTIONS = [
   { value: 'viewer', label: 'Viewer' },
 ]
 
+const TABS = [
+  { view: 'shop', label: 'Shop Details' },
+  { view: 'alerts', label: 'Alert Limits' },
+  { view: 'users', label: 'Users' },
+  { view: 'password', label: 'My Password' },
+  { view: 'appearance', label: 'Appearance' },
+  { view: 'trail', label: 'Mouse Trail' },
+]
+
 function roleLabel(role) {
   return ROLE_OPTIONS.find(item => item.value === role)?.label || role
 }
 
 function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
+  const [tab, setTab] = useState('shop')
   const [form, setForm] = useState(null)
+  // The settings as they are in the database, without unsaved typing
+  const [saved, setSaved] = useState(null)
   const [message, setMessage] = useState('')
 
   const [passwords, setPasswords] = useState({
@@ -59,6 +71,7 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
         setMessage('Unable to load settings: ' + error.message)
       } else {
         setForm(data)
+        setSaved(data)
       }
     }
 
@@ -144,28 +157,46 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
     setPasswords(previous => ({ ...previous, [name]: value }))
   }
 
-  // Save shop settings
-  async function saveSettings() {
+  // Open another tab; what was typed stays, old messages go
+  function openTab(view) {
+    setTab(view)
+    if (saved) setMessage('')
+    setPasswordMessage('')
+    if (!usersLoading && users.length > 0) setUserMessage('')
+  }
+
+  // Save the Shop Details tab
+  function saveShop() {
     if (!form.shop_name?.trim()) {
       return setMessage('Enter the shop name.')
     }
 
+    return saveSettings({
+      shop_name: form.shop_name.trim(),
+      shop_phone: form.shop_phone,
+      shop_address: form.shop_address,
+      receipt_footer: form.receipt_footer,
+    })
+  }
+
+  // Save the Alert Limits tab
+  function saveAlerts() {
     const low = Number(form.low_stock_limit)
     const days = Number(form.expiry_days)
 
-    if (![low, days].every(n => Number.isInteger(n) && n >= 0)) {
+    if (
+      form.low_stock_limit === '' || form.expiry_days === '' ||
+      ![low, days].every(n => Number.isInteger(n) && n >= 0)
+    ) {
       return setMessage('Alert limits must be whole numbers, 0 or more.')
     }
 
+    return saveSettings({ low_stock_limit: low, expiry_days: days })
+  }
+
+  async function saveSettings(values) {
     setBusy(true)
     setMessage('')
-
-    const values = {
-      ...form,
-      shop_name: form.shop_name.trim(),
-      low_stock_limit: low,
-      expiry_days: days,
-    }
 
     const { error } = await supabase
       .from('app_settings')
@@ -181,9 +212,11 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
     }
 
     setMessage('Settings saved.')
+    setSaved({ ...saved, ...values })
+    setForm(previous => ({ ...previous, ...values }))
 
     if (onSettingsSaved) {
-      onSettingsSaved(values)
+      onSettingsSaved({ ...saved, ...values })
     }
   }
 
@@ -430,21 +463,27 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
     </label>
   )
 
-  if (!form) {
-    return (
-      <section className="settings">
-        <h2>Settings</h2>
-        <p>{message || 'Loading settings...'}</p>
-      </section>
-    )
-  }
-
   return (
     <section className="settings">
-      <h2>Settings</h2>
+      <nav className="page-tabs" aria-label="Settings">
+        {TABS.map(item => (
+          <button
+            key={item.view}
+            type="button"
+            aria-pressed={tab === item.view}
+            onClick={() => openTab(item.view)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </nav>
+
+      {!form && (tab === 'shop' || tab === 'alerts') && (
+        <p>{message || 'Loading settings...'}</p>
+      )}
 
       {/* APPEARANCE */}
-      <div className="settings-box">
+      {tab === 'appearance' && <div className="settings-box">
         <h3>Appearance</h3>
         <p>Saved on this device only. Printed receipts stay black on white.</p>
 
@@ -460,12 +499,12 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
             </button>
           ))}
         </div>
-      </div>
+      </div>}
 
-      <MouseTrailSettings />
+      {tab === 'trail' && <MouseTrailSettings />}
 
       {/* SHOP DETAILS */}
-      <div className="settings-box">
+      {tab === 'shop' && form && <div className="settings-box">
         <h3>Shop details for receipts</h3>
 
         {field('Shop name', 'shop_name')}
@@ -473,28 +512,30 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
         {field('Address', 'shop_address')}
         {field('Receipt footer message', 'receipt_footer')}
 
-        <button type="button" onClick={saveSettings} disabled={busy}>
-          Save settings
+        <button type="button" onClick={saveShop} disabled={busy}>
+          Save shop details
         </button>
 
         {message && <p role="status">{message}</p>}
-      </div>
+      </div>}
 
       {/* ALERT SETTINGS */}
-      <div className="settings-box">
+      {tab === 'alerts' && form && <div className="settings-box">
         <h3>Alert limits</h3>
 
         {field('Low stock when quantity is at or below', 'low_stock_limit', 'number')}
         {field('Warn this many days before expiry', 'expiry_days', 'number')}
 
-        <button type="button" onClick={saveSettings} disabled={busy}>
-          Save alert settings
+        <button type="button" onClick={saveAlerts} disabled={busy}>
+          Save alert limits
         </button>
-      </div>
+
+        {message && <p role="status">{message}</p>}
+      </div>}
 
       {/* ADMINISTRATOR PASSWORD */}
-      <div className="settings-box">
-        <h3>Change Administrator password</h3>
+      {tab === 'password' && <div className="settings-box">
+        <h3>Change your password</h3>
 
         {passwordField('Current password', 'current', 'current-password')}
         {passwordField('New password', 'next', 'new-password')}
@@ -505,10 +546,10 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
         </button>
 
         {passwordMessage && <p role="status">{passwordMessage}</p>}
-      </div>
+      </div>}
 
       {/* USER MANAGEMENT */}
-      <div className="settings-box user-management">
+      {tab === 'users' && <div className="settings-box user-management">
         <h3>User Management</h3>
 
         <p>
@@ -734,7 +775,7 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
         ))}
 
         {userMessage && <p role="status">{userMessage}</p>}
-      </div>
+      </div>}
     </section>
   )
 }

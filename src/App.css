@@ -355,3 +355,13 @@ header h1 {
   /* Leaves room for the menu bar at the top */
   .table-box { max-height: max(300px, calc(100svh - 130px)); }
 }
+
+/* Tabs inside a page (Reports and Settings) */
+.page-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 10px; background: var(--track); }
+.page-tabs button { padding: 10px 16px; background: none; color: var(--ink); font-weight: 600; }
+.page-tabs button:hover { background: var(--surface-3); }
+.page-tabs button[aria-pressed='true'] { background: #2563eb; color: #ffffff; }
+@media (max-width: 600px) {
+  .page-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .page-tabs button { padding: 10px 6px; }
+}

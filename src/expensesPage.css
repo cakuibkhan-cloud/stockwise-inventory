@@ -1,0 +1,55 @@
+/* Expenses page */
+.exp { display: grid; gap: 20px; }
+.exp > * { min-width: 0; }
+
+.exp-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.exp-totals > div { padding: 18px 20px; border-radius: 12px; background: var(--surface); }
+.exp-totals dt { margin-bottom: 6px; color: var(--ink-2); font-size: 14px; }
+.exp-totals dd { color: var(--title); font-size: 24px; font-weight: 700; overflow-wrap: anywhere; }
+
+.exp label { display: grid; gap: 6px; min-width: 0; color: var(--ink-2); font-size: 13px; font-weight: 600; }
+.exp :is(input, select) {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
+}
+.exp-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.exp-form button { justify-self: start; padding: 13px 26px; font-weight: 600; }
+.exp-form button:disabled { opacity: 0.6; }
+
+.exp-done, .exp-problem { margin-top: 16px; padding: 11px 14px; border-radius: 8px; font-size: 14px; }
+.exp-done { background: var(--green-soft); color: var(--green-ink); }
+.exp-problem { background: var(--red-soft); color: var(--red-ink); }
+
+.exp-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin-bottom: 18px; }
+.exp-head h2 { flex: 1 1 200px; margin: 0; }
+.exp-head label { flex: 0 1 180px; }
+
+.exp-groups { display: grid; gap: 10px; margin: 0 0 22px; padding: 0; list-style: none; font-size: 14px; }
+.exp-groups li { display: grid; grid-template-columns: 150px minmax(0, 1fr) 130px; align-items: center; gap: 14px; }
+.exp-groups b { text-align: right; }
+.exp-bar { height: 12px; border-radius: 4px; background: var(--surface-3); }
+.exp-bar i { display: block; height: 100%; min-width: 3px; border-radius: 4px; background: var(--bar); }
+
+.exp-table { overflow-x: auto; }
+.exp-table .exp-total td { font-weight: 700; }
+.exp-table .exp-delete { padding: 8px 14px; background: #dc2626; }
+
+@media (max-width: 768px) {
+  .exp-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .exp-totals { gap: 10px; }
+  .exp-totals > div { padding: 13px; }
+  .exp-totals dd { font-size: 17px; }
+  .exp-groups li { grid-template-columns: 96px minmax(0, 1fr) auto; gap: 10px; font-size: 13px; }
+}
+@media (max-width: 420px) {
+  .exp-form { grid-template-columns: minmax(0, 1fr); }
+  .exp-form button { justify-self: stretch; }
+  .exp-head label { flex: 1 1 130px; }
+}
+
+.exp-table td:is(:first-child, :nth-child(3)) { white-space: nowrap; }

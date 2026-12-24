@@ -1,4 +1,13 @@
 import { useState } from 'react'
+import ExportMenu from './ExportMenu'
+import SalesExpenses from './SalesExpenses'
+import { expenseSections } from './expenseData'
+import StockTotals from './StockTotals'
+import { stockSections } from './stockTotalsData'
+import {
+  PAGE_FILTERS, formatPeriodLabel, getDates, groupByPeriod, groupByProduct,
+  periodSection, productSection, sumRows
+} from './salesReportData'
 
 const selectStyle = {
   padding: '12px',
@@ -18,98 +27,26 @@ const labelStyle = {
   textAlign: 'left'
 }
 
-function tabStyle(isActive) {
-  return {
-    background: isActive ? '#2563eb' : 'var(--surface)',
-    color: isActive ? 'white' : 'var(--link)',
-    border: '1px solid #2563eb',
-    padding: '10px 18px'
-  }
-}
+const TABS = [
+  { view: 'Stock', label: 'Stock Totals' },
+  { view: 'Period', label: 'Sales by Period' },
+  { view: 'Product', label: 'Sales by Product' },
+  { view: 'Expenses', label: 'Sales and Expenses' }
+]
 
-// Start date for the "Date range" filter (null means no limit)
-function getRangeStart(range) {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = now.getMonth()
-  const day = now.getDate()
-
-  if (range === 'Today') return new Date(year, month, day)
-  if (range === 'Last 7 days') return new Date(year, month, day - 6)
-  if (range === 'Last 30 days') return new Date(year, month, day - 29)
-  if (range === 'This month') return new Date(year, month, 1)
-
-  return null
-}
-
-// Group key for the period view: day, week (starting Monday) or month
-function getPeriodKey(dateString, period) {
-  const date = new Date(dateString)
-
-  if (period === 'Monthly') {
-    return date.toLocaleDateString('en-CA').slice(0, 7)
-  }
-
-  if (period === 'Weekly') {
-    const weekStart = new Date(date)
-    const day = weekStart.getDay()
-    const diff = day === 0 ? -6 : 1 - day
-    weekStart.setDate(weekStart.getDate() + diff)
-    return weekStart.toLocaleDateString('en-CA')
-  }
-
-  return date.toLocaleDateString('en-CA')
-}
-
-function formatPeriodLabel(key, period) {
-  if (period === 'Monthly') {
-    const [year, month] = key.split('-').map(Number)
-    return new Date(year, month - 1, 1)
-      .toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
-  }
-
-  const [year, month, day] = key.split('-').map(Number)
-  const label = new Date(year, month - 1, day)
-    .toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-
-  return period === 'Weekly' ? `Week of ${label}` : label
-}
-
-function addToGroup(group, movement, price) {
-  group.movements += 1
-
-  if (movement.type === 'Stock In') {
-    group.stockIn += movement.quantity
-  } else if (movement.type === 'Return') {
-    group.returned += movement.quantity
-    group.refundValue += movement.quantity * price
-  } else {
-    group.stockOut += movement.quantity
-    group.stockOutValue += movement.quantity * price
-  }
-}
-
-function sumRows(rows) {
-  return rows.reduce(
-    (totals, row) => ({
-      stockIn: totals.stockIn + row.stockIn,
-      stockOut: totals.stockOut + row.stockOut,
-      returned: totals.returned + row.returned,
-      movements: totals.movements + row.movements,
-      stockOutValue: totals.stockOutValue + row.stockOutValue,
-      refundValue: totals.refundValue + row.refundValue
-    }),
-    { stockIn: 0, stockOut: 0, returned: 0, movements: 0, stockOutValue: 0, refundValue: 0 }
-  )
-}
-
-function Reports({ products, stockMovements, categories }) {
-  const [reportView, setReportView] = useState('Period')
+// expenses is null for viewers, and until the expenses table exists
+function Reports({ products, stockMovements, categories, lowStockLimit, expiryDays, expenses }) {
+  const [expenseRange, setExpenseRange] = useState('This month')
+  const [stockCategory, setStockCategory] = useState('')
+  const [openTab, setOpenTab] = useState('Stock')
   const [reportCategory, setReportCategory] = useState('')
   const [reportProduct, setReportProduct] = useState('')
   const [reportPeriod, setReportPeriod] = useState('Daily')
   const [reportMovementType, setReportMovementType] = useState('All')
   const [reportRange, setReportRange] = useState('All time')
+
+  const tabs = TABS.filter(tab => tab.view !== 'Expenses' || expenses)
+  const reportView = tabs.some(tab => tab.view === openTab) ? openTab : 'Stock'
 
   const productMap = new Map(products.map(product => [product.id, product]))
 
@@ -125,7 +62,7 @@ function Reports({ products, stockMovements, categories }) {
     .sort((a, b) => a.name.localeCompare(b.name))
 
   // Apply all filters together
-  const rangeStart = getRangeStart(reportRange)
+  const { start } = getDates(reportRange)
 
   const filteredMovements = stockMovements.filter(movement => {
     const product = productMap.get(movement.product_id)
@@ -142,99 +79,110 @@ function Reports({ products, stockMovements, categories }) {
       return false
     }
 
-    if (rangeStart && new Date(movement.created_at) < rangeStart) {
+    if (start && new Date(movement.created_at) < start) {
       return false
     }
 
     return true
   })
 
-  // Period view rows
-  const periodGroups = {}
-
-  filteredMovements.forEach(movement => {
-    const key = getPeriodKey(movement.created_at, reportPeriod)
-    const product = productMap.get(movement.product_id)
-
-    if (!periodGroups[key]) {
-      periodGroups[key] = {
-        key,
-        stockIn: 0,
-        stockOut: 0,
-        returned: 0,
-        movements: 0,
-        stockOutValue: 0,
-        refundValue: 0
-      }
-    }
-
-    addToGroup(
-      periodGroups[key],
-      movement,
-      Number(movement.unit_price ?? (product ? product.price : 0))
-    )
-  })
-
-  const periodRows = Object.values(periodGroups)
-    .sort((a, b) => b.key.localeCompare(a.key))
-
-  // Product-wise view rows
-  const productGroups = {}
-
-  filteredMovements.forEach(movement => {
-    const product = productMap.get(movement.product_id)
-    const key = String(movement.product_id)
-
-    if (!productGroups[key]) {
-      productGroups[key] = {
-        key,
-        name: product ? product.name : 'Deleted product',
-        category: product ? product.category : '-',
-        currentStock: product ? product.quantity : '-',
-        stockIn: 0,
-        stockOut: 0,
-        returned: 0,
-        movements: 0,
-        stockOutValue: 0,
-        refundValue: 0
-      }
-    }
-
-    addToGroup(
-      productGroups[key],
-      movement,
-      Number(movement.unit_price ?? (product ? product.price : 0))
-    )
-  })
-
-  const productRows = Object.values(productGroups)
-    .sort((a, b) => b.stockOut - a.stockOut)
-
-  const rows = reportView === 'Period' ? periodRows : productRows
+  const periodRows = groupByPeriod(filteredMovements, productMap, reportPeriod)
+  const productRows = groupByProduct(filteredMovements, productMap)
+  const rows = reportView === 'Product' ? productRows : periodRows
   const totals = sumRows(rows)
   const columnCount = reportView === 'Period' ? 8 : 10
 
+  // What the Export button saves: the open tab with its filters, or everything
+  // that happened on a chosen day, week or month
+  function getReport(choice) {
+    const now = new Date()
+    const made = now.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+    const stockOf = category => stockSections(
+      products.filter(item => !category || item.category === category),
+      lowStockLimit, expiryDays, category
+    )
+
+    if (choice === PAGE_FILTERS) {
+      const product = productMap.get(Number(reportProduct))
+      const note = [
+        'Category: ' + (reportCategory || 'All'),
+        'Product: ' + (product ? product.name : 'All'),
+        'Movement: ' + reportMovementType,
+        'Dates: ' + reportRange
+      ].join('. ')
+
+      const [name, sections] = {
+        Stock: () => ['Stock report', stockOf(stockCategory)],
+        Period: () => [`${reportPeriod} sales report`, [periodSection(periodRows, reportPeriod, note)]],
+        Product: () => ['Product sales report', [productSection(productRows, note)]],
+        Expenses: () => [
+          'Sales and expenses',
+          expenseSections(stockMovements, expenses, expenseRange, 'Dates: ' + expenseRange)
+        ]
+      }[reportView]()
+
+      return { title: name, date: made, fileDate: now.toLocaleDateString('en-CA'), sections }
+    }
+
+    const { title, start: from, end, label, fileDate } = getDates(choice)
+    const movements = stockMovements.filter(movement => {
+      const date = new Date(movement.created_at)
+      return date >= from && date < end
+    })
+    const byDay = periodSection(groupByPeriod(movements, productMap, 'Daily'), 'Daily', label)
+
+    return {
+      title,
+      date: `${label}. Made on ${made}`,
+      fileDate,
+      sections: [
+        byDay,
+        productSection(groupByProduct(movements, productMap), label),
+        ...(expenses ? expenseSections(stockMovements, expenses, choice, label) : []),
+        ...stockOf('')
+      ]
+    }
+  }
+
   return (
+    <>
+    <div className="rep-bar">
+      <nav className="rep-tabs" aria-label="Reports">
+        {tabs.map(tab => (
+          <button
+            key={tab.view}
+            type="button"
+            aria-pressed={reportView === tab.view}
+            onClick={() => setOpenTab(tab.view)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </nav>
+      <ExportMenu getReport={getReport} />
+    </div>
+
+    {reportView === 'Stock' && (
+      <StockTotals
+        products={products}
+        lowStockLimit={lowStockLimit}
+        expiryDays={expiryDays}
+        category={stockCategory}
+        onCategoryChange={setStockCategory}
+      />
+    )}
+
+    {reportView === 'Expenses' && (
+      <SalesExpenses
+        stockMovements={stockMovements}
+        expenses={expenses}
+        range={expenseRange}
+        onRangeChange={setExpenseRange}
+      />
+    )}
+
+    {(reportView === 'Period' || reportView === 'Product') && (
     <section className="products">
-      <h2>Stock Reports</h2>
-
-      <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', marginBottom: '20px' }}>
-        <button
-          type="button"
-          style={tabStyle(reportView === 'Period')}
-          onClick={() => setReportView('Period')}
-        >
-          By Period
-        </button>
-        <button
-          type="button"
-          style={tabStyle(reportView === 'Product')}
-          onClick={() => setReportView('Product')}
-        >
-          Product-wise
-        </button>
-      </div>
-
       <div
         style={{
           display: 'flex',
@@ -275,19 +223,20 @@ function Reports({ products, stockMovements, categories }) {
           </select>
         </div>
 
-        <div>
-          <label style={labelStyle}>Period</label>
-          <select
-            style={{ ...selectStyle, opacity: reportView === 'Product' ? 0.5 : 1 }}
-            value={reportPeriod}
-            onChange={event => setReportPeriod(event.target.value)}
-            disabled={reportView === 'Product'}
-          >
-            <option value="Daily">Daily</option>
-            <option value="Weekly">Weekly</option>
-            <option value="Monthly">Monthly</option>
-          </select>
-        </div>
+        {reportView === 'Period' && (
+          <div>
+            <label style={labelStyle}>Period</label>
+            <select
+              style={selectStyle}
+              value={reportPeriod}
+              onChange={event => setReportPeriod(event.target.value)}
+            >
+              <option value="Daily">Daily</option>
+              <option value="Weekly">Weekly</option>
+              <option value="Monthly">Monthly</option>
+            </select>
+          </div>
+        )}
 
         <div>
           <label style={labelStyle}>Movement</label>
@@ -312,6 +261,7 @@ function Reports({ products, stockMovements, categories }) {
           >
             <option value="All time">All time</option>
             <option value="Today">Today</option>
+            <option value="This week">This week</option>
             <option value="Last 7 days">Last 7 days</option>
             <option value="Last 30 days">Last 30 days</option>
             <option value="This month">This month</option>
@@ -400,6 +350,8 @@ function Reports({ products, stockMovements, categories }) {
         </tbody>
       </table>
     </section>
+    )}
+    </>
   )
 }
 

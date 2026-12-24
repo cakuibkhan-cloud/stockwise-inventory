@@ -7,7 +7,7 @@ import {
 const menu = {
   'Dashboard': LayoutDashboard, 'Products': Package, 'Categories': Tags,
   'Stock Adjustments': ArrowLeftRight, 'Sales': ShoppingCart, 'Sales History': FileText,
-  'Returns': Undo2, 'Customers': Users, 'Purchases': Truck, 'Reports': BarChart3, 'Settings': Settings
+  'Returns': Undo2, 'Customers': Users, 'Purchases': Truck, 'Expenses': Wallet, 'Reports': BarChart3, 'Settings': Settings
 }
 
 const cards = {

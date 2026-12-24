@@ -1,0 +1,167 @@
+/* Stock Totals section on the Reports page */
+.stock-totals { margin-bottom: 24px; }
+.stock-totals h2, .stock-totals h3 { margin: 0; }
+.stock-totals .st-note { color: var(--muted); font-size: 13px; font-weight: 400; }
+
+.st-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.st-head p { margin-top: 6px; color: var(--muted); font-size: 14px; }
+.st-head label { display: grid; gap: 6px; color: var(--muted); font-size: 13px; }
+.st-head select {
+  min-width: 180px;
+  padding: 11px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.st-main, .st-checks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.st-main > div { padding: 18px; border-radius: 12px; background: var(--surface-3); }
+.st-main dt { margin-bottom: 8px; color: var(--ink-2); font-size: 14px; }
+.st-main dd { color: var(--title); font-size: 24px; font-weight: 700; overflow-wrap: anywhere; }
+.st-main dd.st-note { margin-top: 6px; }
+.st-main .st-value { background: var(--navy-panel); }
+.st-main .st-value dt { color: #dbeafe; }
+.st-main .st-value dd { color: #ffffff; }
+
+.stock-totals .st-checks button {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  font-size: 14px;
+  text-align: left;
+}
+.st-checks b { font-size: 21px; overflow-wrap: anywhere; }
+.stock-totals .st-red { background: var(--red-soft); color: var(--red-ink); }
+.stock-totals .st-amber { background: var(--amber-soft); color: var(--amber-ink-2); }
+.stock-totals .st-checks button:hover,
+.stock-totals .st-checks button[aria-pressed='true'] { border-color: currentColor; }
+
+.st-list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+  margin: 22px 0 8px;
+}
+.st-list-head h3 { color: var(--title); font-size: 17px; }
+.stock-totals .st-list-head button { background: none; color: var(--link); font-weight: 600; }
+.st-list-head button:hover { text-decoration: underline; }
+
+.st-table { max-height: 460px; overflow: auto; }
+.stock-totals .st-total td { font-weight: 700; }
+
+@media (max-width: 1100px) {
+  .st-main, .st-checks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .st-main, .st-checks { gap: 10px; }
+  .st-main > div, .stock-totals .st-checks button { padding: 13px; }
+  .st-main dt, .stock-totals .st-checks button { font-size: 13px; }
+  .st-main dd { font-size: 18px; }
+  .st-checks b { font-size: 17px; }
+  .st-head label, .st-head select { width: 100%; }
+}
+
+/* Export button on the Reports page */
+.export-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+}
+.export-bar p { color: var(--ink-2); font-size: 14px; }
+.export-menu { position: relative; }
+.export-menu button { display: flex; align-items: center; gap: 9px; font-weight: 600; }
+.export-menu svg { flex: none; width: 18px; height: 18px; }
+.export-list {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  width: min(320px, calc(100vw - 28px));
+  padding: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.22);
+}
+.export-menu .export-list button {
+  width: 100%;
+  gap: 12px;
+  padding: 11px 12px;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  text-align: left;
+}
+.export-menu .export-list button:hover { background: var(--surface-3); }
+.export-list svg { color: var(--link); }
+.export-list b { display: block; color: var(--title); font-size: 15px; }
+.export-list label {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding: 8px 12px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.export-list select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.st-main.st-three { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 20px; }
+@media (max-width: 600px) {
+  .st-main.st-three { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Three short columns fit on a phone */
+.st-three + .st-table table { min-width: 0; }
+
+/* Tabs of the Reports page, with the Export button on the right */
+.rep-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.rep-bar .export-bar { flex: 1 1 auto; margin: 0; }
+.rep-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 10px; background: var(--track); }
+.rep-tabs button { padding: 10px 16px; background: none; color: var(--ink); font-weight: 600; }
+.rep-tabs button:hover { background: var(--surface-3); }
+.rep-tabs button[aria-pressed='true'] { background: #2563eb; color: #ffffff; }
+@media (max-width: 600px) {
+  .rep-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .rep-tabs button { padding: 10px 6px; }
+}

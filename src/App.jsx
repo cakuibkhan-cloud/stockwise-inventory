@@ -16,6 +16,7 @@ import { expiryState, isNonSale } from './stockStatus'
 import { printDocument, setShopDetails } from './receipt'
 import Settings from './Settings'
 import AuthLayout from './AuthLayout'
+import Expenses from './Expenses'
 import ThemeToggle from './ThemeToggle'
 import { useTheme } from './theme'
 
@@ -362,6 +363,8 @@ function App() {
   const [customers, setCustomers] = useState([])
   const [payments, setPayments] = useState([])
   const [suppliers, setSuppliers] = useState([])
+  const [expenses, setExpenses] = useState([])
+  const [expensesError, setExpensesError] = useState(null)
 
   // Load products from Supabase
   async function loadProducts() {
@@ -432,6 +435,15 @@ function App() {
     }
   }
 
+  // Load shop expenses. A problem is shown on the Expenses page only, so the
+  // rest of the app keeps working before expenses.sql has been run.
+  async function loadExpenses() {
+    const { data, error } = await fetchAll('expenses', 'expense_date', false)
+
+    setExpensesError(error)
+    if (!error) setExpenses(data || [])
+  }
+
   // Load shop settings
   useEffect(() => {
     if (session && userRole && !roleLoading) {
@@ -448,6 +460,8 @@ function App() {
       setCustomers([])
       setPayments([])
       setSuppliers([])
+      setExpenses([])
+      setExpensesError(null)
       return
     }
 
@@ -457,6 +471,7 @@ function App() {
     loadCustomers()
     loadPayments()
     loadSuppliers()
+    if (canOperate) loadExpenses()
   }, [session, userRole, roleLoading])
 
   function resetForm() {
@@ -931,6 +946,7 @@ function App() {
     ...(canOperate ? ['Returns'] : []),
     'Customers',
     'Purchases',
+    ...(canOperate ? ['Expenses'] : []),
     'Stock Adjustments',
     'Reports',
     ...(isAdmin ? ['Settings'] : [])
@@ -1082,12 +1098,13 @@ function App() {
               {activePage === 'Dashboard' && 'Welcome to your inventory overview.'}
               {activePage === 'Products' && 'Manage your products and inventory.'}
               {activePage === 'Categories' && 'Manage your product categories.'}
-              {activePage === 'Reports' && 'Daily, weekly and monthly stock summaries.'}
+              {activePage === 'Reports' && 'Stock totals and sales reports.'}
               {activePage === 'Sales' && 'Sell items to a customer and print the receipt.'}
               {activePage === 'Sales History' && 'All invoices, with reprint.'}
               {activePage === 'Returns' && 'Return or exchange items from a past sale.'}
               {activePage === 'Customers' && 'Customer accounts, credit balances and payments.'}
               {activePage === 'Purchases' && 'Record stock bought from suppliers.'}
+              {activePage === 'Expenses' && 'Rent, electricity, salaries and other shop bills.'}
               {activePage === 'Stock Adjustments' && 'Correct stock and review every stock change.'}
               {activePage === 'Settings' && 'Manage your shop settings and users.'}
             </p>
@@ -1147,6 +1164,7 @@ function App() {
               lowStockLimit={LOW_STOCK_LIMIT}
               expiryDays={EXPIRY_DAYS}
               canOperate={canOperate}
+              expenses={canOperate && !expensesError ? expenses : null}
               onOpen={page => {
                 setActivePage(page)
                 window.scrollTo(0, 0)
@@ -1813,11 +1831,23 @@ function App() {
             />
           )}
 
+          {activePage === 'Expenses' && canOperate && (
+            <Expenses
+              expenses={expenses}
+              loadError={expensesError}
+              isAdmin={isAdmin}
+              onSaved={loadExpenses}
+            />
+          )}
+
           {activePage === 'Reports' && (
             <Reports
               products={products}
               stockMovements={stockMovements}
               categories={categories}
+              lowStockLimit={LOW_STOCK_LIMIT}
+              expiryDays={EXPIRY_DAYS}
+              expenses={canOperate && !expensesError ? expenses : null}
             />
           )}
 

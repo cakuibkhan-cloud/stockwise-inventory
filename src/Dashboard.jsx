@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { buildDashboard } from './dashboardData'
+import { expensesIn, totalOf } from './expenseData'
 import './dashboard.css'
 
 const SHOWN_PROBLEMS = 5
@@ -81,7 +82,7 @@ function SalesChart({ days }) {
   )
 }
 
-function Dashboard({ products, stockMovements, payments, customers, lowStockLimit, expiryDays, canOperate, onOpen }) {
+function Dashboard({ products, stockMovements, payments, customers, lowStockLimit, expiryDays, canOperate, expenses, onOpen }) {
   const {
     today, latestSales, problems, days, week, weekBefore, split, categories, topSellers, shop
   } = buildDashboard({
@@ -92,6 +93,8 @@ function Dashboard({ products, stockMovements, payments, customers, lowStockLimi
   const retail = Math.max(0, split.retail)
   const wholesale = Math.max(0, split.wholesale)
   const retailShare = retail + wholesale > 0 ? Math.round((retail / (retail + wholesale)) * 100) : null
+  // expenses is null for viewers, and until the expenses table exists
+  const cashSpent = totalOf(expensesIn(expenses || [], 'Today').filter(expense => expense.paid_by === 'Cash'))
   const moreProblems = problems.length - SHOWN_PROBLEMS
 
   return (
@@ -101,6 +104,7 @@ function Dashboard({ products, stockMovements, payments, customers, lowStockLimi
           <button type="button" onClick={() => onOpen('Sales')}>New sale</button>
           <button type="button" className="plain" onClick={() => onOpen('Customers')}>Receive payment</button>
           <button type="button" className="plain" onClick={() => onOpen('Purchases')}>Record purchase</button>
+          <button type="button" className="plain" onClick={() => onOpen('Expenses')}>Add expense</button>
         </div>
       )}
 
@@ -119,7 +123,13 @@ function Dashboard({ products, stockMovements, payments, customers, lowStockLimi
           <div><dt>Cash sales</dt><dd>{rs(today.cashSales)}</dd></div>
           <div><dt>Payments from customers</dt><dd>+ {rs(today.received)}</dd></div>
           <div><dt>Cash returns</dt><dd>− {rs(today.cashReturns)}</dd></div>
-          <div className="dash-cash"><dt>Cash collected</dt><dd>{rs(today.cash)}</dd></div>
+          <div className={cashSpent > 0 ? undefined : 'dash-cash'}><dt>Cash collected</dt><dd>{rs(today.cash)}</dd></div>
+          {cashSpent > 0 && (
+            <>
+              <div><dt>Cash expenses</dt><dd>− {rs(cashSpent)}</dd></div>
+              <div className="dash-cash"><dt>Cash after expenses</dt><dd>{rs(today.cash - cashSpent)}</dd></div>
+            </>
+          )}
           {(today.credit > 0 || today.creditReturns > 0) && (
             <p>
               Sold on credit: {rs(today.credit)}
@@ -228,6 +238,7 @@ function Dashboard({ products, stockMovements, payments, customers, lowStockLimi
           <p>Right now</p>
           <ul>
             <Row title="Owed by customers" text="Credit still to be paid">{rs(shop.owed)}</Row>
+            {expenses && <Row title="Expenses" text="This month">{rs(totalOf(expensesIn(expenses, 'This month')))}</Row>}
             <Row title="Stock value" text="At retail price">{rs(shop.stockValue)}</Row>
             <Row title="Expiry risk" text={`Expired or within ${expiryDays} days`}>{rs(shop.expiryRisk)}</Row>
             <Row title="Products" text="In your list">{shop.products}</Row>

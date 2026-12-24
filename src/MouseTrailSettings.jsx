@@ -27,8 +27,9 @@ function MouseTrailSettings() {
     <div className="settings-box">
       <h3>Mouse trail</h3>
       <p>
-        Choose an effect, then move your mouse to try it. Saved on this device only.
-        It does not show on touch screens, or when animations are turned off in Windows.
+        Choose an effect, then move your mouse to try it. On a phone, tap the screen:
+        you see a small burst where you tap, except on the Sales page. Saved on this
+        device only. It does not show when animations are turned off on your device.
       </p>
 
       <div className="theme-options" role="group" aria-label="Trail effect">

@@ -1,6 +1,9 @@
 import { TRAIL_COLORS } from './trailSettings'
 
 const MAX_PARTICLES = 250
+const RAINBOW = [
+  '239, 68, 68', '249, 115, 22', '234, 179, 8', '34, 197, 94', '6, 182, 212', '59, 130, 246', '217, 70, 239'
+]
 const random = (from, to) => from + Math.random() * (to - from)
 
 // Draws one mouse trail effect on a canvas.
@@ -18,8 +21,8 @@ export function createTrail(context, { effect, color, length, speed }) {
   let hue = 0
   let ringDistance = 0
 
-  function addSparkle(x, y, vx, vy, fade) {
-    sparkles.push({ x, y, vx, vy, fade, size: random(1.5, 4.5), alpha: 1, bright: Math.random() < 0.5 })
+  function addSparkle(x, y, vx, vy, fade, color) {
+    sparkles.push({ x, y, vx, vy, fade, color, size: random(1.5, 4.5), alpha: 1, bright: Math.random() < 0.5 })
     if (sparkles.length > MAX_PARTICLES) sparkles.shift()
   }
 
@@ -101,6 +104,31 @@ export function createTrail(context, { effect, color, length, speed }) {
       const angle = (Math.PI * 2 * i) / 12 + random(0, 0.3)
       const force = random(1.5, 5)
       addSparkle(x, y, Math.cos(angle) * force, Math.sin(angle) * force, random(0.02, 0.04))
+    }
+  }
+
+  // A finger tapped the screen: a ring and a burst in the chosen style
+  function tap(x, y) {
+    const rainbow = effect === 'rainbow'
+
+    rings.push({ x, y, r: 6, maxR: 40 + length * 0.6, color: rainbow ? RAINBOW[5] : undefined })
+
+    if (effect === 'rings') {
+      rings.push({ x, y, r: 2, maxR: 80 + length })
+      return
+    }
+
+    for (let i = 0; i < 14; i++) {
+      const angle = (Math.PI * 2 * i) / 14 + random(0, 0.3)
+      const force = random(1.5, 4)
+      const vx = Math.cos(angle) * force
+      const vy = Math.sin(angle) * force
+
+      if (effect === 'fireflies') {
+        fireflies.push({ x, y, vx, vy, radius: random(6, 14), alpha: 0.9, fade: 0.025 })
+      } else {
+        addSparkle(x, y, vx, vy, random(0.02, 0.035) / size, rainbow ? RAINBOW[i % RAINBOW.length] : undefined)
+      }
     }
   }
 
@@ -198,7 +226,7 @@ export function createTrail(context, { effect, color, length, speed }) {
 
     sparkles.forEach(sparkle => {
       // White sparkles would be invisible on the light theme
-      const fill = sparkle.bright ? (dark ? '255, 255, 255' : second) : (dark ? glow : main)
+      const fill = sparkle.color || (sparkle.bright ? (dark ? '255, 255, 255' : second) : (dark ? glow : main))
       context.fillStyle = `rgba(${fill}, ${sparkle.alpha})`
       circle(sparkle.x, sparkle.y, sparkle.size * sparkle.alpha)
       context.fill()
@@ -217,7 +245,7 @@ export function createTrail(context, { effect, color, length, speed }) {
     context.shadowBlur = dark ? 12 : 4
 
     rings.forEach(ring => {
-      context.strokeStyle = `rgba(${dark ? glow : main}, ${(1 - ring.r / ring.maxR) * 0.85})`
+      context.strokeStyle = `rgba(${ring.color || (dark ? glow : main)}, ${(1 - ring.r / ring.maxR) * 0.85})`
       circle(ring.x, ring.y, ring.r)
       context.stroke()
     })
@@ -277,5 +305,5 @@ export function createTrail(context, { effect, color, length, speed }) {
     return active.includes(true)
   }
 
-  return { move, click, leave, draw }
+  return { move, click, tap, leave, draw }
 }

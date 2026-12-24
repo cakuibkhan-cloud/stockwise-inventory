@@ -2,8 +2,12 @@ import { useEffect, useRef } from 'react'
 import { createTrail } from './trailEffects'
 import { useTrailSettings } from './trailSettings'
 
-// The mouse trail chosen in Settings. It never blocks clicks, does nothing on
-// touch screens, and stays off when the device is set to reduce motion.
+const TAP_DISTANCE = 12 // a finger that moves further is scrolling
+const TAP_TIME = 500 // milliseconds
+
+// The mouse trail chosen in Settings. On touch screens it is a small burst where
+// the finger taps, but not on the Sales page. It never blocks clicks, and stays
+// off when the device is set to reduce motion.
 function MouseTrail() {
   const canvasRef = useRef(null)
   const settings = useTrailSettings()
@@ -17,6 +21,7 @@ function MouseTrail() {
     const trail = createTrail(context, settings)
     let frame = null
     let lastFrame = 0
+    let touch = null // the finger that is on the screen now
 
     function clear() {
       context.clearRect(0, 0, window.innerWidth, window.innerHeight)
@@ -55,6 +60,32 @@ function MouseTrail() {
       start()
     }
 
+    function handleTouchStart(event) {
+      if (event.pointerType === 'mouse') return
+      // With two fingers it is a zoom, not a tap
+      touch = event.isPrimary
+        ? { x: event.clientX, y: event.clientY, time: event.timeStamp }
+        : null
+    }
+
+    function handleTouchEnd(event) {
+      if (event.pointerType === 'mouse' || !touch) return
+      const { x, y, time } = touch
+      touch = null
+
+      const moved = Math.hypot(event.clientX - x, event.clientY - y)
+      if (moved > TAP_DISTANCE || event.timeStamp - time > TAP_TIME) return
+      if (reducedMotion.matches || event.target.closest?.('.pos')) return
+
+      trail.tap(x, y)
+      start()
+    }
+
+    // The browser started to scroll or zoom
+    function handleTouchCancel() {
+      touch = null
+    }
+
     function handleClick(event) {
       if (ignore(event)) return
       trail.click(event.clientX, event.clientY)
@@ -72,12 +103,18 @@ function MouseTrail() {
     window.addEventListener('resize', resize)
     window.addEventListener('pointermove', handleMove, { passive: true })
     window.addEventListener('pointerdown', handleClick, { passive: true })
+    window.addEventListener('pointerdown', handleTouchStart, { passive: true })
+    window.addEventListener('pointerup', handleTouchEnd, { passive: true })
+    window.addEventListener('pointercancel', handleTouchCancel)
     page.addEventListener('pointerleave', handleLeave)
 
     return () => {
       window.removeEventListener('resize', resize)
       window.removeEventListener('pointermove', handleMove)
       window.removeEventListener('pointerdown', handleClick)
+      window.removeEventListener('pointerdown', handleTouchStart)
+      window.removeEventListener('pointerup', handleTouchEnd)
+      window.removeEventListener('pointercancel', handleTouchCancel)
       page.removeEventListener('pointerleave', handleLeave)
       if (frame !== null) cancelAnimationFrame(frame)
       clear()

@@ -7,8 +7,8 @@
 
 body {
   font-family: Arial, sans-serif;
-  background: #f4f6f9;
-  color: #1e293b;
+  background: var(--page);
+  color: var(--ink);
 }
 
 .app {
@@ -18,12 +18,13 @@ body {
 
 .sidebar {
   width: 240px;
-  background: #172554;
+  background: var(--navy);
   color: white;
   padding: 28px 20px;
 }
 
 .sidebar h2 {
+  color: white;
   margin-bottom: 40px;
   font-size: 23px;
 }
@@ -62,7 +63,7 @@ header h1 {
 }
 
 header p {
-  color: #64748b;
+  color: var(--muted);
 }
 
 button {
@@ -87,25 +88,25 @@ button:hover {
 }
 
 .stat-card {
-  background: white;
+  background: var(--surface);
   padding: 25px;
   border-radius: 12px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
 .stat-card h3 {
-  color: #64748b;
+  color: var(--muted);
   font-size: 14px;
   margin-bottom: 18px;
 }
 
 .stat-card h2 {
   font-size: 25px;
-  color: #172554;
+  color: var(--title);
 }
 
 .products {
-  background: white;
+  background: var(--surface);
   padding: 25px;
   border-radius: 12px;
   overflow-x: auto;
@@ -124,11 +125,11 @@ table {
 
 th, td {
   padding: 16px 12px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--line);
 }
 
 th {
-  color: #64748b;
+  color: var(--muted);
   font-size: 13px;
 }
 
@@ -190,7 +191,7 @@ td {
 .form-section input {
   width: 100%;
   padding: 13px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
   font-size: 14px;
 }
@@ -205,26 +206,26 @@ td {
   }
 }
 .products h2 {
-  color: #172554;
+  color: var(--title);
 }
 :root {
   color-scheme: light;
 }
 
 header h1 {
-  color: #172554;
+  color: var(--title);
 }
 
 .form-section input,
 .form-section select,
 .search-input {
-  background: white;
-  color: #1e293b;
+  background: var(--surface);
+  color: var(--ink);
 }
 .form-section select {
   width: 100%;
   padding: 13px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
   font-size: 14px;
 }
@@ -320,11 +321,11 @@ header h1 {
 }
 
 .sale-badge.retail {
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--blue-soft-2);
+  color: var(--blue-ink);
 }
 
 .sale-badge.wholesale {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--green-soft-2);
+  color: var(--green-ink);
 }

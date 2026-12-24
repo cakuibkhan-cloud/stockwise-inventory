@@ -6,7 +6,7 @@ import {
 
 const menu = {
   'Dashboard': LayoutDashboard, 'Products': Package, 'Categories': Tags,
-  'Stock Management': ArrowLeftRight, 'Sales': ShoppingCart, 'Sales History': FileText,
+  'Stock Adjustments': ArrowLeftRight, 'Sales': ShoppingCart, 'Sales History': FileText,
   'Returns': Undo2, 'Customers': Users, 'Purchases': Truck, 'Reports': BarChart3, 'Settings': Settings
 }
 

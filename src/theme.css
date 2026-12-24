@@ -1,0 +1,121 @@
+/* StockWise theme colours. Use these names in the other files instead of
+   fixed colours, so that every screen follows the Light / Dark choice. */
+:root {
+  /* Backgrounds */
+  --page: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --surface-3: #f1f5f9;
+  --track: #e2e8f0;
+  --track-hover: #cbd5e1;
+  --navy: #172554;
+  --toast: #0f172a;
+  --navy-panel: #172554;
+  --navy-line: #172554;
+  --bar: #2563eb;
+  --bar-before: #9db4dd;
+
+  /* Text */
+  --title: #172554;
+  --ink: #1e293b;
+  --ink-2: #475569;
+  --muted: #5b6a80;
+  --placeholder: #94a3b8;
+
+  /* Lines */
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
+
+  /* Coloured labels: soft background + readable text */
+  --blue-soft: #eff6ff;
+  --blue-soft-2: #dbeafe;
+  --blue-line: #bfdbfe;
+  --blue-ink: #1d4ed8;
+  --link: #2563eb;
+  --green-soft: #ecfdf5;
+  --green-soft-2: #d1fae5;
+  --green-ink: #047857;
+  --amber-soft: #fffbeb;
+  --amber-soft-2: #fef3c7;
+  --amber-line: #fcd34d;
+  --amber-ink: #b45309;
+  --amber-ink-2: #92400e;
+  --red-soft: #fef2f2;
+  --red-soft-2: #fee2e2;
+  --red-ink: #c01c1c;
+  --purple-soft: #f5f3ff;
+  --purple-ink: #7c3aed;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --page: #0f172a;
+  --surface: #1e293b;
+  --surface-2: #233147;
+  --surface-3: #2b3a52;
+  --track: #3b4a63;
+  --track-hover: #4b5c78;
+  --navy: #0b1120;
+  --toast: #3b4a63;
+  --navy-panel: #16244a;
+  --navy-line: #34548f;
+  --bar: #5b93f5;
+  --bar-before: #4d648c;
+
+  --title: #e6edf9;
+  --ink: #e2e8f0;
+  --ink-2: #cbd5e1;
+  --muted: #a3b1c6;
+  --placeholder: #8796ad;
+
+  --line: #334155;
+  --line-strong: #4b5c78;
+
+  --blue-soft: #1d3158;
+  --blue-soft-2: #243d6e;
+  --blue-line: #34548f;
+  --blue-ink: #a9c9ff;
+  --link: #7db0ff;
+  --green-soft: #123a33;
+  --green-soft-2: #15463c;
+  --green-ink: #6ee7b7;
+  --amber-soft: #3d2f14;
+  --amber-soft-2: #453515;
+  --amber-line: #7a5c1c;
+  --amber-ink: #fcd34d;
+  --amber-ink-2: #fde08a;
+  --red-soft: #472127;
+  --red-soft-2: #52252c;
+  --red-ink: #fca5a5;
+  --purple-soft: #33275c;
+  --purple-ink: #c9b8ff;
+}
+
+/* Category labels on the Sales page */
+:root[data-theme='dark'] .pos .cat-0 { background: #1e3a6e; color: #bfdbfe; }
+:root[data-theme='dark'] .pos .cat-1 { background: #46256b; color: #e9d5ff; }
+:root[data-theme='dark'] .pos .cat-2 { background: #5a2c12; color: #fed7aa; }
+:root[data-theme='dark'] .pos .cat-3 { background: #5c1f3f; color: #fbcfe8; }
+:root[data-theme='dark'] .pos .cat-4 { background: #134452; color: #a5f3fc; }
+:root[data-theme='dark'] .pos .cat-5 { background: #312e6b; color: #c7d2fe; }
+:root[data-theme='dark'] .pos .cat-6 { background: #5b2228; color: #fecaca; }
+:root[data-theme='dark'] .pos .cat-7 { background: #3b4a63; color: #e2e8f0; }
+
+/* Light / Dark button in the page header and on the login screen */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 13px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--title);
+}
+.theme-toggle:hover { background: var(--surface-3); }
+.theme-toggle svg { width: 18px; height: 18px; }
+
+button:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}

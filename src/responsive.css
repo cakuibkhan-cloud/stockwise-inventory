@@ -24,64 +24,6 @@ header h1 {
   margin: 0 0 6px;
 }
 
-/* ---------- Login and password screens ---------- */
-.auth-screen {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: #f4f6f9;
-}
-
-.auth-card {
-  width: 100%;
-  max-width: 400px;
-  background: white;
-  padding: 32px 28px;
-  border-radius: 14px;
-  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.08);
-  text-align: center;
-}
-
-.auth-card h1 {
-  font-size: 28px;
-  margin: 0 0 6px;
-  color: #172554;
-}
-
-.auth-card h2 {
-  font-size: 18px;
-  margin: 0 0 6px;
-  color: #172554;
-}
-
-.auth-card p {
-  color: #64748b;
-  font-size: 14px;
-  margin-bottom: 18px;
-}
-
-.auth-card form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.auth-card input {
-  width: 100%;
-  padding: 13px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  font-size: 16px;
-  background: white;
-  color: #1e293b;
-}
-
-.auth-card button {
-  width: 100%;
-}
-
 /* ---------- PC and large screens ---------- */
 @media (min-width: 901px) {
   .sidebar {

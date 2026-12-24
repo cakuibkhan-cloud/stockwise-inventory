@@ -1,0 +1,742 @@
+
+import { useEffect, useState } from 'react'
+import { supabase } from './supabase'
+import MouseTrailSettings from './MouseTrailSettings'
+import './settings.css'
+
+const ROLE_OPTIONS = [
+  { value: 'administrator', label: 'Administrator' },
+  { value: 'stock_operator', label: 'Stock Operator' },
+  { value: 'viewer', label: 'Viewer' },
+]
+
+function roleLabel(role) {
+  return ROLE_OPTIONS.find(item => item.value === role)?.label || role
+}
+
+function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
+  const [form, setForm] = useState(null)
+  const [message, setMessage] = useState('')
+
+  const [passwords, setPasswords] = useState({
+    current: '',
+    next: '',
+    confirm: '',
+  })
+
+  const [passwordMessage, setPasswordMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const [users, setUsers] = useState([])
+  const [usersLoading, setUsersLoading] = useState(true)
+  const [userMessage, setUserMessage] = useState('')
+  const [userBusy, setUserBusy] = useState(false)
+
+  const [newUser, setNewUser] = useState({
+    username: '',
+    password: '',
+    role: 'viewer',
+  })
+
+  const [editingUser, setEditingUser] = useState(null)
+  const [resetUser, setResetUser] = useState(null)
+  const [resetPassword, setResetPassword] = useState('')
+
+  // Load shop settings
+  useEffect(() => {
+    let mounted = true
+
+    async function loadSettings() {
+      const { data, error } = await supabase
+        .from('app_settings')
+        .select('*')
+        .eq('id', 1)
+        .single()
+
+      if (!mounted) return
+
+      if (error) {
+        setMessage('Unable to load settings: ' + error.message)
+      } else {
+        setForm(data)
+      }
+    }
+
+    loadSettings()
+
+    return () => {
+      mounted = false
+    }
+  }, [])
+
+  // Call the secure Supabase Edge Function
+  async function manageUsers(payload) {
+    const { data, error } = await supabase.functions.invoke(
+      'stockwise-manage-users',
+      { body: payload }
+    )
+
+    if (error) {
+      // Try to retrieve the actual server response.
+      if (error.context instanceof Response) {
+        try {
+          const details = await error.context.clone().json()
+
+          if (details?.message) {
+            throw new Error(details.message)
+          }
+
+          throw new Error(JSON.stringify(details))
+        } catch (readError) {
+          if (
+            readError instanceof Error &&
+            readError.message !== error.message
+          ) {
+            throw readError
+          }
+        }
+      }
+
+      throw new Error(
+        error.message || 'Unable to contact the user management service.'
+      )
+    }
+
+    if (!data) {
+      throw new Error('The server returned an empty response.')
+    }
+
+    if (!data.message) {
+      throw new Error('Unexpected response from the user management service.')
+    }
+
+    return data
+  }
+
+  // Load all users
+  async function loadUsers() {
+    setUsersLoading(true)
+    setUserMessage('')
+
+    try {
+      const result = await manageUsers({ action: 'list' })
+      setUsers(result.users || [])
+    } catch (error) {
+      setUserMessage('Unable to load users: ' + error.message)
+    } finally {
+      setUsersLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadUsers()
+  }, [])
+
+  // Shop settings fields
+  const change = event => {
+    const { name, value } = event.target
+    setForm(previous => ({ ...previous, [name]: value }))
+  }
+
+  // Password fields
+  const changePasswordField = event => {
+    const { name, value } = event.target
+    setPasswords(previous => ({ ...previous, [name]: value }))
+  }
+
+  // Save shop settings
+  async function saveSettings() {
+    if (!form.shop_name?.trim()) {
+      return setMessage('Enter the shop name.')
+    }
+
+    const low = Number(form.low_stock_limit)
+    const days = Number(form.expiry_days)
+
+    if (![low, days].every(n => Number.isInteger(n) && n >= 0)) {
+      return setMessage('Alert limits must be whole numbers, 0 or more.')
+    }
+
+    setBusy(true)
+    setMessage('')
+
+    const values = {
+      ...form,
+      shop_name: form.shop_name.trim(),
+      low_stock_limit: low,
+      expiry_days: days,
+    }
+
+    const { error } = await supabase
+      .from('app_settings')
+      .update(values)
+      .eq('id', 1)
+      .select()
+      .single()
+
+    setBusy(false)
+
+    if (error) {
+      return setMessage('Unable to save: ' + error.message)
+    }
+
+    setMessage('Settings saved.')
+
+    if (onSettingsSaved) {
+      onSettingsSaved(values)
+    }
+  }
+
+  // Change Administrator password
+  async function changePassword() {
+    const { current, next, confirm } = passwords
+
+    if (!current) {
+      return setPasswordMessage('Enter your current password.')
+    }
+
+    if (next.length < 8) {
+      return setPasswordMessage('Use at least 8 characters.')
+    }
+
+    if (next !== confirm) {
+      return setPasswordMessage('The new passwords do not match.')
+    }
+
+    setBusy(true)
+    setPasswordMessage('')
+
+    const check = await supabase.auth.signInWithPassword({
+      email: userEmail,
+      password: current,
+    })
+
+    if (check.error) {
+      setBusy(false)
+      return setPasswordMessage(
+        'The current password could not be confirmed: ' + check.error.message
+      )
+    }
+
+    const { error } = await supabase.auth.updateUser({
+      password: next,
+    })
+
+    setBusy(false)
+
+    if (error) {
+      return setPasswordMessage('Unable to change the password: ' + error.message)
+    }
+
+    setPasswords({
+      current: '',
+      next: '',
+      confirm: '',
+    })
+
+    setPasswordMessage('Password changed successfully.')
+  }
+
+  // Create new user
+  async function createUser(event) {
+    event.preventDefault()
+
+    const username = newUser.username.trim().toLowerCase()
+
+    if (!/^[a-z0-9._-]{3,30}$/.test(username)) {
+      return setUserMessage(
+        'Username must be 3–30 characters using letters, numbers, dots, underscores or hyphens.'
+      )
+    }
+
+    if (newUser.password.length < 8) {
+      return setUserMessage('Password must contain at least 8 characters.')
+    }
+
+    setUserBusy(true)
+    setUserMessage('')
+
+    try {
+      const result = await manageUsers({
+        action: 'create',
+        username,
+        password: newUser.password,
+        role: newUser.role,
+      })
+
+      setNewUser({
+        username: '',
+        password: '',
+        role: 'viewer',
+      })
+
+      setUserMessage(result.message || 'User created successfully.')
+      await loadUsers()
+    } catch (error) {
+      setUserMessage('Unable to create user: ' + error.message)
+    } finally {
+      setUserBusy(false)
+    }
+  }
+
+  // Edit user
+  function startEditing(user) {
+    setEditingUser({
+      user_id: user.user_id,
+      username: user.username || '',
+      role: user.role,
+    })
+
+    setUserMessage('')
+  }
+
+  // Save username or role
+  async function saveUserChanges(event) {
+    event.preventDefault()
+
+    if (!editingUser) return
+
+    setUserBusy(true)
+    setUserMessage('')
+
+    try {
+      const result = await manageUsers({
+        action: 'update',
+        user_id: editingUser.user_id,
+        username: editingUser.username,
+        role: editingUser.role,
+      })
+
+      setEditingUser(null)
+      setUserMessage(result.message || 'User updated successfully.')
+      await loadUsers()
+    } catch (error) {
+      setUserMessage('Unable to update user: ' + error.message)
+    } finally {
+      setUserBusy(false)
+    }
+  }
+
+  // Reset password
+  async function saveResetPassword(event) {
+    event.preventDefault()
+
+    if (!resetUser) return
+
+    if (resetPassword.length < 8) {
+      return setUserMessage('New password must contain at least 8 characters.')
+    }
+
+    setUserBusy(true)
+    setUserMessage('')
+
+    try {
+      const result = await manageUsers({
+        action: 'reset_password',
+        user_id: resetUser.user_id,
+        password: resetPassword,
+      })
+
+      setResetUser(null)
+      setResetPassword('')
+      setUserMessage(result.message || 'Password reset successfully.')
+    } catch (error) {
+      setUserMessage('Unable to reset password: ' + error.message)
+    } finally {
+      setUserBusy(false)
+    }
+  }
+
+  // Activate or deactivate account
+  async function toggleUser(user) {
+    const action = user.is_active ? 'deactivate' : 'activate'
+
+    if (!window.confirm(
+      `Are you sure you want to ${action} ${user.username}?`
+    )) {
+      return
+    }
+
+    setUserBusy(true)
+    setUserMessage('')
+
+    try {
+      const result = await manageUsers({
+        action: 'set_active',
+        user_id: user.user_id,
+        is_active: !user.is_active,
+      })
+
+      setUserMessage(result.message || 'Account status updated.')
+      await loadUsers()
+    } catch (error) {
+      setUserMessage('Unable to change account status: ' + error.message)
+    } finally {
+      setUserBusy(false)
+    }
+  }
+
+  // Delete account
+  async function deleteUser(user) {
+    if (!window.confirm(
+      `Permanently delete the account "${user.username}"? This cannot be undone.`
+    )) {
+      return
+    }
+
+    setUserBusy(true)
+    setUserMessage('')
+
+    try {
+      const result = await manageUsers({
+        action: 'delete',
+        user_id: user.user_id,
+      })
+
+      setUserMessage(result.message || 'User deleted successfully.')
+      await loadUsers()
+    } catch (error) {
+      setUserMessage('Unable to delete user: ' + error.message)
+    } finally {
+      setUserBusy(false)
+    }
+  }
+
+  // Common shop settings field
+  const field = (label, name, type = 'text') => (
+    <label>
+      {label}
+      <input
+        type={type}
+        name={name}
+        min={type === 'number' ? 0 : undefined}
+        value={form[name] ?? ''}
+        onChange={change}
+      />
+    </label>
+  )
+
+  // Common Administrator password field
+  const passwordField = (label, name, autoComplete) => (
+    <label>
+      {label}
+      <input
+        type="password"
+        name={name}
+        autoComplete={autoComplete}
+        value={passwords[name]}
+        onChange={changePasswordField}
+      />
+    </label>
+  )
+
+  if (!form) {
+    return (
+      <section className="settings">
+        <h2>Settings</h2>
+        <p>{message || 'Loading settings...'}</p>
+      </section>
+    )
+  }
+
+  return (
+    <section className="settings">
+      <h2>Settings</h2>
+
+      {/* APPEARANCE */}
+      <div className="settings-box">
+        <h3>Appearance</h3>
+        <p>Saved on this device only. Printed receipts stay black on white.</p>
+
+        <div className="theme-options">
+          {['light', 'dark'].map(value => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={theme === value}
+              onClick={() => onThemeChange(value)}
+            >
+              {value === 'light' ? 'Light' : 'Dark'}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <MouseTrailSettings />
+
+      {/* SHOP DETAILS */}
+      <div className="settings-box">
+        <h3>Shop details for receipts</h3>
+
+        {field('Shop name', 'shop_name')}
+        {field('Phone', 'shop_phone', 'tel')}
+        {field('Address', 'shop_address')}
+        {field('Receipt footer message', 'receipt_footer')}
+
+        <button type="button" onClick={saveSettings} disabled={busy}>
+          Save settings
+        </button>
+
+        {message && <p role="status">{message}</p>}
+      </div>
+
+      {/* ALERT SETTINGS */}
+      <div className="settings-box">
+        <h3>Alert limits</h3>
+
+        {field('Low stock when quantity is at or below', 'low_stock_limit', 'number')}
+        {field('Warn this many days before expiry', 'expiry_days', 'number')}
+
+        <button type="button" onClick={saveSettings} disabled={busy}>
+          Save alert settings
+        </button>
+      </div>
+
+      {/* ADMINISTRATOR PASSWORD */}
+      <div className="settings-box">
+        <h3>Change Administrator password</h3>
+
+        {passwordField('Current password', 'current', 'current-password')}
+        {passwordField('New password', 'next', 'new-password')}
+        {passwordField('Confirm new password', 'confirm', 'new-password')}
+
+        <button type="button" onClick={changePassword} disabled={busy}>
+          Change password
+        </button>
+
+        {passwordMessage && <p role="status">{passwordMessage}</p>}
+      </div>
+
+      {/* USER MANAGEMENT */}
+      <div className="settings-box user-management">
+        <h3>User Management</h3>
+
+        <p>
+          Create and manage individual StockWise accounts.
+          Staff members will sign in using their username and password.
+        </p>
+
+        <h4>Create New User</h4>
+
+        <form onSubmit={createUser}>
+          <label>
+            Username
+            <input
+              type="text"
+              value={newUser.username}
+              onChange={event =>
+                setNewUser(previous => ({
+                  ...previous,
+                  username: event.target.value,
+                }))
+              }
+              placeholder="e.g. shopworker01"
+              minLength={3}
+              maxLength={30}
+              required
+            />
+          </label>
+
+          <label>
+            Password
+            <input
+              type="password"
+              value={newUser.password}
+              onChange={event =>
+                setNewUser(previous => ({
+                  ...previous,
+                  password: event.target.value,
+                }))
+              }
+              placeholder="At least 8 characters"
+              minLength={8}
+              required
+            />
+          </label>
+
+          <label>
+            Role
+            <select
+              value={newUser.role}
+              onChange={event =>
+                setNewUser(previous => ({
+                  ...previous,
+                  role: event.target.value,
+                }))
+              }
+            >
+              <option value="viewer">Viewer</option>
+              <option value="stock_operator">Stock Operator</option>
+              <option value="administrator">Administrator</option>
+            </select>
+          </label>
+
+          <button type="submit" disabled={userBusy}>
+            {userBusy ? 'Please wait...' : 'Create User'}
+          </button>
+        </form>
+
+        <hr />
+
+        <div className="user-list-heading">
+          <h4>Existing Users</h4>
+
+          <button
+            type="button"
+            onClick={loadUsers}
+            disabled={usersLoading || userBusy}
+          >
+            Refresh
+          </button>
+        </div>
+
+        {usersLoading && <p>Loading users...</p>}
+
+        {!usersLoading && users.length === 0 && (
+          <p>No users found.</p>
+        )}
+
+        {!usersLoading && users.map(user => (
+          <div className="managed-user" key={user.user_id}>
+            <div className="managed-user-info">
+              <strong>
+                {user.username || 'Administrator email account'}
+              </strong>
+
+              <span>{roleLabel(user.role)}</span>
+
+              <span className={user.is_active ? 'user-active' : 'user-inactive'}>
+                {user.is_active ? 'Active' : 'Inactive'}
+              </span>
+            </div>
+
+            <div className="managed-user-actions">
+              <button
+                type="button"
+                onClick={() => startEditing(user)}
+                disabled={userBusy || !user.username}
+              >
+                Edit
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setResetUser(user)
+                  setResetPassword('')
+                  setUserMessage('')
+                }}
+                disabled={userBusy || !user.username}
+              >
+                Reset Password
+              </button>
+
+              <button
+                type="button"
+                onClick={() => toggleUser(user)}
+                disabled={userBusy || !user.username}
+              >
+                {user.is_active ? 'Deactivate' : 'Activate'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => deleteUser(user)}
+                disabled={userBusy || !user.username}
+              >
+                Delete
+              </button>
+            </div>
+
+            {editingUser?.user_id === user.user_id && (
+              <form onSubmit={saveUserChanges} className="user-edit-form">
+                <h4>Edit User</h4>
+
+                <label>
+                  Username
+                  <input
+                    type="text"
+                    value={editingUser.username}
+                    onChange={event =>
+                      setEditingUser(previous => ({
+                        ...previous,
+                        username: event.target.value,
+                      }))
+                    }
+                    minLength={3}
+                    maxLength={30}
+                    required
+                  />
+                </label>
+
+                <label>
+                  Role
+                  <select
+                    value={editingUser.role}
+                    onChange={event =>
+                      setEditingUser(previous => ({
+                        ...previous,
+                        role: event.target.value,
+                      }))
+                    }
+                  >
+                    {ROLE_OPTIONS.map(role => (
+                      <option key={role.value} value={role.value}>
+                        {role.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <button type="submit" disabled={userBusy}>
+                  Save Changes
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setEditingUser(null)}
+                  disabled={userBusy}
+                >
+                  Cancel
+                </button>
+              </form>
+            )}
+
+            {resetUser?.user_id === user.user_id && (
+              <form onSubmit={saveResetPassword} className="user-edit-form">
+                <h4>Reset password for {user.username}</h4>
+
+                <label>
+                  New Password
+                  <input
+                    type="password"
+                    value={resetPassword}
+                    onChange={event => setResetPassword(event.target.value)}
+                    minLength={8}
+                    required
+                  />
+                </label>
+
+                <button type="submit" disabled={userBusy}>
+                  Save New Password
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setResetUser(null)}
+                  disabled={userBusy}
+                >
+                  Cancel
+                </button>
+              </form>
+            )}
+          </div>
+        ))}
+
+        {userMessage && <p role="status">{userMessage}</p>}
+      </div>
+    </section>
+  )
+}
+
+export default Settings

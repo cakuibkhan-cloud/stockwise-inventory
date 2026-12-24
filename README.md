@@ -19,7 +19,7 @@ A responsive inventory management application built with React and Vite.
 - Vite
 - JavaScript
 - CSS
-- Browser Local Storage
+- Supabase (database and login)
 
 ## Development
 
@@ -28,6 +28,11 @@ Install dependencies:
 ```bash
 npm install
 ```
+
+Set up the database by running these files in the Supabase SQL Editor, in order:
+
+1. `src/new_features.sql`
+2. `src/safe_stock_updates.sql` (required for sales, returns, purchases and stock changes)
 
 Start the development server:
 

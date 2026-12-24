@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { printDocument } from './receipt'
 import './sales.css'
 
-function Sales({ products, customers, onSaleSaved, userEmail }) {
+function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
   const [customerName, setCustomerName] = useState('')
   const [saleCustomerId, setSaleCustomerId] = useState('')
   const [paymentType, setPaymentType] = useState('Cash')
@@ -15,6 +15,7 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
   const [saving, setSaving] = useState(false)
   const [removingId, setRemovingId] = useState(null)
   const [toast, setToast] = useState('')
+  const billRef = useRef(null)
 
   const productMap = new Map(products.map(product => [product.id, product]))
 
@@ -46,6 +47,8 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
     })
     .filter(Boolean)
 
+  const itemCount = cartLines.reduce((sum, line) => sum + line.quantity, 0)
+  const itemText = itemCount + (itemCount === 1 ? ' item' : ' items')
   const cartTotal = cartLines.reduce((sum, line) => sum + line.amount, 0)
   const finalTotal = Math.round(cartLines.reduce((sum, line) => sum + line.finalAmount, 0) * 100) / 100
   const discountAmount = Math.round((cartTotal - finalTotal) * 100) / 100
@@ -112,75 +115,35 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
       }
     }
 
-    // Create the invoice first, so nothing changes if this fails
-    const invoiceCustomer = selectedCustomer ? selectedCustomer.name : customerName.trim()
+    // The database saves the invoice, stock and history together, or nothing
+    const customer = selectedCustomer ? selectedCustomer.name : customerName.trim()
 
-    const { data: invoice, error: invoiceError } = await supabase
-      .from('invoices')
-      .insert([{
-        customer_name: invoiceCustomer || null,
-        sale_type: saleType,
-        payment_type: paymentType,
-        subtotal: cartTotal,
-        discount_percent: discountPercent,
-        discount_amount: discountAmount,
-        total: finalTotal,
-        recorded_by: userEmail || null
-      }])
-      .select('id')
-      .single()
+    const { data: invoiceId, error } = await supabase.rpc('stockwise_complete_sale', {
+      p_lines: cartLines.map(line => ({
+        product_id: line.productId,
+        quantity: line.quantity,
+        unit_price: line.finalPrice
+      })),
+      p_customer_id: selectedCustomer ? selectedCustomer.id : null,
+      p_customer_name: customer || null,
+      p_sale_type: saleType,
+      p_payment_type: paymentType,
+      p_subtotal: cartTotal,
+      p_discount_percent: discountPercent,
+      p_discount_amount: discountAmount,
+      p_total: finalTotal
+    })
 
-    if (invoiceError) {
-      alert('Unable to create the invoice: ' + invoiceError.message)
+    if (error) {
+      alert('The sale was not saved: ' + error.message)
+      await onSaleSaved()
       setSaving(false)
       return
     }
 
-    // Reduce the stock of each item
-    for (const line of cartLines) {
-      const product = productMap.get(line.productId)
-
-      const { error } = await supabase
-        .from('products')
-        .update({ quantity: product.quantity - line.quantity })
-        .eq('id', line.productId)
-
-      if (error) {
-        alert('Unable to update stock for ' + line.name + ': ' + error.message)
-        await onSaleSaved()
-        setSaving(false)
-        return
-      }
-    }
-
-    // Save the sale in the stock movement history
-    const customer = selectedCustomer ? selectedCustomer.name : customerName.trim()
-
-    const { error: movementError } = await supabase
-      .from('stock_movements')
-      .insert(
-        cartLines.map(line => ({
-          product_id: line.productId,
-          type: 'Stock Out',
-          quantity: line.quantity,
-          unit_price: line.finalPrice,
-          sale_type: saleType,
-          invoice_id: invoice.id,
-          customer_name: customer || null,
-          customer_id: selectedCustomer ? selectedCustomer.id : null,
-          payment_type: paymentType,
-          recorded_by: userEmail || null,
-          reason: 'Sale'
-        }))
-      )
-
-    if (movementError) {
-      alert('Stock was updated, but the sale history could not be saved: ' + movementError.message)
-    }
-
     await onSaleSaved()
 
-    const receiptNumber = 'INV-' + (1000 + invoice.id)
+    const receiptNumber = 'INV-' + (1000 + invoiceId)
 
     printDocument({
       title: 'Sale Receipt',
@@ -212,10 +175,8 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
     setSaleType('retail')
     setDiscountInput('')
     setSaving(false)
-    if (!movementError) {
-      setToast('Sale ' + receiptNumber + ' saved')
-      setTimeout(() => setToast(''), 3000)
-    }
+    setToast('Sale ' + receiptNumber + ' saved')
+    setTimeout(() => setToast(''), 3000)
   }
 
   const term = search.trim().toLowerCase()
@@ -227,7 +188,6 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
   const categoryNames = [...new Set(products.map(product => product.category || ''))].sort()
   return (
     <section className="pos">
-      <h2>New Sale</h2>
       {toast && <div className="toast toast-pop" role="status">{toast}</div>}
 
       <div className="pos-layout">
@@ -268,7 +228,7 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
     {product.category}
   </span>
 )}
-                    <span className={left <= 10 ? 'pos-stock low' : 'pos-stock'}>{left} left</span>
+                    <span className={left <= lowStockLimit ? 'pos-stock low' : 'pos-stock'}>{left} left</span>
                   </div>
                   <strong>{product.name}</strong>
                   <div className="pos-card-bottom">
@@ -293,11 +253,31 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
               )
             })}
           </div>
+
+          {/* On small screens the bill is below the products */}
+          {cartLines.length > 0 && (
+            <div className="pos-bill-bar">
+              <span>
+                <small>{itemText}</small>
+                <b>{money(finalTotal)}</b>
+              </span>
+              <button
+                type="button"
+                className="active"
+                onClick={() => billRef.current.scrollIntoView({ block: 'start' })}
+              >
+                View bill
+              </button>
+            </div>
+          )}
         </div>
 
-        <aside className="pos-receipt">
+        <aside className="pos-receipt" ref={billRef} aria-label="Current bill">
           <div className="pos-receipt-head">
-            <b>CURRENT RECEIPT</b>
+            <div className="pos-bill-title">
+              <h3>Current bill</h3>
+              <span>{itemText}</span>
+            </div>
             <div className="pos-selects">
               <select value={saleCustomerId} onChange={event => setSaleCustomerId(event.target.value)}>
                 <option value="">Walk-in customer</option>
@@ -321,7 +301,9 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
           </div>
 
           <div className="pos-lines">
-            {cartLines.length === 0 && <p>No items added yet.</p>}
+            {cartLines.length === 0 && (
+              <p className="pos-empty">No items yet. Press <b>+ Add</b> on a product to start the bill.</p>
+            )}
             {cartLines.map(line => {
               const product = productMap.get(line.productId)
 
@@ -345,7 +327,7 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
                     />
                     <button type="button" aria-label="Increase" disabled={line.quantity >= product.quantity} onClick={() => setLineQuantity(product, line.quantity + 1)}>+</button>
                   </div>
-                  <b>{money(line.amount)}</b>
+                  <b className="pos-line-amount">{money(line.amount)}</b>
                   <button type="button" className="pos-remove" aria-label="Remove" onClick={() => removeFromCart(line.productId)}>×</button>
                 </div>
               )
@@ -386,8 +368,10 @@ function Sales({ products, customers, onSaleSaved, userEmail }) {
               value={discountPercent}
               onChange={event => setDiscountInput(event.target.value)}
             />
-            <div className="pos-row"><span>Subtotal</span><b key={cartTotal} className="num-pop">{money(cartTotal)}</b></div>
-            <div className="pos-row pos-red"><span>Discount</span><b key={discountAmount} className="num-pop">- {money(discountAmount)}</b></div>
+            <div className="pos-row pos-sums">
+              <span>Subtotal <b key={cartTotal} className="num-pop">{money(cartTotal)}</b></span>
+              <span className="pos-red">Discount <b key={discountAmount} className="num-pop">- {money(discountAmount)}</b></span>
+            </div>
             <div className="pos-row pos-total"><span>Total</span><b key={finalTotal} className="num-pop">{money(finalTotal)}</b></div>
             <button
               type="button"

@@ -1,6 +1,15 @@
 // Shop details printed at the top of every receipt - change these to your shop's details
-export const SHOP_NAME = 'Shahab Traders'
-export const SHOP_CONTACT = '+923440005622'
+export let SHOP_NAME = 'Shahab Traders'
+export let SHOP_CONTACT = '+923440005622'
+let shopAddress = ''
+let receiptFooter = 'Thank you for your purchase!'
+
+export function setShopDetails(data) {
+  SHOP_NAME = data.shop_name
+  SHOP_CONTACT = data.shop_phone
+  shopAddress = data.shop_address
+  receiptFooter = data.receipt_footer
+}
 
 // Makes text safe to place inside the receipt's HTML
 function escapeHtml(text) {
@@ -49,6 +58,7 @@ function openReceiptWindow(windowTitle, innerHtml) {
 <body>
   <h1>${escapeHtml(SHOP_NAME)}</h1>
   ${SHOP_CONTACT ? `<div class="center small">${escapeHtml(SHOP_CONTACT)}</div>` : ''}
+  ${shopAddress ? `<div class="center small">${escapeHtml(shopAddress)}</div>` : ''}
   ${innerHtml}
 </body>
 </html>`)
@@ -116,7 +126,7 @@ export function printDocument({ title, number, date, partyLabel, partyNames, lin
     ? `<td>Total</td><td class="num">${money(grandTotal)}</td>`
     : `<td>Total units</td><td class="num">${totalQuantity}</td>`
 
-  const footerText = showPrices ? 'Thank you for your purchase!' : 'Stock received'
+    const footerText = showPrices ? escapeHtml(receiptFooter) : 'Stock received'
 
   return openReceiptWindow(
     title + ' ' + number,
@@ -154,7 +164,7 @@ export function printReturnDocument({ title, number, date, customerName, returnL
   <hr />
   <table><tr class="total"><td>${netLabel}</td><td class="num">${money(Math.abs(net))}</td></tr></table>
   <hr />
-  <div class="center">Thank you!</div>`
+  <div class="center">${escapeHtml(receiptFooter)}</div>`
   )
 }
 

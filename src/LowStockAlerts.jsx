@@ -1,29 +1,49 @@
 import { useState, useEffect, useRef } from 'react'
+import { Bell, X } from 'lucide-react'
+import { listProblems } from './stockStatus'
+import './alerts.css'
 
-function LowStockAlerts({ products, limit, onRestock }) {
+const FILTERS = [
+  { value: 'all', label: 'All', match: () => true },
+  { value: 'out', label: 'Out', match: item => item.product.quantity <= 0 },
+  { value: 'low', label: 'Low', match: (item, limit) => item.product.quantity > 0 && item.product.quantity <= limit },
+  { value: 'expiry', label: 'Expiry', match: item => ['Expired', 'Expiring'].includes(item.status) }
+]
+
+function LowStockAlerts({ products, limit, expiryDays = 90, onRestock, onSeeAll }) {
   const [open, setOpen] = useState(false)
+  const [filter, setFilter] = useState('all')
+  const boxRef = useRef(null)
+  const bellRef = useRef(null)
   const [toasts, setToasts] = useState([])
   const previousQuantities = useRef(null)
 
-  // Products that are low or out of stock, emptiest first
-  const alerts = products
-    .filter(product => product.quantity <= limit)
-    .sort((a, b) => a.quantity - b.quantity)
+  const alerts = listProblems(products, limit, expiryDays)
+  const activeFilter = FILTERS.find(item => item.value === filter)
+  const visible = alerts.filter(item => activeFilter.match(item, limit))
 
-  // Products that are expired or expire within 30 days, soonest first
-  const todayStart = new Date()
-  todayStart.setHours(0, 0, 0, 0)
+  // Close the panel with a click anywhere else, or with the Escape key
+  useEffect(() => {
+    if (!open) return
 
-  const expiryAlerts = products
-    .filter(product => product.expiry_date)
-    .map(product => ({
-      product,
-      daysLeft: Math.ceil((new Date(product.expiry_date + 'T00:00:00') - todayStart) / 86400000)
-    }))
-    .filter(item => item.daysLeft <= 30)
-    .sort((a, b) => a.daysLeft - b.daysLeft)
+    function handlePointer(event) {
+      if (!boxRef.current?.contains(event.target)) setOpen(false)
+    }
 
-  const totalAlerts = alerts.length + expiryAlerts.length
+    function handleKey(event) {
+      if (event.key !== 'Escape') return
+      setOpen(false)
+      bellRef.current?.focus()
+    }
+
+    document.addEventListener('pointerdown', handlePointer)
+    document.addEventListener('keydown', handleKey)
+
+    return () => {
+      document.removeEventListener('pointerdown', handlePointer)
+      document.removeEventListener('keydown', handleKey)
+    }
+  }, [open])
 
   // Show a pop-up when a product drops to the low stock limit or runs out
   useEffect(() => {
@@ -68,118 +88,98 @@ function LowStockAlerts({ products, limit, onRestock }) {
 
   return (
     <>
-      <div style={{ position: 'relative' }}>
+      <div className="alerts" ref={boxRef}>
         <button
           type="button"
+          ref={bellRef}
+          className={'alerts-bell' + (open ? ' open' : '')}
+          aria-label={`Stock alerts: ${alerts.length}`}
+          aria-expanded={open}
+          title="Stock alerts"
           onClick={() => setOpen(current => !current)}
-          style={{
-            background: 'white',
-            color: '#172554',
-            border: '1px solid #cbd5e1',
-            padding: '11px 16px'
-          }}
         >
-          🔔
-          {totalAlerts > 0 && (
-            <span
-              style={{
-                marginLeft: '6px',
-                background: '#dc2626',
-                color: 'white',
-                borderRadius: '10px',
-                padding: '2px 8px',
-                fontSize: '12px'
-              }}
-            >
-              {totalAlerts}
-            </span>
+          <Bell aria-hidden="true" />
+          {alerts.length > 0 && (
+            <span className="alerts-count">{alerts.length > 99 ? '99+' : alerts.length}</span>
           )}
         </button>
 
         {open && (
-          <div
-          className="alerts-panel"
-            style={{
-              position: 'absolute',
-              right: 0,
-              top: '110%',
-              width: '320px',
-              maxHeight: '360px',
-              overflowY: 'auto',
-              background: 'white',
-              color: '#1e293b',
-              border: '1px solid #e2e8f0',
-              borderRadius: '12px',
-              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
-              padding: '12px',
-              zIndex: 50
-            }}
-          >
-            <div style={{ fontWeight: 'bold', marginBottom: '8px' }}>Stock alerts</div>
-
-            {totalAlerts === 0 ? (
-              <div style={{ fontSize: '13px', color: '#64748b' }}>
-                No stock or expiry alerts.
+          <div className="alerts-panel" role="dialog" aria-label="Stock alerts">
+            <div className="alerts-head">
+              <div>
+                <strong>Stock alerts</strong>
+                <small>
+                  {alerts.length === 0
+                    ? 'Nothing needs attention'
+                    : alerts.length + (alerts.length === 1 ? ' product needs' : ' products need') + ' attention'}
+                </small>
               </div>
-            ) : (
-              alerts.map(product => (
-                <div
-                  key={product.id}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: '10px',
-                    padding: '8px 0',
-                    borderTop: '1px solid #e2e8f0'
-                  }}
-                >
+              <button type="button" aria-label="Close alerts" onClick={() => setOpen(false)}>
+                <X aria-hidden="true" />
+              </button>
+            </div>
+
+            {alerts.length > 0 && (
+              <div className="alerts-filters" role="group" aria-label="Show">
+                {FILTERS.map(item => (
+                  <button
+                    key={item.value}
+                    type="button"
+                    aria-pressed={filter === item.value}
+                    onClick={() => setFilter(item.value)}
+                  >
+                    {item.label} {alerts.filter(alert => item.match(alert, limit)).length}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <ul>
+              {visible.length === 0 && (
+                <li className="alerts-empty">
+                  {alerts.length === 0 ? 'All products are in stock and in date.' : 'No alerts of this kind.'}
+                </li>
+              )}
+
+              {visible.map(item => (
+                <li key={item.product.id}>
                   <div>
-                    <div style={{ fontSize: '14px' }}>{product.name}</div>
-                    <div
-                      style={{
-                        fontSize: '12px',
-                        color: product.quantity === 0 ? '#dc2626' : '#d97706'
+                    <strong>{item.product.name}</strong>
+                    <small>
+                      {item.text}
+                      {item.product.batch_no && ['Expired', 'Expiring'].includes(item.status)
+                        ? ', batch ' + item.product.batch_no
+                        : ''}
+                    </small>
+                  </div>
+                  <span className={'badge badge-' + item.tone}>{item.status}</span>
+                  {onRestock && item.product.quantity <= limit && (
+                    <button
+                      type="button"
+                      aria-label={'Restock ' + item.product.name}
+                      onClick={() => {
+                        setOpen(false)
+                        onRestock(item.product)
                       }}
                     >
-                      {product.quantity === 0
-                        ? 'Out of stock'
-                        : 'Only ' + product.quantity + ' left'}
-                    </div>
-                  </div>
+                      Restock
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOpen(false)
-                      onRestock(product)
-                    }}
-                    style={{ padding: '6px 12px', fontSize: '12px' }}
-                  >
-                    Restock
-                  </button>
-                </div>
-              ))
-            )}
-
-            {expiryAlerts.length > 0 && (
-              <div style={{ fontWeight: 'bold', margin: '12px 0 4px' }}>Expiry alerts</div>
-            )}
-
-            {expiryAlerts.map(item => (
-              <div
-                key={'expiry-' + item.product.id}
-                style={{ padding: '8px 0', borderTop: '1px solid #e2e8f0' }}
-              >
-                <div style={{ fontSize: '14px' }}>{item.product.name}</div>
-                <div style={{ fontSize: '12px', color: item.daysLeft < 0 ? '#dc2626' : '#d97706' }}>
-                  {item.daysLeft < 0
-                    ? 'Expired ' + (-item.daysLeft) + ' day(s) ago'
-                    : 'Expires in ' + item.daysLeft + ' day(s)'}
-                  {item.product.batch_no ? ' · Batch ' + item.product.batch_no : ''}
-                </div>
-              </div>
-            ))}
+            <button
+              type="button"
+              className="alerts-all"
+              onClick={() => {
+                setOpen(false)
+                onSeeAll()
+              }}
+            >
+              See all products
+            </button>
           </div>
         )}
       </div>
@@ -200,9 +200,9 @@ function LowStockAlerts({ products, limit, onRestock }) {
             key={toast.id}
             onClick={() => setToasts(existing => existing.filter(item => item.id !== toast.id))}
             style={{
-              background: '#fffbeb',
-              color: '#92400e',
-              border: '1px solid #fcd34d',
+              background: 'var(--amber-soft)',
+              color: 'var(--amber-ink-2)',
+              border: '1px solid var(--amber-line)',
               borderRadius: '10px',
               padding: '12px 16px',
               fontSize: '14px',

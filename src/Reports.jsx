@@ -2,10 +2,10 @@ import { useState } from 'react'
 
 const selectStyle = {
   padding: '12px',
-  border: '1px solid #cbd5e1',
+  border: '1px solid var(--line-strong)',
   borderRadius: '8px',
-  background: 'white',
-  color: '#1e293b',
+  background: 'var(--surface)',
+  color: 'var(--ink)',
   fontSize: '14px',
   minWidth: '150px'
 }
@@ -13,15 +13,15 @@ const selectStyle = {
 const labelStyle = {
   display: 'block',
   fontSize: '12px',
-  color: '#64748b',
+  color: 'var(--muted)',
   marginBottom: '6px',
   textAlign: 'left'
 }
 
 function tabStyle(isActive) {
   return {
-    background: isActive ? '#2563eb' : 'white',
-    color: isActive ? 'white' : '#2563eb',
+    background: isActive ? '#2563eb' : 'var(--surface)',
+    color: isActive ? 'white' : 'var(--link)',
     border: '1px solid #2563eb',
     padding: '10px 18px'
   }

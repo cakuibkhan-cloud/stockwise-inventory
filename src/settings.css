@@ -1,0 +1,456 @@
+
+/* =========================================
+   STOCKWISE - SETTINGS PAGE
+   Modern, clean and responsive design
+========================================= */
+
+.settings {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+  color: var(--ink);
+  box-sizing: border-box;
+  animation: settingsFadeIn 0.35s ease;
+}
+
+@keyframes settingsFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Main heading */
+.settings > h2 {
+  font-size: 27px;
+  font-weight: 750;
+  color: var(--title);
+  margin: 0 0 8px;
+  letter-spacing: -0.7px;
+}
+
+.settings > h2::after {
+  content: "Manage your shop, alerts and staff accounts";
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+  letter-spacing: 0;
+  margin-top: 7px;
+}
+
+/* Settings cards */
+.settings-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 25px;
+  margin-top: 22px;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.035);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.settings-box:hover {
+  border-color: var(--line-strong);
+  box-shadow: 0 5px 18px rgba(15, 23, 42, 0.06);
+}
+
+/* Section headings */
+.settings-box h3 {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0 0 20px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-box h4 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-2);
+  margin: 20px 0 14px;
+}
+
+/* Descriptions */
+.settings-box > p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: -8px 0 18px;
+}
+
+/* Forms and labels */
+.settings-box label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 17px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.settings-box input,
+.settings-box select {
+  width: 100%;
+  min-height: 43px;
+  padding: 10px 13px;
+  box-sizing: border-box;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.settings-box input::placeholder {
+  color: var(--placeholder);
+}
+
+.settings-box input:focus,
+.settings-box select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+/* Buttons */
+.settings-box button {
+  min-height: 39px;
+  padding: 9px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.settings-box button:hover:not(:disabled) {
+  background: #1d4ed8;
+  transform: translateY(-1px);
+}
+
+.settings-box button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.settings-box button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* User management */
+.user-management > p {
+  margin-bottom: 22px;
+}
+
+.user-management form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  align-items: end;
+}
+
+.user-management form label {
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.user-management form button {
+  width: fit-content;
+}
+
+/* Create user form */
+.user-management > form {
+  padding: 19px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+/* Divider */
+.settings-box hr {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 26px 0;
+}
+
+/* Existing users heading */
+.user-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.user-list-heading h4 {
+  margin: 0;
+}
+
+.user-list-heading button {
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+  border: 1px solid var(--blue-line);
+}
+
+.user-list-heading button:hover:not(:disabled) {
+  background: var(--blue-soft-2);
+}
+
+/* Individual user card */
+.managed-user {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 17px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.managed-user:hover {
+  background: var(--surface-2);
+  border-color: var(--line-strong);
+}
+
+.managed-user-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 180px;
+}
+
+.managed-user-info strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.managed-user-info span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Status labels */
+.managed-user-info .user-active,
+.managed-user-info .user-inactive {
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.managed-user-info .user-active {
+  background: var(--green-soft-2);
+  color: var(--green-ink);
+}
+
+.managed-user-info .user-inactive {
+  background: var(--red-soft-2);
+  color: var(--red-ink);
+}
+
+/* User action buttons */
+.managed-user-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.managed-user-actions button {
+  min-height: 34px;
+  padding: 7px 11px;
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+  border: 1px solid var(--blue-line);
+  font-size: 12px;
+}
+
+.managed-user-actions button:hover:not(:disabled) {
+  background: var(--blue-soft-2);
+}
+
+/* Edit and reset forms */
+.user-edit-form {
+  width: 100%;
+  padding: 18px;
+  margin-top: 8px;
+  border: 1px solid var(--blue-line);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.user-edit-form h4 {
+  margin-top: 0;
+}
+
+.user-edit-form button + button {
+  margin-left: 8px;
+  background: var(--track);
+  color: var(--ink-2);
+}
+
+.user-edit-form button + button:hover:not(:disabled) {
+  background: var(--track-hover);
+}
+
+/* Messages */
+.settings-box p[role="status"] {
+  padding: 11px 14px;
+  margin: 15px 0 0;
+  border-radius: 8px;
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Loading */
+.settings > p {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Responsive layout */
+@media (max-width: 768px) {
+  .settings {
+    padding: 15px;
+  }
+
+  .settings > h2 {
+    font-size: 23px;
+  }
+
+  .settings-box {
+    padding: 19px;
+    margin-top: 16px;
+  }
+
+  .user-management form {
+    grid-template-columns: 1fr;
+  }
+
+  .user-management form button {
+    width: 100%;
+  }
+
+  .managed-user {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .managed-user-actions {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .settings {
+    padding: 10px;
+  }
+
+  .settings-box {
+    padding: 15px;
+    border-radius: 11px;
+  }
+
+  .managed-user-actions button {
+    flex: 1 1 calc(50% - 7px);
+  }
+
+  .managed-user-info {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .user-edit-form button {
+    width: 100%;
+    margin: 5px 0;
+  }
+
+  .user-edit-form button + button {
+    margin-left: 0;
+  }
+}
+
+/* Light / Dark choice */
+.theme-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.settings-box .theme-options button {
+  min-width: 110px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.settings-box .theme-options button:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+
+.settings-box .theme-options button[aria-pressed='true'] {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #ffffff;
+}
+
+/* Mouse trail */
+.trail-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: 50%;
+  vertical-align: -1px;
+}
+
+.trail-sliders {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 6px 28px;
+  margin-top: 22px;
+}
+
+.trail-slider-label {
+  display: flex;
+  justify-content: space-between;
+}
+
+.settings-box input[type='range'] {
+  min-height: 28px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  accent-color: #2563eb;
+  cursor: pointer;
+}
+
+.settings-box .trail-reset {
+  margin-top: 14px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--link);
+}
+
+.settings-box .trail-reset:hover:not(:disabled) {
+  background: var(--surface-3);
+}

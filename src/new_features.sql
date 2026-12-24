@@ -38,7 +38,7 @@ alter table public.products
   add column if not exists batch_no text,
   add column if not exists expiry_date date;
 
--- Security rules for the new tables (signed-in users only)
+-- Security rules for the new tables (the rules are only in the live database)
 alter table public.customers enable row level security;
 alter table public.payments enable row level security;
 alter table public.suppliers enable row level security;
@@ -47,14 +47,5 @@ grant select, insert, update, delete on public.customers to authenticated;
 grant select, insert, update, delete on public.payments to authenticated;
 grant select, insert, update, delete on public.suppliers to authenticated;
 
-drop policy if exists "stockwise_customers" on public.customers;
-create policy "stockwise_customers" on public.customers
-  for all to authenticated using (true) with check (true);
-
-drop policy if exists "stockwise_payments" on public.payments;
-create policy "stockwise_payments" on public.payments
-  for all to authenticated using (true) with check (true);
-
-drop policy if exists "stockwise_suppliers" on public.suppliers;
-create policy "stockwise_suppliers" on public.suppliers
-  for all to authenticated using (true) with check (true);
+-- The access rules (who can read, add, edit and delete) are only in the live
+-- database, not in this repository. Without them nobody can use these tables.

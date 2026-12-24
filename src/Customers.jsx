@@ -6,7 +6,7 @@ import { printStatementDocument } from './receipt'
 // Credit limit used by the balance bars (same for every customer)
 const CREDIT_LIMIT = 25000
 
-function Customers({ customers, payments, stockMovements, products, onSaved, userEmail }) {
+function Customers({ customers, payments, stockMovements, products, onSaved, userEmail, canOperate }) {
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [address, setAddress] = useState('')
@@ -164,7 +164,7 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
   }
 
   const modalStyle = {
-    background: 'white',
+    background: 'var(--surface)',
     width: '100%',
     maxWidth: '750px',
     maxHeight: '90vh',
@@ -177,11 +177,11 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
   const modalInputStyle = {
     width: '100%',
     padding: '13px',
-    border: '1px solid #cbd5e1',
+    border: '1px solid var(--line-strong)',
     borderRadius: '8px',
     fontSize: '14px',
-    background: 'white',
-    color: '#1e293b'
+    background: 'var(--surface)',
+    color: 'var(--ink)'
   }
 
   const secondaryButtonStyle = {
@@ -194,7 +194,7 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
       <h2>Customer Accounts</h2>
       <p>Total owed by customers: <strong>{money(totalOwed)}</strong></p>
 
-      <form onSubmit={addCustomer}>
+      {canOperate && <form onSubmit={addCustomer}>
         <input
           type="text"
           placeholder="Customer name"
@@ -215,7 +215,7 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
           onChange={event => setAddress(event.target.value)}
         />
         <button type="submit">Add Customer</button>
-      </form>
+      </form>}
 
       <h3>Customers</h3>
 
@@ -242,9 +242,11 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
                 <div className={'balance-fill fill-' + color} style={{ width: Math.min(100, Math.max(0, used)) + '%' }} />
               </div>
               <div className="card-actions">
-                <button type="button" onClick={() => { setPaymentFor(customer); setLedgerFor(null) }}>
-                  Receive Payment
-                </button>
+                {canOperate && (
+                  <button type="button" onClick={() => { setPaymentFor(customer); setLedgerFor(null) }}>
+                    Receive Payment
+                  </button>
+                )}
                 <button type="button" onClick={() => { setLedgerFor(customer); setPaymentFor(null) }} style={{ background: '#0f766e' }}>
                   Ledger
                 </button>

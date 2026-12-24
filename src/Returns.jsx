@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { supabase } from './supabase'
 import { printReturnDocument } from './receipt'
+import { isNonSale } from './stockStatus'
 
-function Returns({ products, stockMovements, onSaved, userEmail }) {
+function Returns({ products, stockMovements, onSaved }) {
   const [search, setSearch] = useState('')
   const [returnQty, setReturnQty] = useState({})
   const [returnCondition, setReturnCondition] = useState({})
@@ -34,7 +35,11 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
 
   // Past sales that still have units that can be returned (newest first)
   const allRows = stockMovements
-    .filter(movement => movement.type === 'Stock Out' && productMap.has(movement.product_id))
+    .filter(movement =>
+      movement.type === 'Stock Out' &&
+      !isNonSale(movement) &&
+      productMap.has(movement.product_id)
+    )
     .map(movement => {
       const product = productMap.get(movement.product_id)
       const returned = returnedBySale[movement.id] || 0
@@ -217,78 +222,39 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
       }
     }
 
-    for (const [productId, change] of Object.entries(delta)) {
-      if (change === 0) continue
-
-      const product = productMap.get(Number(productId))
-
-      const { error } = await supabase
-        .from('products')
-        .update({ quantity: product.quantity + change })
-        .eq('id', product.id)
-
-      if (error) {
-        alert('Unable to update stock for ' + product.name + ': ' + error.message)
-        await onSaved()
-        setSaving(false)
-        return
-      }
-    }
-
     const customer =
       returnLines.map(row => row.movement.customer_name).find(Boolean) || null
 
-    const firstMovement = returnLines[0].movement
-
-    const rows = [
-      ...returnLines.map(row => ({
-        product_id: row.product.id,
-        type: 'Return',
+    // The database saves the stock and history together, or nothing
+    const { data: receiptId, error } = await supabase.rpc('stockwise_complete_return', {
+      p_returns: returnLines.map(row => ({
+        movement_id: row.movement.id,
         quantity: row.qty,
         unit_price: row.unitPrice,
-        customer_name: row.movement.customer_name || null,
-        customer_id: row.movement.customer_id || null,
-        payment_type: row.movement.payment_type || null,
-        reason: row.condition === 'Damaged' ? 'Return (damaged)' : 'Return',
-        return_of: row.movement.id,
-        invoice_id: row.movement.invoice_id || null,
-        return_condition: row.condition,
-        recorded_by: userEmail || null
+        condition: row.condition
       })),
-      ...activeNewLines.map(line => ({
+      p_new_items: activeNewLines.map(line => ({
         product_id: line.productId,
-        type: 'Stock Out',
         quantity: line.quantity,
-        unit_price: line.unitPrice,
-        customer_name: customer,
-        customer_id: firstMovement.customer_id || null,
-        payment_type: firstMovement.payment_type || null,
-        reason: 'Exchange',
-        invoice_id: firstMovement.invoice_id || null,
-        sale_type: exchangeSaleType,
-        recorded_by: userEmail || null
-      }))
-    ]
+        unit_price: line.unitPrice
+      })),
+      p_new_sale_type: exchangeSaleType
+    })
 
-    const { data, error: movementError } = await supabase
-      .from('stock_movements')
-      .insert(rows)
-      .select('id')
-
-    if (movementError) {
-      alert('Stock was updated, but the history could not be saved: ' + movementError.message)
+    if (error) {
+      alert('The return was not saved: ' + error.message)
+      await onSaved()
+      setSaving(false)
+      return
     }
 
     await onSaved()
 
     const isExchangeReceipt = activeNewLines.length > 0
-    const highestId = data && data.length > 0
-      ? Math.max(...data.map(row => row.id))
-      : Date.now().toString().slice(-6)
 
     printReturnDocument({
       title: isExchangeReceipt ? 'Exchange Receipt' : 'Return Receipt',
-      number: (isExchangeReceipt ? 'EX-' : 'RT-') + highestId,
+      number: (isExchangeReceipt ? 'EX-' : 'RT-') + receiptId,
       date: new Date().toLocaleString('en-GB'),
       customerName: customer,
       returnLines: returnLines.map(row => ({
@@ -383,8 +349,8 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
             className="modal-panel"
             onClick={event => event.stopPropagation()}
             style={{
-              background: 'white',
-              color: '#1e293b',
+              background: 'var(--surface)',
+              color: 'var(--ink)',
               borderRadius: '12px',
               padding: '24px',
               width: 'min(900px, 100%)',
@@ -511,7 +477,7 @@ function Returns({ products, stockMovements, onSaved, userEmail }) {
                           <td>{line.quantity}</td>
                           <td>
                             {line.missingPrice
-                              ? <span style={{ color: '#dc2626' }}>No wholesale price</span>
+                              ? <span style={{ color: 'var(--red-ink)' }}>No wholesale price</span>
                               : 'Rs. ' + line.unitPrice.toLocaleString('en-PK')}
                           </td>
                           <td>Rs. {line.amount.toLocaleString('en-PK')}</td>

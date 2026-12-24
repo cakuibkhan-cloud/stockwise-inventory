@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { supabase } from './supabase'
 
-function Purchases({ products, suppliers, stockMovements, onSaved, userEmail }) {
+function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, initialProductId = '' }) {
   const [supplierName, setSupplierName] = useState('')
   const [supplierPhone, setSupplierPhone] = useState('')
   const [supplierId, setSupplierId] = useState('')
-  const [productId, setProductId] = useState('')
+  const [productId, setProductId] = useState(initialProductId)
   const [quantity, setQuantity] = useState('')
   const [unitCost, setUnitCost] = useState('')
   const [reference, setReference] = useState('')
@@ -73,31 +73,19 @@ function Purchases({ products, suppliers, stockMovements, onSaved, userEmail }) 
 
     setSaving(true)
 
-    const { error: updateError } = await supabase
-      .from('products')
-      .update({ quantity: product.quantity + amount })
-      .eq('id', product.id)
+    const { error } = await supabase.rpc('stockwise_record_movement', {
+      p_product_id: product.id,
+      p_type: 'Stock In',
+      p_quantity: amount,
+      p_unit_cost: cost,
+      p_supplier_id: Number(supplierId),
+      p_reason: reference.trim() ? 'Purchase: ' + reference.trim() : 'Purchase'
+    })
 
-    if (updateError) {
-      alert('Unable to update stock: ' + updateError.message)
+    if (error) {
+      alert('The purchase was not saved: ' + error.message)
       setSaving(false)
       return
-    }
-
-    const { error: movementError } = await supabase
-      .from('stock_movements')
-      .insert([{
-        product_id: product.id,
-        type: 'Stock In',
-        quantity: amount,
-        unit_cost: cost,
-        supplier_id: Number(supplierId),
-        reason: reference.trim() ? 'Purchase: ' + reference.trim() : 'Purchase',
-        recorded_by: userEmail || null
-      }])
-
-    if (movementError) {
-      alert('Stock was updated, but the purchase history could not be saved: ' + movementError.message)
     }
 
     await onSaved()
@@ -112,6 +100,7 @@ function Purchases({ products, suppliers, stockMovements, onSaved, userEmail }) 
     <section className="products form-section">
       <h2>Purchases from Suppliers</h2>
 
+      {canOperate && (<>
       <h3>Add a supplier</h3>
       <form onSubmit={addSupplier}>
         <input
@@ -179,6 +168,8 @@ function Purchases({ products, suppliers, stockMovements, onSaved, userEmail }) 
           {saving ? 'Saving...' : 'Record Purchase'}
         </button>
       </form>
+
+      </>)}
 
       <h3>Suppliers</h3>
       <table>

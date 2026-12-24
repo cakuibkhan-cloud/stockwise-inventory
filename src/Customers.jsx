@@ -1,5 +1,6 @@
 
 import { useState } from 'react'
+import ActionButton from './ActionButton'
 import { supabase } from './supabase'
 import { printStatementDocument } from './receipt'
 
@@ -184,11 +185,6 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
     color: 'var(--ink)'
   }
 
-  const secondaryButtonStyle = {
-    background: '#64748b',
-    gridColumn: 'auto'
-  }
-
   return (
     <section className="products form-section">
       <h2>Customer Accounts</h2>
@@ -214,7 +210,7 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
           value={address}
           onChange={event => setAddress(event.target.value)}
         />
-        <button type="submit">Add Customer</button>
+        <ActionButton kind="add" type="submit">Add Customer</ActionButton>
       </form>}
 
       <h3>Customers</h3>
@@ -243,13 +239,13 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
               </div>
               <div className="card-actions">
                 {canOperate && (
-                  <button type="button" onClick={() => { setPaymentFor(customer); setLedgerFor(null) }}>
+                  <ActionButton kind="pay" small onClick={() => { setPaymentFor(customer); setLedgerFor(null) }}>
                     Receive Payment
-                  </button>
+                  </ActionButton>
                 )}
-                <button type="button" onClick={() => { setLedgerFor(customer); setPaymentFor(null) }} style={{ background: '#0f766e' }}>
+                <ActionButton kind="view" small onClick={() => { setLedgerFor(customer); setPaymentFor(null) }}>
                   Ledger
-                </button>
+                </ActionButton>
               </div>
             </div>
           )
@@ -311,18 +307,16 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
               />
 
               <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                <button type="submit" disabled={saving}>
+                <ActionButton kind="save" type="submit" disabled={saving}>
                   {saving ? 'Saving...' : 'Save Payment'}
-                </button>
+                </ActionButton>
 
-                <button
-                  type="button"
-                  style={secondaryButtonStyle}
+                <ActionButton kind="cancel"
                   disabled={saving}
                   onClick={() => setPaymentFor(null)}
                 >
                   Cancel
-                </button>
+                </ActionButton>
               </div>
             </form>
           </div>
@@ -390,10 +384,8 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
               marginTop: '20px',
               flexWrap: 'wrap'
             }}>
-              <button
-                type="button"
+              <ActionButton kind="print"
                 disabled={entries.length === 0}
-                style={{ opacity: entries.length === 0 ? 0.5 : 1 }}
                 onClick={() => printStatementDocument({
                   customerName: ledgerFor.name,
                   date: new Date().toLocaleString('en-GB'),
@@ -402,15 +394,13 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
                 })}
               >
                 Print Statement
-              </button>
+              </ActionButton>
 
-              <button
-                type="button"
-                style={secondaryButtonStyle}
+              <ActionButton kind="cancel"
                 onClick={() => setLedgerFor(null)}
               >
                 Close
-              </button>
+              </ActionButton>
             </div>
           </div>
         </div>

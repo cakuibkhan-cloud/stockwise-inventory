@@ -134,7 +134,6 @@ tbody tr.cart-row-exit { animation: cartOut var(--dur-fast) ease-in forwards; po
 .order-summary input.discount-slider { width: 100%; padding: 0; margin: 12px 0 0; border: 0; box-shadow: none; accent-color: #2563eb; cursor: pointer; }
 
 .menu-icon { width: 18px; height: 18px; margin-right: 10px; vertical-align: -4px; transition: transform var(--dur) var(--ease); }
-.sidebar nav p:hover .menu-icon, .sidebar nav p.active .menu-icon { transform: scale(1.25) rotate(-8deg); }
 .card-icon { display: inline-flex; padding: 10px; margin-bottom: 12px; border-radius: 12px; transition: transform var(--dur) var(--ease); }
 .card-icon svg { width: 22px; height: 22px; }
 .stat-card:hover .card-icon { transform: scale(1.18) rotate(-10deg); }

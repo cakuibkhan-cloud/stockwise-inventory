@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react'
+import ActionButton from './ActionButton'
 import { supabase } from './supabase'
 import MouseTrailSettings from './MouseTrailSettings'
 import './settings.css'
@@ -512,9 +513,9 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
         {field('Address', 'shop_address')}
         {field('Receipt footer message', 'receipt_footer')}
 
-        <button type="button" onClick={saveShop} disabled={busy}>
+        <ActionButton kind="save" onClick={saveShop} disabled={busy}>
           Save shop details
-        </button>
+        </ActionButton>
 
         {message && <p role="status">{message}</p>}
       </div>}
@@ -526,9 +527,9 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
         {field('Low stock when quantity is at or below', 'low_stock_limit', 'number')}
         {field('Warn this many days before expiry', 'expiry_days', 'number')}
 
-        <button type="button" onClick={saveAlerts} disabled={busy}>
+        <ActionButton kind="save" onClick={saveAlerts} disabled={busy}>
           Save alert limits
-        </button>
+        </ActionButton>
 
         {message && <p role="status">{message}</p>}
       </div>}
@@ -541,9 +542,9 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
         {passwordField('New password', 'next', 'new-password')}
         {passwordField('Confirm new password', 'confirm', 'new-password')}
 
-        <button type="button" onClick={changePassword} disabled={busy}>
+        <ActionButton kind="save" onClick={changePassword} disabled={busy}>
           Change password
-        </button>
+        </ActionButton>
 
         {passwordMessage && <p role="status">{passwordMessage}</p>}
       </div>}
@@ -612,9 +613,9 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
             </select>
           </label>
 
-          <button type="submit" disabled={userBusy}>
+          <ActionButton kind="addUser" type="submit" disabled={userBusy}>
             {userBusy ? 'Please wait...' : 'Create User'}
-          </button>
+          </ActionButton>
         </form>
 
         <hr />
@@ -622,13 +623,12 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
         <div className="user-list-heading">
           <h4>Existing Users</h4>
 
-          <button
-            type="button"
+          <ActionButton kind="refresh" small
             onClick={loadUsers}
             disabled={usersLoading || userBusy}
           >
             Refresh
-          </button>
+          </ActionButton>
         </div>
 
         {usersLoading && <p>Loading users...</p>}
@@ -652,16 +652,14 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
             </div>
 
             <div className="managed-user-actions">
-              <button
-                type="button"
+              <ActionButton kind="edit" small
                 onClick={() => startEditing(user)}
                 disabled={userBusy || !user.username}
               >
                 Edit
-              </button>
+              </ActionButton>
 
-              <button
-                type="button"
+              <ActionButton kind="password" small
                 onClick={() => {
                   setResetUser(user)
                   setResetPassword('')
@@ -670,23 +668,21 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
                 disabled={userBusy || !user.username}
               >
                 Reset Password
-              </button>
+              </ActionButton>
 
-              <button
-                type="button"
+              <ActionButton kind="power" small
                 onClick={() => toggleUser(user)}
                 disabled={userBusy || !user.username}
               >
                 {user.is_active ? 'Deactivate' : 'Activate'}
-              </button>
+              </ActionButton>
 
-              <button
-                type="button"
+              <ActionButton kind="delete" small
                 onClick={() => deleteUser(user)}
                 disabled={userBusy || !user.username}
               >
                 Delete
-              </button>
+              </ActionButton>
             </div>
 
             {editingUser?.user_id === user.user_id && (
@@ -729,17 +725,16 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
                   </select>
                 </label>
 
-                <button type="submit" disabled={userBusy}>
+                <ActionButton kind="save" type="submit" disabled={userBusy}>
                   Save Changes
-                </button>
+                </ActionButton>
 
-                <button
-                  type="button"
+                <ActionButton kind="cancel"
                   onClick={() => setEditingUser(null)}
                   disabled={userBusy}
                 >
                   Cancel
-                </button>
+                </ActionButton>
               </form>
             )}
 
@@ -758,17 +753,16 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
                   />
                 </label>
 
-                <button type="submit" disabled={userBusy}>
+                <ActionButton kind="save" type="submit" disabled={userBusy}>
                   Save New Password
-                </button>
+                </ActionButton>
 
-                <button
-                  type="button"
+                <ActionButton kind="cancel"
                   onClick={() => setResetUser(null)}
                   disabled={userBusy}
                 >
                   Cancel
-                </button>
+                </ActionButton>
               </form>
             )}
           </div>

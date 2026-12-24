@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ActionButton from './ActionButton'
 import { supabase } from './supabase'
 import { printReturnDocument } from './receipt'
 import { isNonSale } from './stockStatus'
@@ -318,12 +319,11 @@ function Returns({ products, stockMovements, onSaved }) {
                   <td>Rs. {row.unitPrice.toLocaleString('en-PK')}</td>
                   <td>{row.returned}</td>
                   <td>
-                    <button
-                      type="button"
+                    <ActionButton kind="return" small
                       onClick={() => setOpenSaleTime(saleKey(row.movement))}
                     >
                       Return
-                    </button>
+                    </ActionButton>
                   </td>
                 </tr>
               ))
@@ -456,7 +456,7 @@ function Returns({ products, stockMovements, onSaved }) {
                     style={{ width: '120px' }}
                   />
 
-                  <button type="button" onClick={addNewItem}>Add Item</button>
+                  <ActionButton kind="add" onClick={addNewItem}>Add Item</ActionButton>
                 </div>
 
                 <table>
@@ -484,13 +484,11 @@ function Returns({ products, stockMovements, onSaved }) {
                           </td>
                           <td>Rs. {line.amount.toLocaleString('en-PK')}</td>
                           <td>
-                            <button
-                              type="button"
+                            <ActionButton kind="delete" small
                               onClick={() => removeNewItem(line.productId)}
-                              style={{ background: '#dc2626' }}
                             >
                               Remove
-                            </button>
+                            </ActionButton>
                           </td>
                         </tr>
                       ))
@@ -508,29 +506,24 @@ function Returns({ products, stockMovements, onSaved }) {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={completeReturn}
-              disabled={saving || returnLines.length === 0}
-              style={{
-                marginTop: '15px',
-                opacity: saving || returnLines.length === 0 ? 0.5 : 1
-              }}
-            >
-              {saving
-                ? 'Saving...'
-                : isExchange && newLines.length > 0
-                  ? 'Complete Exchange & Print Receipt'
-                  : 'Complete Return & Print Receipt'}
-            </button>
+            <div className="btn-row" style={{ marginTop: '15px' }}>
+              <ActionButton kind="save"
+                onClick={completeReturn}
+                disabled={saving || returnLines.length === 0}
+              >
+                {saving
+                  ? 'Saving...'
+                  : isExchange && newLines.length > 0
+                    ? 'Complete Exchange & Print Receipt'
+                    : 'Complete Return & Print Receipt'}
+              </ActionButton>
 
-            <button
-              type="button"
-              onClick={closeModal}
-              style={{ marginTop: '15px', marginLeft: '10px', background: '#64748b' }}
-            >
-              Cancel
-            </button>
+              <ActionButton kind="cancel"
+                onClick={closeModal}
+              >
+                Cancel
+              </ActionButton>
+            </div>
           </div>
         </div>
       )}

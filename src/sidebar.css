@@ -1,0 +1,75 @@
+/* Side menu: sliding marker, items coming in one by one, moving icons.
+   People who turn animations off in their system see none of it (animations.css). */
+.sidebar h2 { display: flex; align-items: center; gap: 10px; }
+.side-logo {
+  display: grid; place-items: center; flex: none; width: 34px; height: 34px;
+  border-radius: 10px; background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: #ffffff;
+  animation: sideLogo 700ms var(--ease) backwards;
+}
+.side-logo svg { width: 20px; height: 20px; }
+.sidebar h2:hover .side-logo svg { animation: sideHop 600ms ease; }
+
+.sidebar nav { position: relative; }
+.sidebar nav p {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+  animation: sideIn 420ms ease-out backwards;
+  animation-delay: calc(var(--i) * 40ms);
+  transition: color 200ms ease, background-color 200ms ease;
+}
+.sidebar nav p.active { color: #ffffff; font-weight: 600; }
+.sidebar nav p:active .menu-icon { scale: 0.8; }
+.sidebar .menu-icon { flex: none; margin: 0; }
+
+.side-marker {
+  position: absolute; top: 0; left: 0; border-radius: 10px;
+  background: linear-gradient(90deg, #2563eb, #1d4ed8);
+  box-shadow: 0 6px 18px rgb(37 99 235 / 0.4);
+}
+.side-marker.ready { transition: transform 380ms cubic-bezier(0.3, 1.25, 0.5, 1), width 280ms ease, height 280ms ease; }
+
+/* Only with a real mouse, so nothing stays highlighted after a tap */
+@media (hover: hover) {
+  .sidebar nav p:not(.active):hover { background: rgb(255 255 255 / 0.09); color: #ffffff; }
+  .sidebar nav p[data-move='hop']:hover .menu-icon { animation: sideHop 600ms ease; }
+  .sidebar nav p[data-move='drive']:hover .menu-icon { animation: sideDrive 600ms ease; }
+  .sidebar nav p[data-move='back']:hover .menu-icon { animation: sideBack 600ms ease; }
+  .sidebar nav p[data-move='turn']:hover .menu-icon { animation: sideTurn 700ms ease; }
+  .sidebar nav p[data-move='flip']:hover .menu-icon { animation: sideFlip 600ms ease; }
+  .sidebar nav p[data-move='grow']:hover .menu-icon { animation: sideGrow 600ms ease; }
+  .sidebar nav p[data-move='swing']:hover .menu-icon { animation: sideSwing 600ms ease; }
+}
+
+@media (min-width: 901px) {
+  /* Rows get lower on small screens, so the whole menu fits without scrolling */
+  .sidebar { padding: 24px 16px 16px; }
+  .sidebar h2 { margin: 0 0 24px 8px; }
+  .sidebar nav p { margin-bottom: 4px; padding: clamp(7px, 1.35vh, 13px) 14px; border-radius: 10px; font-size: 15px; line-height: 22px; }
+}
+@media (min-width: 901px) and (hover: hover) {
+  .sidebar nav p { transition: color 200ms ease, background-color 200ms ease, padding-left 220ms ease; }
+  .sidebar nav p:not(.active):hover { padding-left: 20px; }
+}
+@media (max-width: 768px) {
+  .side-logo { width: 26px; height: 26px; border-radius: 8px; }
+  .side-logo svg { width: 16px; height: 16px; }
+  .sidebar nav { scroll-behavior: smooth; }
+  .sidebar nav p { gap: 8px; }
+  .side-marker { box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar nav { scroll-behavior: auto; }
+}
+
+@keyframes sideIn { from { opacity: 0; transform: translateX(-18px); } }
+@keyframes sideLogo { from { opacity: 0; transform: rotate(-90deg) scale(0.4); } }
+@keyframes sideHop { 35% { transform: translateY(-5px) scale(1.1); } 65% { transform: translateY(1px) scale(1.05, 0.92); } }
+@keyframes sideDrive { 45% { transform: translateX(6px) rotate(-6deg); } 75% { transform: translateX(-2px); } }
+@keyframes sideBack { to { transform: rotate(-360deg); } }
+@keyframes sideTurn { to { transform: rotate(180deg); } }
+@keyframes sideFlip { to { transform: rotateY(360deg); } }
+@keyframes sideGrow { 0%, 100% { transform-origin: bottom; } 30% { transform: scaleY(0.4); transform-origin: bottom; } 70% { transform: scaleY(1.2); transform-origin: bottom; } }
+@keyframes sideSwing { 25% { transform: rotate(-16deg); } 55% { transform: rotate(12deg); } 80% { transform: rotate(-5deg); } }

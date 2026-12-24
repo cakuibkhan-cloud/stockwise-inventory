@@ -1,0 +1,50 @@
+/* Buttons made with ActionButton. "button.btn" is there twice as strong on
+   purpose, so that the older page styles do not change these buttons. */
+button.btn.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: auto;
+  min-height: 42px;
+  margin: 0;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+button.btn svg { flex: none; width: 17px; height: 17px; }
+
+button.btn.btn.btn-small { min-height: 34px; gap: 6px; padding: 7px 12px; border-radius: 8px; font-size: 13px; }
+button.btn.btn-small svg { width: 15px; height: 15px; }
+
+button.btn.btn.btn-main { background: #2563eb; color: #ffffff; }
+button.btn.btn.btn-main:hover:not(:disabled) { background: #1d4ed8; }
+
+button.btn.btn.btn-soft { border-color: var(--blue-line); background: var(--blue-soft); color: var(--blue-ink); }
+button.btn.btn.btn-soft:hover:not(:disabled) { border-color: #2563eb; background: #2563eb; color: #ffffff; }
+
+button.btn.btn.btn-danger { border-color: var(--red-soft-2); background: var(--red-soft); color: var(--red-ink); }
+button.btn.btn.btn-danger:hover:not(:disabled) { border-color: #dc2626; background: #dc2626; color: #ffffff; }
+
+button.btn.btn.btn-plain { border-color: var(--line-strong); background: var(--surface); color: var(--ink-2); }
+button.btn.btn.btn-plain:hover:not(:disabled) { background: var(--surface-3); color: var(--ink); }
+
+button.btn.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Buttons side by side */
+.btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+td .btn-row { flex-wrap: nowrap; }
+.form-section form + h3 { margin-top: 26px; }
+.form-section form > button.btn.btn, .form-section form > .btn-row { grid-column: 1 / -1; justify-self: start; }
+
+@media (max-width: 768px) {
+  /* Easier to tap */
+  button.btn.btn.btn-small { min-height: 40px; }
+  .form-section form > button.btn.btn { justify-self: stretch; }
+  .form-section form > .btn-row { justify-self: stretch; }
+  .form-section form > .btn-row > button.btn.btn { flex: 1 1 130px; }
+}

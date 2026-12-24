@@ -4,7 +4,7 @@
 .pos input:not([type=range]), .pos select { width: 100%; margin: 0; padding: 9px 11px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--title); font-size: 14px; }
 .pos button { width: auto; margin: 0; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--title); font-weight: 700; cursor: pointer; }
 .pos button:disabled { opacity: .45; cursor: not-allowed; }
-.pos button.active, .pos button.pos-add, .pos button.pos-complete { background: #2563eb; border-color: #2563eb; color: #fff; }
+.pos button.active, .pos button.pos-complete { background: #2563eb; border-color: #2563eb; color: #fff; }
 .pos button.active.wholesale { background: #15803d; border-color: #15803d; }
 
 .pos-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(400px, 1fr); gap: 20px; align-items: start; }

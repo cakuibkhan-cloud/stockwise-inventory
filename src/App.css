@@ -37,12 +37,6 @@ body {
   color: #cbd5e1;
 }
 
-.sidebar nav p:hover,
-.sidebar nav .active {
-  background: #2563eb;
-  color: white;
-}
-
 .main-content {
   flex: 1;
   padding: 35px;
@@ -288,17 +282,6 @@ header h1 {
 
 .modal-panel {
   animation: modalPanelIn var(--anim-duration) var(--anim-ease) both;
-}
-
-/* Top/sidebar nav hover polish */
-.sidebar nav p {
-  position: relative;
-  overflow: hidden;
-  transition: color 200ms ease, transform 200ms ease, background 200ms ease;
-}
-
-.sidebar nav p:hover:not(.active) {
-  transform: translateX(4px);
 }
 
 /* Accessibility: respect reduced motion */

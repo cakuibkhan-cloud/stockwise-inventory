@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import ActionButton from './ActionButton'
 import { supabase } from './supabase'
 import { printDocument } from './receipt'
 import './sales.css'
@@ -240,14 +241,12 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
                           : product.wholesale_price != null && 'Wholesale: ' + money(product.wholesale_price)}
                       </small>
                     </div>
-                    <button
-                      type="button"
-                      className="pos-add"
+                    <ActionButton kind="add" small
                       disabled={left <= 0 || saving}
                       onClick={() => setLineQuantity(product, inCart + 1)}
                     >
-                      + Add
-                    </button>
+                      Add
+                    </ActionButton>
                   </div>
                 </div>
               )

@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
+import ActionButton from './ActionButton'
 import { supabase, fetchAll } from './supabase'
 import './App.css'
 import './responsive.css'
 import './animations.css'
-import { MenuIcon } from './icons'
+import Sidebar from './Sidebar'
 import Reports from './Reports'
 import Sales from './Sales'
 import Returns from './Returns'
@@ -1065,30 +1066,19 @@ function App() {
   // Main StockWise dashboard
   return (
     <div className="app">
-      <aside className="sidebar">
-        <h2>StockWise</h2>
+      <Sidebar
+        items={menuItems}
+        active={activePage}
+        onSelect={item => {
+          if (item === 'Settings' && !isAdmin) return
 
-        <nav>
-          {menuItems.map(item => (
-            <p
-              key={item}
-              className={activePage === item ? 'active' : ''}
-              onClick={() => {
-                if (item === 'Settings' && !isAdmin) return
+          setActivePage(item)
 
-                setActivePage(item)
+          setRestock(current => ({ ...current, productId: '' }))
 
-                setRestock(current => ({ ...current, productId: '' }))
-
-                if (item !== 'Products') resetForm()
-              }}
-            >
-              <MenuIcon name={item} />
-              {item}
-            </p>
-          ))}
-        </nav>
-      </aside>
+          if (item !== 'Products') resetForm()
+        }}
+      />
 
       <main className="main-content">
         <header>
@@ -1131,9 +1121,9 @@ function App() {
               } : undefined}
             />
 
-            <button type="button" onClick={handleLogout}>
+            <ActionButton kind="signOut" onClick={handleLogout}>
               Sign Out
-            </button>
+            </ActionButton>
           </div>
         </header>
 
@@ -1244,13 +1234,15 @@ function App() {
                       style={{ color: 'var(--ink)', background: 'var(--surface)' }}
                     />
 
-                    <button type="submit">
-                      {editingId !== null ? 'Update Product' : 'Save Product'}
-                    </button>
+                    <div className="btn-row">
+                      <ActionButton kind="save" type="submit">
+                        {editingId !== null ? 'Update Product' : 'Save Product'}
+                      </ActionButton>
 
-                    <button type="button" onClick={resetForm}>
-                      Cancel
-                    </button>
+                      <ActionButton kind="cancel" onClick={resetForm}>
+                        Cancel
+                      </ActionButton>
+                    </div>
                   </form>
                 </section>
               )}
@@ -1259,16 +1251,15 @@ function App() {
                 <div className="list-head">
                   <h2>Products Inventory</h2>
                   {canOperate && !showForm && (
-                    <button
-                      type="button"
+                    <ActionButton kind="add"
                       onClick={() => {
                         resetForm()
                         setShowForm(true)
                         window.scrollTo(0, 0)
                       }}
                     >
-                      + Add Product
-                    </button>
+                      Add Product
+                    </ActionButton>
                   )}
                 </div>
 
@@ -1400,63 +1391,23 @@ function App() {
 
                             {canOperate && (
                               <td>
-                                <div
-                                  style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '10px',
-                                    flexWrap: 'wrap',
-                                    minWidth: '155px'
-                                  }}
-                                >
-                                  <button
-                                    type="button"
+                                <div className="btn-row">
+                                  <ActionButton kind="edit" small
                                     onClick={() => editProduct(product)}
                                     aria-label={`Edit ${product.name}`}
                                     title="Edit product"
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      gap: '7px',
-                                      background: '#2563eb',
-                                      color: '#ffffff',
-                                      padding: '9px 14px',
-                                      borderRadius: '7px',
-                                      fontSize: '13px',
-                                      fontWeight: '600',
-                                      whiteSpace: 'nowrap',
-                                      minWidth: '82px',
-                                      boxShadow: '0 1px 3px rgba(0,0,0,0.12)'
-                                    }}
                                   >
                                     Edit
-                                  </button>
+                                  </ActionButton>
 
                                   {isAdmin && (
-                                    <button
-                                      type="button"
+                                    <ActionButton kind="delete" small
                                       onClick={() => deleteProduct(product)}
                                       aria-label={`Delete ${product.name}`}
                                       title="Delete product"
-                                      style={{
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        gap: '7px',
-                                        background: '#dc2626',
-                                        color: '#ffffff',
-                                        padding: '9px 14px',
-                                        borderRadius: '7px',
-                                        fontSize: '13px',
-                                        fontWeight: '600',
-                                        whiteSpace: 'nowrap',
-                                        minWidth: '88px',
-                                        boxShadow: '0 1px 3px rgba(0,0,0,0.12)'
-                                      }}
                                     >
                                       Delete
-                                    </button>
+                                    </ActionButton>
                                   )}
                                 </div>
                               </td>
@@ -1529,9 +1480,9 @@ function App() {
                       onChange={event => setAdjustmentNote(event.target.value)}
                     />
 
-                    <button type="submit" disabled={adjusting}>
+                    <ActionButton kind="save" type="submit" disabled={adjusting}>
                       {adjusting ? 'Saving...' : 'Save Adjustment'}
-                    </button>
+                    </ActionButton>
                   </form>
                 )
               )}
@@ -1550,26 +1501,19 @@ function App() {
                   marginBottom: '15px'
                 }}
               >
-                <button
-                  type="button"
+                <ActionButton kind="print"
                   onClick={() => printSelected('Stock Out')}
                   disabled={selectedSaleCount === 0}
-                  style={{ opacity: selectedSaleCount === 0 ? 0.5 : 1 }}
                 >
                   Print Sale Receipt ({selectedSaleCount})
-                </button>
+                </ActionButton>
 
-                <button
-                  type="button"
+                <ActionButton kind="print"
                   onClick={() => printSelected('Stock In')}
                   disabled={selectedStockInCount === 0}
-                  style={{
-                    background: '#0f766e',
-                    opacity: selectedStockInCount === 0 ? 0.5 : 1
-                  }}
                 >
                   Print Stock In Receipt ({selectedStockInCount})
-                </button>
+                </ActionButton>
               </div>
 
               <div className="table-box">
@@ -1666,7 +1610,7 @@ function App() {
                     required
                   />
 
-                  <button type="submit">Add Category</button>
+                  <ActionButton kind="add" type="submit">Add Category</ActionButton>
                 </form>
               )}
 
@@ -1719,47 +1663,35 @@ function App() {
                           {canOperate && (
                             <td>
                               {editingCategory === item.id ? (
-                                <>
-                                  <button
-                                    type="button"
+                                <div className="btn-row">
+                                  <ActionButton kind="save" small
                                     onClick={() => saveCategory(item)}
                                   >
                                     Save
-                                  </button>
+                                  </ActionButton>
 
-                                  <button
-                                    type="button"
+                                  <ActionButton kind="cancel" small
                                     onClick={cancelEditCategory}
-                                    style={{
-                                      background: '#64748b',
-                                      marginLeft: '8px'
-                                    }}
                                   >
                                     Cancel
-                                  </button>
-                                </>
+                                  </ActionButton>
+                                </div>
                               ) : (
-                                <>
-                                  <button
-                                    type="button"
+                                <div className="btn-row">
+                                  <ActionButton kind="edit" small
                                     onClick={() => startEditCategory(item)}
                                   >
                                     Edit
-                                  </button>
+                                  </ActionButton>
 
                                   {isAdmin && (
-                                    <button
-                                      type="button"
+                                    <ActionButton kind="delete" small
                                       onClick={() => deleteCategory(item)}
-                                      style={{
-                                        background: '#dc2626',
-                                        marginLeft: '8px'
-                                      }}
                                     >
                                       Delete
-                                    </button>
+                                    </ActionButton>
                                   )}
-                                </>
+                                </div>
                               )}
                             </td>
                           )}

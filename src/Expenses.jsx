@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ActionButton from './ActionButton'
 import { supabase } from './supabase'
 import { EXPENSE_CATEGORIES, expensesByCategory, expensesIn, totalOf } from './expenseData'
 import { formatDate } from './stockTotalsData'
@@ -158,7 +159,7 @@ function Expenses({ expenses, loadError, isAdmin, onSaved }) {
               value={billNo} onChange={event => setBillNo(event.target.value)}
             />
           </label>
-          <button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Expense'}</button>
+          <ActionButton kind="save" type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Expense'}</ActionButton>
         </form>
 
         {message && (
@@ -228,9 +229,9 @@ function Expenses({ expenses, loadError, isAdmin, onSaved }) {
                       <td>{expense.recorded_by ? expense.recorded_by.split('@')[0] : '-'}</td>
                       {isAdmin && (
                         <td>
-                          <button type="button" className="exp-delete" onClick={() => deleteExpense(expense)}>
+                          <ActionButton kind="delete" small onClick={() => deleteExpense(expense)}>
                             Delete
-                          </button>
+                          </ActionButton>
                         </td>
                       )}
                     </tr>

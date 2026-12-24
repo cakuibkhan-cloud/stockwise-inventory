@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import ActionButton from './ActionButton'
 import { supabase } from './supabase'
 import { printDocument } from './receipt'
 
@@ -144,9 +145,9 @@ function SalesHistory({ products, stockMovements }) {
                   </td>
                   <td>{invoice.payment_type}</td>
                   <td>
-                    <button type="button" onClick={() => printInvoice(invoice)}>
+                    <ActionButton kind="print" small onClick={() => printInvoice(invoice)}>
                       Print
-                    </button>
+                    </ActionButton>
                   </td>
                 </tr>
               ))

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ActionButton from './ActionButton'
 import { supabase } from './supabase'
 
 function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, initialProductId = '' }) {
@@ -116,7 +117,7 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
           value={supplierPhone}
           onChange={event => setSupplierPhone(event.target.value)}
         />
-        <button type="submit">Add Supplier</button>
+        <ActionButton kind="add" type="submit">Add Supplier</ActionButton>
       </form>
 
       <h3>Record a purchase</h3>
@@ -164,9 +165,9 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
           onChange={event => setReference(event.target.value)}
         />
 
-        <button type="submit" disabled={saving}>
+        <ActionButton kind="save" type="submit" disabled={saving}>
           {saving ? 'Saving...' : 'Record Purchase'}
-        </button>
+        </ActionButton>
       </form>
 
       </>)}

@@ -41,7 +41,7 @@ function SalesExpenses({ stockMovements, expenses, range, onRangeChange }) {
         </div>
       </dl>
 
-      <div className="st-table">
+      <div className="st-table table-box">
         <table>
           <thead>
             <tr>

@@ -1114,23 +1114,6 @@ function App() {
           </div>
 
           <div className="header-actions">
-            {canOperate && (activePage === 'Dashboard' || activePage === 'Products') && (
-              <button
-                onClick={() => {
-                  if (activePage === 'Dashboard') setActivePage('Products')
-
-                  if (showForm) {
-                    resetForm()
-                  } else {
-                    resetForm()
-                    setShowForm(true)
-                  }
-                }}
-              >
-                {showForm ? 'Close Form' : '+ Add Product'}
-              </button>
-            )}
-
             <ThemeToggle theme={theme} onChange={setTheme} />
 
             <LowStockAlerts
@@ -1273,7 +1256,21 @@ function App() {
               )}
 
               <section className="products">
-                <h2>Products Inventory</h2>
+                <div className="list-head">
+                  <h2>Products Inventory</h2>
+                  {canOperate && !showForm && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        resetForm()
+                        setShowForm(true)
+                        window.scrollTo(0, 0)
+                      }}
+                    >
+                      + Add Product
+                    </button>
+                  )}
+                </div>
 
                 <input
                   type="text"
@@ -1309,165 +1306,167 @@ function App() {
                   ))}
                 </div>
 
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Product</th>
-                      <th>Category</th>
-                      <th>Quantity</th>
-                      <th>Retail Price</th>
-                      <th>Wholesale Price</th>
-                      <th>Batch / Expiry</th>
-                      <th>Value</th>
-                      <th>Status</th>
-                      {canOperate && <th>Actions</th>}
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    {products.length === 0 ? (
+                <div className="table-box">
+                  <table>
+                    <thead>
                       <tr>
-                        <td colSpan={canOperate ? 9 : 8}>
-                          No products added yet.
-                        </td>
+                        <th>Product</th>
+                        <th>Category</th>
+                        <th>Quantity</th>
+                        <th>Retail Price</th>
+                        <th>Wholesale Price</th>
+                        <th>Batch / Expiry</th>
+                        <th>Value</th>
+                        <th>Status</th>
+                        {canOperate && <th>Actions</th>}
                       </tr>
-                    ) : filteredProducts.length === 0 ? (
-                      <tr>
-                        <td colSpan={canOperate ? 9 : 8}>
-                          No matching products found.
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredProducts.map(product => (
-                        <tr key={product.id}>
-                          <td>{product.name}</td>
-                          <td>{product.category}</td>
-                          <td>{product.quantity}</td>
-                          <td>Rs. {product.price.toLocaleString('en-PK')}</td>
+                    </thead>
 
-                          <td>
-                            {product.wholesale_price != null
-                              ? 'Rs. ' + Number(product.wholesale_price).toLocaleString('en-PK')
-                              : '-'}
+                    <tbody>
+                      {products.length === 0 ? (
+                        <tr>
+                          <td colSpan={canOperate ? 9 : 8}>
+                            No products added yet.
                           </td>
-
-                          <td>
-                            {product.batch_no ? 'Batch ' + product.batch_no : '-'}
-
-                            {product.expiry_date && (
-                              <>
-                                <br />
-                                {'Exp ' + new Date(product.expiry_date).toLocaleDateString('en-GB')}
-                              </>
-                            )}
+                        </tr>
+                      ) : filteredProducts.length === 0 ? (
+                        <tr>
+                          <td colSpan={canOperate ? 9 : 8}>
+                            No matching products found.
                           </td>
+                        </tr>
+                      ) : (
+                        filteredProducts.map(product => (
+                          <tr key={product.id}>
+                            <td>{product.name}</td>
+                            <td>{product.category}</td>
+                            <td>{product.quantity}</td>
+                            <td>Rs. {product.price.toLocaleString('en-PK')}</td>
 
-                          <td>
-                            Rs. {(product.quantity * product.price).toLocaleString('en-PK')}
-                          </td>
-
-                          <td>
-                            <div className="status-stack">
-                              <span
-                                className={
-                                  'badge ' +
-                                  (product.quantity === 0
-                                    ? 'badge-grey'
-                                    : product.quantity <= LOW_STOCK_LIMIT
-                                      ? 'badge-amber'
-                                      : 'badge-green')
-                                }
-                              >
-                                {product.quantity === 0
-                                  ? 'Out of Stock'
-                                  : product.quantity <= LOW_STOCK_LIMIT
-                                    ? 'Low Stock'
-                                    : 'In Stock'}
-                              </span>
-
-                              {expiryState(product, EXPIRY_DAYS) === 'expired' && (
-                                <span style={{ color: 'var(--red-ink)' }}>
-                                  <span className="badge-expired-dot" />
-                                  Expired
-                                </span>
-                              )}
-
-                              {expiryState(product, EXPIRY_DAYS) === 'soon' && (
-                                <span className="badge-soon-glow soon-badge">
-                                  Expiring soon
-                                </span>
-                              )}
-                            </div>
-                          </td>
-
-                          {canOperate && (
                             <td>
-                              <div
-                                style={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '10px',
-                                  flexWrap: 'wrap',
-                                  minWidth: '155px'
-                                }}
-                              >
-                                <button
-                                  type="button"
-                                  onClick={() => editProduct(product)}
-                                  aria-label={`Edit ${product.name}`}
-                                  title="Edit product"
+                              {product.wholesale_price != null
+                                ? 'Rs. ' + Number(product.wholesale_price).toLocaleString('en-PK')
+                                : '-'}
+                            </td>
+
+                            <td>
+                              {product.batch_no ? 'Batch ' + product.batch_no : '-'}
+
+                              {product.expiry_date && (
+                                <>
+                                  <br />
+                                  {'Exp ' + new Date(product.expiry_date).toLocaleDateString('en-GB')}
+                                </>
+                              )}
+                            </td>
+
+                            <td>
+                              Rs. {(product.quantity * product.price).toLocaleString('en-PK')}
+                            </td>
+
+                            <td>
+                              <div className="status-stack">
+                                <span
+                                  className={
+                                    'badge ' +
+                                    (product.quantity === 0
+                                      ? 'badge-grey'
+                                      : product.quantity <= LOW_STOCK_LIMIT
+                                        ? 'badge-amber'
+                                        : 'badge-green')
+                                  }
+                                >
+                                  {product.quantity === 0
+                                    ? 'Out of Stock'
+                                    : product.quantity <= LOW_STOCK_LIMIT
+                                      ? 'Low Stock'
+                                      : 'In Stock'}
+                                </span>
+
+                                {expiryState(product, EXPIRY_DAYS) === 'expired' && (
+                                  <span style={{ color: 'var(--red-ink)' }}>
+                                    <span className="badge-expired-dot" />
+                                    Expired
+                                  </span>
+                                )}
+
+                                {expiryState(product, EXPIRY_DAYS) === 'soon' && (
+                                  <span className="badge-soon-glow soon-badge">
+                                    Expiring soon
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+
+                            {canOperate && (
+                              <td>
+                                <div
                                   style={{
-                                    display: 'inline-flex',
+                                    display: 'flex',
                                     alignItems: 'center',
-                                    justifyContent: 'center',
-                                    gap: '7px',
-                                    background: '#2563eb',
-                                    color: '#ffffff',
-                                    padding: '9px 14px',
-                                    borderRadius: '7px',
-                                    fontSize: '13px',
-                                    fontWeight: '600',
-                                    whiteSpace: 'nowrap',
-                                    minWidth: '82px',
-                                    boxShadow: '0 1px 3px rgba(0,0,0,0.12)'
+                                    gap: '10px',
+                                    flexWrap: 'wrap',
+                                    minWidth: '155px'
                                   }}
                                 >
-                                  Edit
-                                </button>
-
-                                {isAdmin && (
                                   <button
                                     type="button"
-                                    onClick={() => deleteProduct(product)}
-                                    aria-label={`Delete ${product.name}`}
-                                    title="Delete product"
+                                    onClick={() => editProduct(product)}
+                                    aria-label={`Edit ${product.name}`}
+                                    title="Edit product"
                                     style={{
                                       display: 'inline-flex',
                                       alignItems: 'center',
                                       justifyContent: 'center',
                                       gap: '7px',
-                                      background: '#dc2626',
+                                      background: '#2563eb',
                                       color: '#ffffff',
                                       padding: '9px 14px',
                                       borderRadius: '7px',
                                       fontSize: '13px',
                                       fontWeight: '600',
                                       whiteSpace: 'nowrap',
-                                      minWidth: '88px',
+                                      minWidth: '82px',
                                       boxShadow: '0 1px 3px rgba(0,0,0,0.12)'
                                     }}
                                   >
-                                    Delete
+                                    Edit
                                   </button>
-                                )}
-                              </div>
-                            </td>
-                          )}
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
+
+                                  {isAdmin && (
+                                    <button
+                                      type="button"
+                                      onClick={() => deleteProduct(product)}
+                                      aria-label={`Delete ${product.name}`}
+                                      title="Delete product"
+                                      style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        gap: '7px',
+                                        background: '#dc2626',
+                                        color: '#ffffff',
+                                        padding: '9px 14px',
+                                        borderRadius: '7px',
+                                        fontSize: '13px',
+                                        fontWeight: '600',
+                                        whiteSpace: 'nowrap',
+                                        minWidth: '88px',
+                                        boxShadow: '0 1px 3px rgba(0,0,0,0.12)'
+                                      }}
+                                    >
+                                      Delete
+                                    </button>
+                                  )}
+                                </div>
+                              </td>
+                            )}
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </section>
             </>
           )}
@@ -1573,76 +1572,78 @@ function App() {
                 </button>
               </div>
 
-              <table>
-                <thead>
-                  <tr>
-                    <th>Receipt</th>
-                    <th>Date</th>
-                    <th>Product</th>
-                    <th>Movement</th>
-                    <th>Quantity</th>
-                    <th>Unit Price</th>
-                    <th>Sale Type</th>
-                    <th>Customer</th>
-                    <th>Recorded By</th>
-                    <th>Reason</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {stockMovements.length === 0 ? (
+              <div className="table-box">
+                <table>
+                  <thead>
                     <tr>
-                      <td colSpan="10">No stock movements recorded yet.</td>
+                      <th>Receipt</th>
+                      <th>Date</th>
+                      <th>Product</th>
+                      <th>Movement</th>
+                      <th>Quantity</th>
+                      <th>Unit Price</th>
+                      <th>Sale Type</th>
+                      <th>Customer</th>
+                      <th>Recorded By</th>
+                      <th>Reason</th>
                     </tr>
-                  ) : (
-                    stockMovements.map(movement => (
-                      <tr key={movement.id}>
-                        <td>
-                          {!isNonSale(movement) && (
-                            <input
-                              type="checkbox"
-                              checked={receiptSelection.includes(movement.id)}
-                              onChange={() => toggleReceiptSelection(movement.id)}
-                              style={{ width: 'auto', padding: 0 }}
-                            />
-                          )}
-                        </td>
+                  </thead>
 
-                        <td>{new Date(movement.created_at).toLocaleString()}</td>
-
-                        <td>
-                          {products.find(product => product.id === movement.product_id)?.name
-                            ?? 'Deleted product'}
-                        </td>
-
-                        <td>
-                          {movement.type}
-                          {movement.type === 'Stock Out' && movement.sale_type
-                            ? ' (' + movement.sale_type + ')'
-                            : ''}
-                        </td>
-
-                        <td>{movement.quantity}</td>
-
-                        <td>
-                          {movement.unit_price !== null && movement.unit_price !== undefined
-                            ? 'Rs. ' + Number(movement.unit_price).toLocaleString('en-PK')
-                            : '-'}
-                        </td>
-
-                        <td>{movement.sale_type || '-'}</td>
-                        <td>{movement.customer_name || '-'}</td>
-                        <td>
-                          {movement.recorded_by
-                            ? movement.recorded_by.split('@')[0]
-                            : '-'}
-                        </td>
-                        <td>{movement.reason}</td>
+                  <tbody>
+                    {stockMovements.length === 0 ? (
+                      <tr>
+                        <td colSpan="10">No stock movements recorded yet.</td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+                    ) : (
+                      stockMovements.map(movement => (
+                        <tr key={movement.id}>
+                          <td>
+                            {!isNonSale(movement) && (
+                              <input
+                                type="checkbox"
+                                checked={receiptSelection.includes(movement.id)}
+                                onChange={() => toggleReceiptSelection(movement.id)}
+                                style={{ width: 'auto', padding: 0 }}
+                              />
+                            )}
+                          </td>
+
+                          <td>{new Date(movement.created_at).toLocaleString()}</td>
+
+                          <td>
+                            {products.find(product => product.id === movement.product_id)?.name
+                              ?? 'Deleted product'}
+                          </td>
+
+                          <td>
+                            {movement.type}
+                            {movement.type === 'Stock Out' && movement.sale_type
+                              ? ' (' + movement.sale_type + ')'
+                              : ''}
+                          </td>
+
+                          <td>{movement.quantity}</td>
+
+                          <td>
+                            {movement.unit_price !== null && movement.unit_price !== undefined
+                              ? 'Rs. ' + Number(movement.unit_price).toLocaleString('en-PK')
+                              : '-'}
+                          </td>
+
+                          <td>{movement.sale_type || '-'}</td>
+                          <td>{movement.customer_name || '-'}</td>
+                          <td>
+                            {movement.recorded_by
+                              ? movement.recorded_by.split('@')[0]
+                              : '-'}
+                          </td>
+                          <td>{movement.reason}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </section>
           )}
 
@@ -1671,101 +1672,103 @@ function App() {
 
               <h3>Available Categories</h3>
 
-              <table>
-                <thead>
-                  <tr>
-                    <th>Category Name</th>
-                    <th>Products</th>
-                    {canOperate && <th>Actions</th>}
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {categories.length === 0 ? (
+              <div className="table-box">
+                <table>
+                  <thead>
                     <tr>
-                      <td colSpan={canOperate ? 3 : 2}>
-                        No categories added yet.
-                      </td>
+                      <th>Category Name</th>
+                      <th>Products</th>
+                      {canOperate && <th>Actions</th>}
                     </tr>
-                  ) : (
-                    categories.map(item => (
-                      <tr key={item.id}>
-                        <td>
-                          {editingCategory === item.id ? (
-                            <input
-                              type="text"
-                              value={editingCategoryName}
-                              onChange={event => setEditingCategoryName(event.target.value)}
-                              style={{
-                                padding: '10px',
-                                border: '1px solid var(--line-strong)',
-                                borderRadius: '8px',
-                                background: 'var(--surface)',
-                                color: 'var(--ink)',
-                                width: '100%'
-                              }}
-                            />
-                          ) : (
-                            item.name
-                          )}
-                        </td>
+                  </thead>
 
-                        <td>
-                          {products.filter(product => product.category === item.name).length}
+                  <tbody>
+                    {categories.length === 0 ? (
+                      <tr>
+                        <td colSpan={canOperate ? 3 : 2}>
+                          No categories added yet.
                         </td>
-
-                        {canOperate && (
+                      </tr>
+                    ) : (
+                      categories.map(item => (
+                        <tr key={item.id}>
                           <td>
                             {editingCategory === item.id ? (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => saveCategory(item)}
-                                >
-                                  Save
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={cancelEditCategory}
-                                  style={{
-                                    background: '#64748b',
-                                    marginLeft: '8px'
-                                  }}
-                                >
-                                  Cancel
-                                </button>
-                              </>
+                              <input
+                                type="text"
+                                value={editingCategoryName}
+                                onChange={event => setEditingCategoryName(event.target.value)}
+                                style={{
+                                  padding: '10px',
+                                  border: '1px solid var(--line-strong)',
+                                  borderRadius: '8px',
+                                  background: 'var(--surface)',
+                                  color: 'var(--ink)',
+                                  width: '100%'
+                                }}
+                              />
                             ) : (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => startEditCategory(item)}
-                                >
-                                  Edit
-                                </button>
+                              item.name
+                            )}
+                          </td>
 
-                                {isAdmin && (
+                          <td>
+                            {products.filter(product => product.category === item.name).length}
+                          </td>
+
+                          {canOperate && (
+                            <td>
+                              {editingCategory === item.id ? (
+                                <>
                                   <button
                                     type="button"
-                                    onClick={() => deleteCategory(item)}
+                                    onClick={() => saveCategory(item)}
+                                  >
+                                    Save
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={cancelEditCategory}
                                     style={{
-                                      background: '#dc2626',
+                                      background: '#64748b',
                                       marginLeft: '8px'
                                     }}
                                   >
-                                    Delete
+                                    Cancel
                                   </button>
-                                )}
-                              </>
-                            )}
-                          </td>
-                        )}
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+                                </>
+                              ) : (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => startEditCategory(item)}
+                                  >
+                                    Edit
+                                  </button>
+
+                                  {isAdmin && (
+                                    <button
+                                      type="button"
+                                      onClick={() => deleteCategory(item)}
+                                      style={{
+                                        background: '#dc2626',
+                                        marginLeft: '8px'
+                                      }}
+                                    >
+                                      Delete
+                                    </button>
+                                  )}
+                                </>
+                              )}
+                            </td>
+                          )}
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </section>
           )}
 

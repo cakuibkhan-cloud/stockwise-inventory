@@ -349,7 +349,7 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
               Customer: <strong>{ledgerFor.name}</strong>
             </p>
 
-            <div style={{ overflowX: 'auto' }}>
+            <div className="table-box">
               <table>
                 <thead>
                   <tr>

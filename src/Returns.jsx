@@ -290,45 +290,47 @@ function Returns({ products, stockMovements, onSaved }) {
         className="search-input"
       />
 
-      <table>
-        <thead>
-          <tr>
-            <th>Invoice</th>
-            <th>Date</th>
-            <th>Customer</th>
-            <th>Product</th>
-            <th>Sold</th>
-            <th>Price</th>
-            <th>Returned</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {visibleRows.length === 0 ? (
-            <tr><td colSpan="8">No sales with returnable items found.</td></tr>
-          ) : (
-            visibleRows.map(row => (
-              <tr key={row.movement.id}>
-                <td>{invoiceLabel(row.movement)}</td>
-                <td>{new Date(row.movement.created_at).toLocaleDateString('en-GB')}</td>
-                <td>{row.movement.customer_name || '-'}</td>
-                <td>{row.product.name}</td>
-                <td>{row.movement.quantity}</td>
-                <td>Rs. {row.unitPrice.toLocaleString('en-PK')}</td>
-                <td>{row.returned}</td>
-                <td>
-                  <button
-                    type="button"
-                    onClick={() => setOpenSaleTime(saleKey(row.movement))}
-                  >
-                    Return
-                  </button>
-                </td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+      <div className="table-box">
+        <table>
+          <thead>
+            <tr>
+              <th>Invoice</th>
+              <th>Date</th>
+              <th>Customer</th>
+              <th>Product</th>
+              <th>Sold</th>
+              <th>Price</th>
+              <th>Returned</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visibleRows.length === 0 ? (
+              <tr><td colSpan="8">No sales with returnable items found.</td></tr>
+            ) : (
+              visibleRows.map(row => (
+                <tr key={row.movement.id}>
+                  <td>{invoiceLabel(row.movement)}</td>
+                  <td>{new Date(row.movement.created_at).toLocaleDateString('en-GB')}</td>
+                  <td>{row.movement.customer_name || '-'}</td>
+                  <td>{row.product.name}</td>
+                  <td>{row.movement.quantity}</td>
+                  <td>Rs. {row.unitPrice.toLocaleString('en-PK')}</td>
+                  <td>{row.returned}</td>
+                  <td>
+                    <button
+                      type="button"
+                      onClick={() => setOpenSaleTime(saleKey(row.movement))}
+                    >
+                      Return
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
 
       {openSaleTime && (
         <div

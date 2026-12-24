@@ -81,6 +81,9 @@ tbody tr.cart-row-exit { animation: cartOut var(--dur-fast) ease-in forwards; po
 .badge-return-flash { display: inline-block; animation: redFlash calc(var(--dur) * 2) var(--ease); }
 .customer-card { transition: transform var(--dur-fast) var(--ease), box-shadow 160ms ease; }
 .customer-card:hover { transform: translateY(-7px); box-shadow: 0 10px 25px -8px rgba(15, 23, 42, 0.2); }
+/* Keeps the lifted card under the mouse, so it does not shake at its bottom edge */
+.customer-card { position: relative; }
+.customer-card:hover::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 9px; }
 .balance-fill { transform-origin: left; animation: barGrow calc(var(--dur) * 1.5) var(--ease) backwards; }
 .drawer-expand {
   display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden;

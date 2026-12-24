@@ -98,7 +98,7 @@ function StockTotals({ products, lowStockLimit, expiryDays, category, onCategory
         </p>
       )}
 
-      <div className="st-table">
+      <div className="st-table table-box">
         <table>
           <thead>
             {open ? (

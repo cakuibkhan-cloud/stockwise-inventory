@@ -102,56 +102,58 @@ function SalesHistory({ products, stockMovements }) {
         className="search-input"
       />
 
-      <table>
-        <thead>
-          <tr>
-            <th>Invoice</th>
-            <th>Date</th>
-            <th>Type</th>
-            <th>Customer</th>
-            <th>Items</th>
-            <th>Discount</th>
-            <th>Amount</th>
-            <th>Returned</th>
-            <th>Payment</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {loading ? (
-            <tr><td colSpan="10">Loading...</td></tr>
-          ) : visible.length === 0 ? (
-            <tr><td colSpan="10">No invoices found.</td></tr>
-          ) : (
-            visible.map(invoice => (
-              <tr key={invoice.id}>
-                <td><strong>{invoiceNumber(invoice)}</strong></td>
-                <td>{new Date(invoice.created_at).toLocaleString('en-GB')}</td>
-                <td><span className={`sale-badge ${invoice.sale_type === 'wholesale' ? 'wholesale' : 'retail'}`}>{invoice.sale_type === 'wholesale' ? 'Wholesale' : 'Retail'}</span></td>
-                <td>{invoice.customer_name || 'Walk-in'}</td>
-                <td>{linesOf(invoice).length}</td>
-                <td>
-                  {Number(invoice.discount_percent) > 0
-                    ? invoice.discount_percent + '%'
-                    : '-'}
-                </td>
-                <td>Rs. {Number(invoice.total).toLocaleString('en-PK')}</td>
-                <td>
-                  {returnedOf(invoice) > 0
-                    ? <span className="badge-return-flash return-badge">- Rs. {returnedOf(invoice).toLocaleString('en-PK')}</span>
-                    : '-'}
-                </td>
-                <td>{invoice.payment_type}</td>
-                <td>
-                  <button type="button" onClick={() => printInvoice(invoice)}>
-                    Print
-                  </button>
-                </td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+      <div className="table-box">
+        <table>
+          <thead>
+            <tr>
+              <th>Invoice</th>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Customer</th>
+              <th>Items</th>
+              <th>Discount</th>
+              <th>Amount</th>
+              <th>Returned</th>
+              <th>Payment</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <tr><td colSpan="10">Loading...</td></tr>
+            ) : visible.length === 0 ? (
+              <tr><td colSpan="10">No invoices found.</td></tr>
+            ) : (
+              visible.map(invoice => (
+                <tr key={invoice.id}>
+                  <td><strong>{invoiceNumber(invoice)}</strong></td>
+                  <td>{new Date(invoice.created_at).toLocaleString('en-GB')}</td>
+                  <td><span className={`sale-badge ${invoice.sale_type === 'wholesale' ? 'wholesale' : 'retail'}`}>{invoice.sale_type === 'wholesale' ? 'Wholesale' : 'Retail'}</span></td>
+                  <td>{invoice.customer_name || 'Walk-in'}</td>
+                  <td>{linesOf(invoice).length}</td>
+                  <td>
+                    {Number(invoice.discount_percent) > 0
+                      ? invoice.discount_percent + '%'
+                      : '-'}
+                  </td>
+                  <td>Rs. {Number(invoice.total).toLocaleString('en-PK')}</td>
+                  <td>
+                    {returnedOf(invoice) > 0
+                      ? <span className="badge-return-flash return-badge">- Rs. {returnedOf(invoice).toLocaleString('en-PK')}</span>
+                      : '-'}
+                  </td>
+                  <td>{invoice.payment_type}</td>
+                  <td>
+                    <button type="button" onClick={() => printInvoice(invoice)}>
+                      Print
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
     </section>
   )
 }

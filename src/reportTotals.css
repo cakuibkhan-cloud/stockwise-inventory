@@ -66,7 +66,6 @@
 .stock-totals .st-list-head button { background: none; color: var(--link); font-weight: 600; }
 .st-list-head button:hover { text-decoration: underline; }
 
-.st-table { max-height: 460px; overflow: auto; }
 .stock-totals .st-total td { font-weight: 700; }
 
 @media (max-width: 1100px) {

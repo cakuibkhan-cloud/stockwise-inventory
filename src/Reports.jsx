@@ -269,86 +269,88 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
         </div>
       </div>
 
-      <table>
-        <thead>
-          {reportView === 'Period' ? (
-            <tr>
-              <th>Period</th>
-              <th>Stock In (units)</th>
-              <th>Stock Out (units)</th>
-              <th>Returned (units)</th>
-              <th>Movements</th>
-              <th>Sales Value</th>
-              <th>Refunds</th>
-              <th>Net Sales</th>
-            </tr>
-          ) : (
-            <tr>
-              <th>Product</th>
-              <th>Category</th>
-              <th>Stock In (units)</th>
-              <th>Stock Out (units)</th>
-              <th>Returned (units)</th>
-              <th>Movements</th>
-              <th>Sales Value</th>
-              <th>Refunds</th>
-              <th>Net Sales</th>
-              <th>Current Stock</th>
-            </tr>
-          )}
-        </thead>
-
-        <tbody>
-          {rows.length === 0 ? (
-            <tr>
-              <td colSpan={columnCount}>No stock movements match these filters.</td>
-            </tr>
-          ) : (
-            <>
-              {reportView === 'Period'
-                ? periodRows.map(row => (
-                    <tr key={row.key}>
-                      <td>{formatPeriodLabel(row.key, reportPeriod)}</td>
-                      <td>{row.stockIn}</td>
-                      <td>{row.stockOut}</td>
-                      <td>{row.returned}</td>
-                      <td>{row.movements}</td>
-                      <td>Rs. {row.stockOutValue.toLocaleString('en-PK')}</td>
-                      <td>Rs. {row.refundValue.toLocaleString('en-PK')}</td>
-                      <td>Rs. {(row.stockOutValue - row.refundValue).toLocaleString('en-PK')}</td>
-                    </tr>
-                  ))
-                : productRows.map(row => (
-                    <tr key={row.key}>
-                      <td>{row.name}</td>
-                      <td>{row.category}</td>
-                      <td>{row.stockIn}</td>
-                      <td>{row.stockOut}</td>
-                      <td>{row.returned}</td>
-                      <td>{row.movements}</td>
-                      <td>Rs. {row.stockOutValue.toLocaleString('en-PK')}</td>
-                      <td>Rs. {row.refundValue.toLocaleString('en-PK')}</td>
-                      <td>Rs. {(row.stockOutValue - row.refundValue).toLocaleString('en-PK')}</td>
-                      <td>{row.currentStock}</td>
-                    </tr>
-                  ))}
-
-              <tr style={{ fontWeight: 'bold' }}>
-                <td>Total</td>
-                {reportView === 'Product' && <td></td>}
-                <td>{totals.stockIn}</td>
-                <td>{totals.stockOut}</td>
-                <td>{totals.returned}</td>
-                <td>{totals.movements}</td>
-                <td>Rs. {totals.stockOutValue.toLocaleString('en-PK')}</td>
-                <td>Rs. {totals.refundValue.toLocaleString('en-PK')}</td>
-                <td>Rs. {(totals.stockOutValue - totals.refundValue).toLocaleString('en-PK')}</td>
-                {reportView === 'Product' && <td></td>}
+      <div className="table-box">
+        <table>
+          <thead>
+            {reportView === 'Period' ? (
+              <tr>
+                <th>Period</th>
+                <th>Stock In (units)</th>
+                <th>Stock Out (units)</th>
+                <th>Returned (units)</th>
+                <th>Movements</th>
+                <th>Sales Value</th>
+                <th>Refunds</th>
+                <th>Net Sales</th>
               </tr>
-            </>
-          )}
-        </tbody>
-      </table>
+            ) : (
+              <tr>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Stock In (units)</th>
+                <th>Stock Out (units)</th>
+                <th>Returned (units)</th>
+                <th>Movements</th>
+                <th>Sales Value</th>
+                <th>Refunds</th>
+                <th>Net Sales</th>
+                <th>Current Stock</th>
+              </tr>
+            )}
+          </thead>
+
+          <tbody>
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={columnCount}>No stock movements match these filters.</td>
+              </tr>
+            ) : (
+              <>
+                {reportView === 'Period'
+                  ? periodRows.map(row => (
+                      <tr key={row.key}>
+                        <td>{formatPeriodLabel(row.key, reportPeriod)}</td>
+                        <td>{row.stockIn}</td>
+                        <td>{row.stockOut}</td>
+                        <td>{row.returned}</td>
+                        <td>{row.movements}</td>
+                        <td>Rs. {row.stockOutValue.toLocaleString('en-PK')}</td>
+                        <td>Rs. {row.refundValue.toLocaleString('en-PK')}</td>
+                        <td>Rs. {(row.stockOutValue - row.refundValue).toLocaleString('en-PK')}</td>
+                      </tr>
+                    ))
+                  : productRows.map(row => (
+                      <tr key={row.key}>
+                        <td>{row.name}</td>
+                        <td>{row.category}</td>
+                        <td>{row.stockIn}</td>
+                        <td>{row.stockOut}</td>
+                        <td>{row.returned}</td>
+                        <td>{row.movements}</td>
+                        <td>Rs. {row.stockOutValue.toLocaleString('en-PK')}</td>
+                        <td>Rs. {row.refundValue.toLocaleString('en-PK')}</td>
+                        <td>Rs. {(row.stockOutValue - row.refundValue).toLocaleString('en-PK')}</td>
+                        <td>{row.currentStock}</td>
+                      </tr>
+                    ))}
+
+                <tr style={{ fontWeight: 'bold' }}>
+                  <td>Total</td>
+                  {reportView === 'Product' && <td></td>}
+                  <td>{totals.stockIn}</td>
+                  <td>{totals.stockOut}</td>
+                  <td>{totals.returned}</td>
+                  <td>{totals.movements}</td>
+                  <td>Rs. {totals.stockOutValue.toLocaleString('en-PK')}</td>
+                  <td>Rs. {totals.refundValue.toLocaleString('en-PK')}</td>
+                  <td>Rs. {(totals.stockOutValue - totals.refundValue).toLocaleString('en-PK')}</td>
+                  {reportView === 'Product' && <td></td>}
+                </tr>
+              </>
+            )}
+          </tbody>
+        </table>
+      </div>
     </section>
     )}
     </>

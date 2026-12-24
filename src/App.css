@@ -329,3 +329,29 @@ header h1 {
   background: var(--green-soft-2);
   color: var(--green-ink);
 }
+
+/* List heading with its button on the right */
+.list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.list-head h2 { margin: 0; }
+
+/* Long tables scroll inside their own box, so the headings stay in sight */
+.table-box {
+  max-height: max(320px, calc(100vh - 60px));
+  overflow: auto;
+  border-radius: 10px;
+}
+.table-box thead th { position: sticky; top: 0; z-index: 2; }
+.animate-in .table-box table th:is(:first-child, :last-child) { border-radius: 0; }
+.modal-panel .table-box { max-height: 60vh; }
+
+@media (max-width: 768px) {
+  /* Leaves room for the menu bar at the top */
+  .table-box { max-height: max(300px, calc(100svh - 130px)); }
+}

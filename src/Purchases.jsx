@@ -172,60 +172,64 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
       </>)}
 
       <h3>Suppliers</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Phone</th>
-            <th>Total Purchased</th>
-          </tr>
-        </thead>
-        <tbody>
-          {suppliers.length === 0 ? (
-            <tr><td colSpan="3">No suppliers added yet.</td></tr>
-          ) : (
-            suppliers.map(supplier => (
-              <tr key={supplier.id}>
-                <td>{supplier.name}</td>
-                <td>{supplier.phone || '-'}</td>
-                <td><span key={totalBySupplier[supplier.id]} className="num-pop">{money(totalBySupplier[supplier.id] || 0)}</span></td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+      <div className="table-box">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Phone</th>
+              <th>Total Purchased</th>
+            </tr>
+          </thead>
+          <tbody>
+            {suppliers.length === 0 ? (
+              <tr><td colSpan="3">No suppliers added yet.</td></tr>
+            ) : (
+              suppliers.map(supplier => (
+                <tr key={supplier.id}>
+                  <td>{supplier.name}</td>
+                  <td>{supplier.phone || '-'}</td>
+                  <td><span key={totalBySupplier[supplier.id]} className="num-pop">{money(totalBySupplier[supplier.id] || 0)}</span></td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
 
       <h3>Purchase history</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Supplier</th>
-            <th>Product</th>
-            <th>Quantity</th>
-            <th>Cost / Unit</th>
-            <th>Total</th>
-            <th>Reference</th>
-          </tr>
-        </thead>
-        <tbody>
-          {purchases.length === 0 ? (
-            <tr><td colSpan="7">No purchases recorded yet.</td></tr>
-          ) : (
-            purchases.map(movement => (
-              <tr key={movement.id} className={oldIds.has(movement.id) ? undefined : 'cart-row-enter'}>
-                <td>{new Date(movement.created_at).toLocaleDateString('en-GB')}</td>
-                <td>{supplierMap.get(movement.supplier_id)?.name ?? '-'}</td>
-                <td>{productMap.get(movement.product_id)?.name ?? 'Deleted product'}</td>
-                <td>{movement.quantity}</td>
-                <td>{money(movement.unit_cost ?? 0)}</td>
-                <td>{money(movement.quantity * Number(movement.unit_cost ?? 0))}</td>
-                <td>{movement.reason}</td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+      <div className="table-box">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Supplier</th>
+              <th>Product</th>
+              <th>Quantity</th>
+              <th>Cost / Unit</th>
+              <th>Total</th>
+              <th>Reference</th>
+            </tr>
+          </thead>
+          <tbody>
+            {purchases.length === 0 ? (
+              <tr><td colSpan="7">No purchases recorded yet.</td></tr>
+            ) : (
+              purchases.map(movement => (
+                <tr key={movement.id} className={oldIds.has(movement.id) ? undefined : 'cart-row-enter'}>
+                  <td>{new Date(movement.created_at).toLocaleDateString('en-GB')}</td>
+                  <td>{supplierMap.get(movement.supplier_id)?.name ?? '-'}</td>
+                  <td>{productMap.get(movement.product_id)?.name ?? 'Deleted product'}</td>
+                  <td>{movement.quantity}</td>
+                  <td>{money(movement.unit_cost ?? 0)}</td>
+                  <td>{money(movement.quantity * Number(movement.unit_cost ?? 0))}</td>
+                  <td>{movement.reason}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
     </section>
   )
 }

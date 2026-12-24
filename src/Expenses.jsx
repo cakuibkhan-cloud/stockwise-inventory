@@ -198,7 +198,7 @@ function Expenses({ expenses, loadError, isAdmin, onSaved }) {
           </ul>
         )}
 
-        <div className="exp-table">
+        <div className="exp-table table-box">
           <table>
             <thead>
               <tr>

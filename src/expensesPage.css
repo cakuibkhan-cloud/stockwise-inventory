@@ -35,7 +35,6 @@
 .exp-bar { height: 12px; border-radius: 4px; background: var(--surface-3); }
 .exp-bar i { display: block; height: 100%; min-width: 3px; border-radius: 4px; background: var(--bar); }
 
-.exp-table { overflow-x: auto; }
 .exp-table .exp-total td { font-weight: 700; }
 .exp-table .exp-delete { padding: 8px 14px; background: #dc2626; }
 

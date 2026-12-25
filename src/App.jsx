@@ -16,6 +16,7 @@ import SalesHistory from './SalesHistory'
 import Dashboard from './Dashboard'
 import { expiryState, isNonSale } from './stockStatus'
 import { printDocument, setShopDetails } from './receipt'
+import { isStaffEmail, toLoginEmail, toStoredPassword } from './staffLogin'
 import Settings from './Settings'
 import StaffSettings from './StaffSettings'
 import AuthLayout from './AuthLayout'
@@ -243,14 +244,18 @@ function App() {
 
       // Administrator uses their real email.
       // Staff use their username with the internal login domain.
-      const loginEmail = identifier.includes('@')
-        ? identifier
-        : `${identifier}@stockwise-login.example.com`
+      const loginEmail = toLoginEmail(identifier)
+      const isStaff = isStaffEmail(loginEmail)
 
-      const { error } = await supabase.auth.signInWithPassword({
+      let { error } = await supabase.auth.signInWithPassword({
         email: loginEmail,
-        password
+        password: isStaff ? toStoredPassword(password) : password
       })
+
+      // An older password of 6 or 7 characters may be saved exactly as typed
+      if (error && isStaff && [6, 7].includes(password.length)) {
+        ({ error } = await supabase.auth.signInWithPassword({ email: loginEmail, password }))
+      }
 
       if (error) {
         setLoginError('Login failed: ' + error.message)

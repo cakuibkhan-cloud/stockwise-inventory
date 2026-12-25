@@ -4,6 +4,7 @@ import ActionButton from './ActionButton'
 import { supabase } from './supabase'
 import MouseTrailSettings from './MouseTrailSettings'
 import { SETTINGS_TABS } from './settingsTabs'
+import { ADMIN_MIN, isStaffEmail, minLengthFor, toStoredPassword } from './staffLogin'
 import './settings.css'
 
 const ROLE_OPTIONS = [
@@ -122,7 +123,6 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
   // Load all users
   async function loadUsers() {
     setUsersLoading(true)
-    setUserMessage('')
 
     try {
       const result = await manageUsers({ action: 'list' })
@@ -221,7 +221,7 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
       return setPasswordMessage('Enter your current password.')
     }
 
-    if (next.length < 8) {
+    if (next.length < ADMIN_MIN) {
       return setPasswordMessage('Use at least 8 characters.')
     }
 
@@ -234,7 +234,7 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
 
     const check = await supabase.auth.signInWithPassword({
       email: userEmail,
-      password: current,
+      password: isStaffEmail(userEmail) ? toStoredPassword(current) : current,
     })
 
     if (check.error) {
@@ -275,8 +275,10 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
       )
     }
 
-    if (newUser.password.length < 8) {
-      return setUserMessage('Password must contain at least 8 characters.')
+    const minLength = minLengthFor(newUser.role)
+
+    if (newUser.password.length < minLength) {
+      return setUserMessage(`Password must contain at least ${minLength} characters.`)
     }
 
     setUserBusy(true)
@@ -286,7 +288,7 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
       const result = await manageUsers({
         action: 'create',
         username,
-        password: newUser.password,
+        password: toStoredPassword(newUser.password),
         role: newUser.role,
       })
 
@@ -322,6 +324,9 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
 
     if (!editingUser) return
 
+    const before = users.find(user => user.user_id === editingUser.user_id)
+    const becomesAdmin = editingUser.role === 'administrator' && before?.role !== 'administrator'
+
     setUserBusy(true)
     setUserMessage('')
 
@@ -334,7 +339,10 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
       })
 
       setEditingUser(null)
-      setUserMessage(result.message || 'User updated successfully.')
+      setUserMessage(
+        (result.message || 'User updated successfully.') +
+        (becomesAdmin ? ` This user is now an Administrator: reset their password to at least ${ADMIN_MIN} characters.` : '')
+      )
       await loadUsers()
     } catch (error) {
       setUserMessage('Unable to update user: ' + error.message)
@@ -349,8 +357,10 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
 
     if (!resetUser) return
 
-    if (resetPassword.length < 8) {
-      return setUserMessage('New password must contain at least 8 characters.')
+    const minLength = minLengthFor(resetUser.role)
+
+    if (resetPassword.length < minLength) {
+      return setUserMessage(`New password must contain at least ${minLength} characters.`)
     }
 
     setUserBusy(true)
@@ -360,7 +370,7 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
       const result = await manageUsers({
         action: 'reset_password',
         user_id: resetUser.user_id,
-        password: resetPassword,
+        password: toStoredPassword(resetPassword),
       })
 
       setResetUser(null)
@@ -582,8 +592,8 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
                   password: event.target.value,
                 }))
               }
-              placeholder="At least 8 characters"
-              minLength={8}
+              placeholder={`At least ${minLengthFor(newUser.role)} characters`}
+              minLength={minLengthFor(newUser.role)}
               required
             />
           </label>
@@ -616,7 +626,10 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
           <h4>Existing Users</h4>
 
           <ActionButton kind="refresh" small
-            onClick={loadUsers}
+            onClick={() => {
+              setUserMessage('')
+              loadUsers()
+            }}
             disabled={usersLoading || userBusy}
           >
             Refresh
@@ -740,7 +753,8 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
                     type="password"
                     value={resetPassword}
                     onChange={event => setResetPassword(event.target.value)}
-                    minLength={8}
+                    placeholder={`At least ${minLengthFor(user.role)} characters`}
+                    minLength={minLengthFor(user.role)}
                     required
                   />
                 </label>

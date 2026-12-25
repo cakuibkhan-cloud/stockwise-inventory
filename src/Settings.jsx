@@ -452,7 +452,8 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
     </label>
   )
 
-  // Common Administrator password field
+  // Common Administrator password field. "new-password" keeps the browser from
+  // filling in the saved login, also for the current password.
   const passwordField = (label, name, autoComplete) => (
     <label>
       {label}
@@ -540,7 +541,7 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
       {tab === 'password' && <div className="settings-box">
         <h3>Change your password</h3>
 
-        {passwordField('Current password', 'current', 'current-password')}
+        {passwordField('Current password', 'current', 'new-password')}
         {passwordField('New password', 'next', 'new-password')}
         {passwordField('Confirm new password', 'confirm', 'new-password')}
 

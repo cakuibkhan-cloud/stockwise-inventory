@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import ActionButton from './ActionButton'
 import { supabase } from './supabase'
 import { printDocument } from './receipt'
+import { flyFromBill, flyToBill } from './flyToBill'
 import './sales.css'
 
 function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
@@ -14,7 +15,9 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
   const [search, setSearch] = useState('')
   const [cart, setCart] = useState([])
   const [saving, setSaving] = useState(false)
-  const [removingId, setRemovingId] = useState(null)
+  // Product ids of the items that are flying to the bill or back right now
+  const [adding, setAdding] = useState([])
+  const [removing, setRemoving] = useState([])
   const [toast, setToast] = useState('')
   const billRef = useRef(null)
 
@@ -72,12 +75,35 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
     )
   }
 
-  function removeFromCart(productId) {
-    setRemovingId(productId)
-    setTimeout(() => {
-      setCart(current => current.filter(line => line.productId !== productId))
-      setRemovingId(null)
-    }, 320)
+  const countAdding = productId => adding.filter(id => id === productId).length
+  const isMoving = adding.length > 0 || removing.length > 0
+
+  // The item is put on the bill when the flying label arrives there
+  function addToCart(button, product) {
+    setAdding(current => [...current, product.id])
+
+    flyToBill(button, product.name, billRef.current, product.id, () => {
+      setAdding(current => current.toSpliced(current.indexOf(product.id), 1))
+      setCart(current =>
+        current.some(line => line.productId === product.id)
+          ? current.map(line =>
+              line.productId === product.id
+                ? { ...line, quantity: Math.min(product.quantity, line.quantity + 1) }
+                : line
+            )
+          : [...current, { productId: product.id, quantity: 1 }]
+      )
+    })
+  }
+
+  // The item leaves the bill when the flying label is back at the product
+  function removeFromCart(button, line) {
+    setRemoving(current => [...current, line.productId])
+
+    flyFromBill(button, line.name, line.productId, () => {
+      setCart(current => current.filter(item => item.productId !== line.productId))
+      setRemoving(current => current.filter(id => id !== line.productId))
+    })
   }
 
   async function completeSale() {
@@ -218,11 +244,11 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
             {visibleProducts.length === 0 && <p>No products found.</p>}
             {visibleProducts.map(product => {
               const inCart = quantityInCart(product.id)
-              const left = product.quantity - inCart
+              const left = product.quantity - inCart - countAdding(product.id)
               const price = saleType === 'wholesale' ? product.wholesale_price : product.price
 
               return (
-                <div key={product.id} className="pos-box pos-card">
+                <div key={product.id} data-card={product.id} className="pos-box pos-card">
                   <div className="pos-card-top">
                     {product.category && (
   <span className={'pos-cat cat-' + (categoryNames.indexOf(product.category) % 8)}>
@@ -242,8 +268,8 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
                       </small>
                     </div>
                     <ActionButton kind="add" small
-                      disabled={left <= 0 || saving}
-                      onClick={() => setLineQuantity(product, inCart + 1)}
+                      disabled={left <= 0 || saving || removing.includes(product.id)}
+                      onClick={event => addToCart(event.currentTarget, product)}
                     >
                       Add
                     </ActionButton>
@@ -254,7 +280,7 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
           </div>
 
           {/* On small screens the bill is below the products */}
-          {cartLines.length > 0 && (
+          {(cartLines.length > 0 || adding.length > 0) && (
             <div className="pos-bill-bar">
               <span>
                 <small>{itemText}</small>
@@ -307,7 +333,7 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
               const product = productMap.get(line.productId)
 
               return (
-                <div key={line.productId} className={'pos-line ' + (removingId === line.productId ? 'cart-row-exit' : 'cart-row-enter')}>
+                <div key={line.productId} data-product={line.productId} className={'pos-line ' + (removing.includes(line.productId) ? 'cart-row-exit' : 'cart-row-enter')}>
                   <div className="pos-line-name">
                     <strong>{line.name}</strong>
                     <small className={line.missingPrice ? 'pos-red' : ''}>
@@ -327,7 +353,7 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
                     <button type="button" aria-label="Increase" disabled={line.quantity >= product.quantity} onClick={() => setLineQuantity(product, line.quantity + 1)}>+</button>
                   </div>
                   <b className="pos-line-amount">{money(line.amount)}</b>
-                  <button type="button" className="pos-remove" aria-label="Remove" onClick={() => removeFromCart(line.productId)}>×</button>
+                  <button type="button" className="pos-remove" aria-label="Remove" disabled={saving || countAdding(line.productId) > 0 || removing.includes(line.productId)} onClick={event => removeFromCart(event.currentTarget, line)}>×</button>
                 </div>
               )
             })}
@@ -376,7 +402,7 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
               type="button"
               className="pos-complete"
               onClick={completeSale}
-              disabled={saving || removingId !== null || cartLines.length === 0}
+              disabled={saving || isMoving || cartLines.length === 0}
             >
               {saving ? 'Saving...' : 'Complete Sale & Print Receipt'}
             </button>

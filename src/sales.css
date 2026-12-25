@@ -77,7 +77,8 @@
 
 /* Cart lines: enter and remove */
 .pos .pos-line.cart-row-enter { animation: cartIn calc(var(--dur) * 2.2) var(--ease) backwards; }
-.pos .pos-line.cart-row-exit { animation: cartOut var(--dur-fast) ease-in forwards; pointer-events: none; }
+/* 550ms is FLY_TIME in flyToBill.js: the line is gone when the label lands */
+.pos .pos-line.cart-row-exit { animation: cartOut 550ms ease-in forwards; pointer-events: none; }
 
 /* Low stock badge glows */
 .pos .pos-stock.low { animation: amberGlow 2.2s ease-in-out infinite; }
@@ -176,3 +177,21 @@
   .pos-line-amount { margin-left: auto; }
   .pos-discount span { flex-basis: 100%; }
 }
+
+/* The label that flies to the bill, or back when an item is removed (flyToBill.js) */
+.fly-item { position: fixed; z-index: 1050; width: 0; height: 0; pointer-events: none; }
+.fly-item span {
+  position: absolute;
+  max-width: 180px;
+  padding: 8px 14px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: 0 8px 22px rgb(37 99 235 / 0.5);
+}
+.fly-item.returning span { background: #dc2626; box-shadow: 0 8px 22px rgb(220 38 38 / 0.45); }

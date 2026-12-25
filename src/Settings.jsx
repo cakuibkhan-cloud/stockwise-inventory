@@ -3,21 +3,13 @@ import { useEffect, useState } from 'react'
 import ActionButton from './ActionButton'
 import { supabase } from './supabase'
 import MouseTrailSettings from './MouseTrailSettings'
+import { SETTINGS_TABS } from './settingsTabs'
 import './settings.css'
 
 const ROLE_OPTIONS = [
   { value: 'administrator', label: 'Administrator' },
   { value: 'stock_operator', label: 'Stock Operator' },
   { value: 'viewer', label: 'Viewer' },
-]
-
-const TABS = [
-  { view: 'shop', label: 'Shop Details' },
-  { view: 'alerts', label: 'Alert Limits' },
-  { view: 'users', label: 'Users' },
-  { view: 'password', label: 'My Password' },
-  { view: 'appearance', label: 'Appearance' },
-  { view: 'trail', label: 'Mouse Trail' },
 ]
 
 function roleLabel(role) {
@@ -467,7 +459,7 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
   return (
     <section className="settings">
       <nav className="page-tabs" aria-label="Settings">
-        {TABS.map(item => (
+        {SETTINGS_TABS.map(item => (
           <button
             key={item.view}
             type="button"

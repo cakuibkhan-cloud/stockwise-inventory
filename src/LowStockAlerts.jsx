@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
+import Locked from './Locked'
+import { VIEW_ONLY } from './lockReasons'
 import { Bell, X } from 'lucide-react'
 import { listProblems } from './stockStatus'
 import './alerts.css'
@@ -154,7 +156,7 @@ function LowStockAlerts({ products, limit, expiryDays = 90, onRestock, onSeeAll 
                     </small>
                   </div>
                   <span className={'badge badge-' + item.tone}>{item.status}</span>
-                  {onRestock && item.product.quantity <= limit && (
+                  {item.product.quantity <= limit && (onRestock ? (
                     <button
                       type="button"
                       aria-label={'Restock ' + item.product.name}
@@ -165,7 +167,11 @@ function LowStockAlerts({ products, limit, expiryDays = 90, onRestock, onSeeAll 
                     >
                       Restock
                     </button>
-                  )}
+                  ) : (
+                    <Locked reason={VIEW_ONLY}>
+                      <button type="button" aria-label={'Restock ' + item.product.name} disabled>Restock</button>
+                    </Locked>
+                  ))}
                 </li>
               ))}
             </ul>

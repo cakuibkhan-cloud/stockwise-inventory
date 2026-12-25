@@ -11,7 +11,7 @@ const money = value =>
   'Rs. ' + Number(value).toLocaleString('en-PK', { maximumFractionDigits: 2 })
 const todayKey = () => new Date().toLocaleDateString('en-CA')
 
-function Expenses({ expenses, loadError, isAdmin, onSaved }) {
+function Expenses({ expenses, loadError, deleteLock, onSaved }) {
   const [date, setDate] = useState(todayKey)
   const [category, setCategory] = useState('')
   const [amount, setAmount] = useState('')
@@ -210,12 +210,12 @@ function Expenses({ expenses, loadError, isAdmin, onSaved }) {
                 <th>Bill No.</th>
                 <th>Paid By</th>
                 <th>Added By</th>
-                {isAdmin && <th>Actions</th>}
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {shown.length === 0 ? (
-                <tr><td colSpan={isAdmin ? 8 : 7}>No expenses for this choice.</td></tr>
+                <tr><td colSpan="8">No expenses for this choice.</td></tr>
               ) : (
                 <>
                   {shown.map(expense => (
@@ -227,19 +227,17 @@ function Expenses({ expenses, loadError, isAdmin, onSaved }) {
                       <td>{expense.bill_no || '-'}</td>
                       <td>{expense.paid_by}</td>
                       <td>{expense.recorded_by ? expense.recorded_by.split('@')[0] : '-'}</td>
-                      {isAdmin && (
-                        <td>
-                          <ActionButton kind="delete" small onClick={() => deleteExpense(expense)}>
-                            Delete
-                          </ActionButton>
-                        </td>
-                      )}
+                      <td>
+                        <ActionButton kind="delete" small locked={deleteLock} onClick={() => deleteExpense(expense)}>
+                          Delete
+                        </ActionButton>
+                      </td>
                     </tr>
                   ))}
                   <tr className="exp-total">
                     <td colSpan="2">Total</td>
                     <td>{money(totalOf(shown))}</td>
-                    <td colSpan={isAdmin ? 5 : 4}></td>
+                    <td colSpan="5"></td>
                   </tr>
                 </>
               )}

@@ -1,6 +1,7 @@
 
 import { useState } from 'react'
 import ActionButton from './ActionButton'
+import { VIEW_ONLY } from './lockReasons'
 import { supabase } from './supabase'
 import { printStatementDocument } from './receipt'
 
@@ -190,7 +191,7 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
       <h2>Customer Accounts</h2>
       <p>Total owed by customers: <strong>{money(totalOwed)}</strong></p>
 
-      {canOperate && <form onSubmit={addCustomer}>
+      {canOperate ? <form onSubmit={addCustomer}>
         <input
           type="text"
           placeholder="Customer name"
@@ -211,7 +212,7 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
           onChange={event => setAddress(event.target.value)}
         />
         <ActionButton kind="add" type="submit">Add Customer</ActionButton>
-      </form>}
+      </form> : <ActionButton kind="add" locked={VIEW_ONLY}>Add Customer</ActionButton>}
 
       <h3>Customers</h3>
 
@@ -238,11 +239,9 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
                 <div className={'balance-fill fill-' + color} style={{ width: Math.min(100, Math.max(0, used)) + '%' }} />
               </div>
               <div className="card-actions">
-                {canOperate && (
-                  <ActionButton kind="pay" small onClick={() => { setPaymentFor(customer); setLedgerFor(null) }}>
-                    Receive Payment
-                  </ActionButton>
-                )}
+                <ActionButton kind="pay" small locked={canOperate ? '' : VIEW_ONLY} onClick={() => { setPaymentFor(customer); setLedgerFor(null) }}>
+                  Receive Payment
+                </ActionButton>
                 <ActionButton kind="view" small onClick={() => { setLedgerFor(customer); setPaymentFor(null) }}>
                   Ledger
                 </ActionButton>

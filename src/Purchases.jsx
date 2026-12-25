@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import ActionButton from './ActionButton'
+import { VIEW_ONLY } from './lockReasons'
 import { supabase } from './supabase'
 
 function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, initialProductId = '' }) {
@@ -101,7 +102,7 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
     <section className="products form-section">
       <h2>Purchases from Suppliers</h2>
 
-      {canOperate && (<>
+      {canOperate ? (<>
       <h3>Add a supplier</h3>
       <form onSubmit={addSupplier}>
         <input
@@ -170,7 +171,12 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
         </ActionButton>
       </form>
 
-      </>)}
+      </>) : (
+        <div className="btn-row">
+          <ActionButton kind="add" locked={VIEW_ONLY}>Add Supplier</ActionButton>
+          <ActionButton kind="save" locked={VIEW_ONLY}>Record Purchase</ActionButton>
+        </div>
+      )}
 
       <h3>Suppliers</h3>
       <div className="table-box">

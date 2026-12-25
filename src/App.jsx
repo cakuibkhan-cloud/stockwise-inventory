@@ -5,6 +5,7 @@ import './App.css'
 import './responsive.css'
 import './animations.css'
 import Sidebar from './Sidebar'
+import { ADMIN_ONLY, VIEW_ONLY } from './lockReasons'
 import Reports from './Reports'
 import Sales from './Sales'
 import Returns from './Returns'
@@ -16,6 +17,7 @@ import Dashboard from './Dashboard'
 import { expiryState, isNonSale } from './stockStatus'
 import { printDocument, setShopDetails } from './receipt'
 import Settings from './Settings'
+import StaffSettings from './StaffSettings'
 import AuthLayout from './AuthLayout'
 import Expenses from './Expenses'
 import ThemeToggle from './ThemeToggle'
@@ -295,6 +297,11 @@ function App() {
   async function handlePasswordReset(event) {
     event.preventDefault()
     setResetMessage('')
+
+    if (session && !isAdmin) {
+      setResetMessage('Only the Administrator can change passwords.')
+      return
+    }
 
     if (newPassword.length < 6) {
       setResetMessage('Password must be at least 6 characters.')
@@ -938,20 +945,31 @@ function App() {
     return true
   })
 
+  // Why this role may not use something. Empty means allowed.
+  const operateLock = canOperate ? '' : VIEW_ONLY
+  const adminLock = isAdmin ? '' : ADMIN_ONLY
+
   const menuItems = [
     'Dashboard',
     'Products',
     'Categories',
-    ...(canOperate ? ['Sales'] : []),
+    'Sales',
     'Sales History',
-    ...(canOperate ? ['Returns'] : []),
+    'Returns',
     'Customers',
     'Purchases',
-    ...(canOperate ? ['Expenses'] : []),
+    'Expenses',
     'Stock Adjustments',
     'Reports',
-    ...(isAdmin ? ['Settings'] : [])
+    'Settings'
   ]
+
+  // Everyone sees all pages in the menu; these cannot be opened by every role
+  const pageLocks = {
+    Sales: operateLock,
+    Returns: operateLock,
+    Expenses: operateLock
+  }
 
   const authTheme = { theme, onThemeChange: setTheme }
 
@@ -960,7 +978,32 @@ function App() {
     return <AuthLayout {...authTheme} title="One moment" text="Checking your login..." />
   }
 
-  // Password reset screen
+  // Password reset screen. Only an Administrator may use the emailed link;
+  // staff passwords are changed by the Administrator in Settings.
+  if (isResettingPassword && session && roleLoading) {
+    return <AuthLayout {...authTheme} title="One moment" text="Checking your account permissions..." />
+  }
+
+  if (isResettingPassword && session && !isAdmin) {
+    return (
+      <AuthLayout
+        {...authTheme}
+        title="Password not changed"
+        text={roleError || 'Only the Administrator can change passwords. Please ask them to set a new one for you.'}
+      >
+        <button
+          type="button"
+          onClick={async () => {
+            await handleLogout()
+            setIsResettingPassword(false)
+          }}
+        >
+          Sign out
+        </button>
+      </AuthLayout>
+    )
+  }
+
   if (isResettingPassword) {
     return (
       <AuthLayout {...authTheme} title="Set a new password" text="Enter your new password below.">
@@ -1059,7 +1102,7 @@ function App() {
   }
 
   // Leave a page that this role is not allowed to use
-  if (!menuItems.includes(activePage)) {
+  if (pageLocks[activePage]) {
     setActivePage('Dashboard')
   }
 
@@ -1068,10 +1111,9 @@ function App() {
     <div className="app">
       <Sidebar
         items={menuItems}
+        locks={pageLocks}
         active={activePage}
         onSelect={item => {
-          if (item === 'Settings' && !isAdmin) return
-
           setActivePage(item)
 
           setRestock(current => ({ ...current, productId: '' }))
@@ -1096,7 +1138,7 @@ function App() {
               {activePage === 'Purchases' && 'Record stock bought from suppliers.'}
               {activePage === 'Expenses' && 'Rent, electricity, salaries and other shop bills.'}
               {activePage === 'Stock Adjustments' && 'Correct stock and review every stock change.'}
-              {activePage === 'Settings' && 'Manage your shop settings and users.'}
+              {activePage === 'Settings' && (isAdmin ? 'Manage your shop settings and users.' : 'Choose your mouse trail.')}
             </p>
             <small style={{ color: 'var(--muted)' }}>
               Signed in as: {session?.user?.email} ({userRole.replace('_', ' ')})
@@ -1250,8 +1292,8 @@ function App() {
               <section className="products">
                 <div className="list-head">
                   <h2>Products Inventory</h2>
-                  {canOperate && !showForm && (
-                    <ActionButton kind="add"
+                  {!showForm && (
+                    <ActionButton kind="add" locked={operateLock}
                       onClick={() => {
                         resetForm()
                         setShowForm(true)
@@ -1309,20 +1351,20 @@ function App() {
                         <th>Batch / Expiry</th>
                         <th>Value</th>
                         <th>Status</th>
-                        {canOperate && <th>Actions</th>}
+                        <th>Actions</th>
                       </tr>
                     </thead>
 
                     <tbody>
                       {products.length === 0 ? (
                         <tr>
-                          <td colSpan={canOperate ? 9 : 8}>
+                          <td colSpan="9">
                             No products added yet.
                           </td>
                         </tr>
                       ) : filteredProducts.length === 0 ? (
                         <tr>
-                          <td colSpan={canOperate ? 9 : 8}>
+                          <td colSpan="9">
                             No matching products found.
                           </td>
                         </tr>
@@ -1389,29 +1431,25 @@ function App() {
                               </div>
                             </td>
 
-                            {canOperate && (
-                              <td>
-                                <div className="btn-row">
-                                  <ActionButton kind="edit" small
-                                    onClick={() => editProduct(product)}
-                                    aria-label={`Edit ${product.name}`}
-                                    title="Edit product"
-                                  >
-                                    Edit
-                                  </ActionButton>
+                            <td>
+                              <div className="btn-row">
+                                <ActionButton kind="edit" small locked={operateLock}
+                                  onClick={() => editProduct(product)}
+                                  aria-label={`Edit ${product.name}`}
+                                  title="Edit product"
+                                >
+                                  Edit
+                                </ActionButton>
 
-                                  {isAdmin && (
-                                    <ActionButton kind="delete" small
-                                      onClick={() => deleteProduct(product)}
-                                      aria-label={`Delete ${product.name}`}
-                                      title="Delete product"
-                                    >
-                                      Delete
-                                    </ActionButton>
-                                  )}
-                                </div>
-                              </td>
-                            )}
+                                <ActionButton kind="delete" small locked={adminLock}
+                                  onClick={() => deleteProduct(product)}
+                                  aria-label={`Delete ${product.name}`}
+                                  title="Delete product"
+                                >
+                                  Delete
+                                </ActionButton>
+                              </div>
+                            </td>
                           </tr>
                         ))
                       )}
@@ -1488,7 +1526,10 @@ function App() {
               )}
 
               {!canOperate && (
-                <p>You have read-only access to stock movement history.</p>
+                <>
+                  <p>You have read-only access to stock movement history.</p>
+                  <ActionButton kind="save" locked={operateLock}>Save Adjustment</ActionButton>
+                </>
               )}
 
               <h3>Stock Movement History</h3>
@@ -1595,7 +1636,7 @@ function App() {
             <section className="products form-section">
               <h2>Categories Management</h2>
 
-              {canOperate && (
+              {canOperate ? (
                 <form
                   onSubmit={event => {
                     event.preventDefault()
@@ -1612,6 +1653,8 @@ function App() {
 
                   <ActionButton kind="add" type="submit">Add Category</ActionButton>
                 </form>
+              ) : (
+                <ActionButton kind="add" locked={operateLock}>Add Category</ActionButton>
               )}
 
               <h3>Available Categories</h3>
@@ -1622,14 +1665,14 @@ function App() {
                     <tr>
                       <th>Category Name</th>
                       <th>Products</th>
-                      {canOperate && <th>Actions</th>}
+                      <th>Actions</th>
                     </tr>
                   </thead>
 
                   <tbody>
                     {categories.length === 0 ? (
                       <tr>
-                        <td colSpan={canOperate ? 3 : 2}>
+                        <td colSpan="3">
                           No categories added yet.
                         </td>
                       </tr>
@@ -1660,41 +1703,37 @@ function App() {
                             {products.filter(product => product.category === item.name).length}
                           </td>
 
-                          {canOperate && (
-                            <td>
-                              {editingCategory === item.id ? (
-                                <div className="btn-row">
-                                  <ActionButton kind="save" small
-                                    onClick={() => saveCategory(item)}
-                                  >
-                                    Save
-                                  </ActionButton>
+                          <td>
+                            {editingCategory === item.id ? (
+                              <div className="btn-row">
+                                <ActionButton kind="save" small
+                                  onClick={() => saveCategory(item)}
+                                >
+                                  Save
+                                </ActionButton>
 
-                                  <ActionButton kind="cancel" small
-                                    onClick={cancelEditCategory}
-                                  >
-                                    Cancel
-                                  </ActionButton>
-                                </div>
-                              ) : (
-                                <div className="btn-row">
-                                  <ActionButton kind="edit" small
-                                    onClick={() => startEditCategory(item)}
-                                  >
-                                    Edit
-                                  </ActionButton>
+                                <ActionButton kind="cancel" small
+                                  onClick={cancelEditCategory}
+                                >
+                                  Cancel
+                                </ActionButton>
+                              </div>
+                            ) : (
+                              <div className="btn-row">
+                                <ActionButton kind="edit" small locked={operateLock}
+                                  onClick={() => startEditCategory(item)}
+                                >
+                                  Edit
+                                </ActionButton>
 
-                                  {isAdmin && (
-                                    <ActionButton kind="delete" small
-                                      onClick={() => deleteCategory(item)}
-                                    >
-                                      Delete
-                                    </ActionButton>
-                                  )}
-                                </div>
-                              )}
-                            </td>
-                          )}
+                                <ActionButton kind="delete" small locked={adminLock}
+                                  onClick={() => deleteCategory(item)}
+                                >
+                                  Delete
+                                </ActionButton>
+                              </div>
+                            )}
+                          </td>
                         </tr>
                       ))
                     )}
@@ -1770,7 +1809,7 @@ function App() {
             <Expenses
               expenses={expenses}
               loadError={expensesError}
-              isAdmin={isAdmin}
+              deleteLock={adminLock}
               onSaved={loadExpenses}
             />
           )}
@@ -1785,6 +1824,8 @@ function App() {
               expenses={canOperate && !expensesError ? expenses : null}
             />
           )}
+
+          {activePage === 'Settings' && !isAdmin && <StaffSettings />}
 
           {activePage === 'Settings' && isAdmin && (
             <Settings

@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef } from 'react'
-import { Boxes } from 'lucide-react'
+import { Boxes, Lock } from 'lucide-react'
 import { MenuIcon } from './icons'
 import './sidebar.css'
+import './locked.css'
 
 // Which movement the icon makes when the mouse is on it or it is selected
 const MOVES = {
@@ -15,7 +16,7 @@ const MOVES = {
   Reports: 'grow'
 }
 
-function Sidebar({ items, active, onSelect }) {
+function Sidebar({ items, locks, active, onSelect }) {
   const navRef = useRef(null)
   const markerRef = useRef(null)
 
@@ -55,13 +56,18 @@ function Sidebar({ items, active, onSelect }) {
         {items.map((item, index) => (
           <p
             key={item}
-            className={active === item ? 'active' : ''}
+            className={active === item ? 'active' : locks[item] ? 'locked-page' : ''}
+            title={locks[item] || undefined}
+            aria-disabled={locks[item] ? true : undefined}
             data-move={MOVES[item] || 'swing'}
             style={{ '--i': index }}
-            onClick={() => onSelect(item)}
+            onClick={() => {
+              if (!locks[item]) onSelect(item)
+            }}
           >
             <MenuIcon name={item} />
             {item}
+            {locks[item] && <Lock className="page-lock" aria-hidden="true" />}
           </p>
         ))}
       </nav>

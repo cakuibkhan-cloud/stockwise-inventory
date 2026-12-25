@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { buildDashboard } from './dashboardData'
 import { expensesIn, totalOf } from './expenseData'
+import Locked from './Locked'
+import { VIEW_ONLY } from './lockReasons'
 import './dashboard.css'
 
 const SHOWN_PROBLEMS = 5
@@ -82,6 +84,13 @@ function SalesChart({ days }) {
   )
 }
 
+const ACTIONS = [
+  ['New sale', 'Sales'],
+  ['Receive payment', 'Customers'],
+  ['Record purchase', 'Purchases'],
+  ['Add expense', 'Expenses']
+]
+
 function Dashboard({ products, stockMovements, payments, customers, lowStockLimit, expiryDays, canOperate, expenses, onOpen }) {
   const {
     today, latestSales, problems, days, week, weekBefore, split, categories, topSellers, shop
@@ -99,14 +108,19 @@ function Dashboard({ products, stockMovements, payments, customers, lowStockLimi
 
   return (
     <div className="dash">
-      {canOperate && (
-        <div className="dash-actions">
-          <button type="button" onClick={() => onOpen('Sales')}>New sale</button>
-          <button type="button" className="plain" onClick={() => onOpen('Customers')}>Receive payment</button>
-          <button type="button" className="plain" onClick={() => onOpen('Purchases')}>Record purchase</button>
-          <button type="button" className="plain" onClick={() => onOpen('Expenses')}>Add expense</button>
-        </div>
-      )}
+      <div className="dash-actions">
+        {ACTIONS.map(([label, page], index) => {
+          const look = index === 0 ? undefined : 'plain'
+
+          return canOperate ? (
+            <button key={page} type="button" className={look} onClick={() => onOpen(page)}>{label}</button>
+          ) : (
+            <Locked key={page} reason={VIEW_ONLY}>
+              <button type="button" className={look} disabled>{label}</button>
+            </Locked>
+          )
+        })}
+      </div>
 
       <section className="dash-today" aria-label="Today">
         <div>

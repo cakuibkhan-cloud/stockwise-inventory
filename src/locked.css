@@ -1,0 +1,29 @@
+/* Buttons this role may see but not use. The box stays in place while the
+   button moves, so the button does not jump back under the mouse. */
+.locked { display: inline-flex; cursor: not-allowed; }
+.locked > button {
+  flex: 1;
+  pointer-events: none;
+  opacity: 0.5;
+  transform: translateY(var(--move, 0));
+  transition: transform 220ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.locked:hover > button { position: relative; z-index: 1; }
+
+.sidebar nav p.locked-page { cursor: not-allowed; color: #8492a8; }
+.sidebar nav p.locked-page .page-lock { flex: none; width: 14px; height: 14px; margin-left: auto; }
+@media (hover: hover) {
+  .sidebar nav p.locked-page:hover { padding-left: 14px; background: none; color: #8492a8; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .locked > button { transform: none; }
+}
+
+.form-section .locked + h3, .form-section .btn-row + h3 { margin-top: 26px; }
+
+/* The message must not cover buttons on small screens */
+.lock-note { pointer-events: none; }
+
+.card-actions .locked { grid-column: 1 / -1; }
+.form-section > p + .locked { margin-top: 14px; }

@@ -8,7 +8,7 @@ const number = value => Number(value).toLocaleString('en-PK')
 const count = (value, word) => `${number(value)} ${word}${value === 1 ? '' : 's'}`
 
 // Totals of the stock in the shop right now (top of the Reports page)
-function StockTotals({ products, lowStockLimit, expiryDays, category, onCategoryChange }) {
+function StockTotals({ products, lowStockLimit, expiryDays, category, onCategoryChange, showCost, showProfit }) {
   const [openList, setOpenList] = useState(null)
 
   const names = [...new Set(products.map(product => product.category).filter(Boolean))].sort()
@@ -40,7 +40,18 @@ function StockTotals({ products, lowStockLimit, expiryDays, category, onCategory
         </label>
       </div>
 
-      <dl className="st-main">
+      <dl className={showCost ? 'st-main st-cost' : 'st-main'}>
+        {showCost && (
+          <div>
+            <dt>Stock value (purchase price)</dt>
+            <dd>{money(totals.purchase)}</dd>
+            {totals.noPurchasePrice > 0 && (
+              <dd className="st-note">
+                Leaves out {count(totals.noPurchasePrice, 'product')} with no purchase price
+              </dd>
+            )}
+          </div>
+        )}
         <div className="st-value">
           <dt>Stock value (retail price)</dt>
           <dd>{money(totals.retail)}</dd>
@@ -54,6 +65,12 @@ function StockTotals({ products, lowStockLimit, expiryDays, category, onCategory
             </dd>
           )}
         </div>
+        {showCost && showProfit && (
+          <div>
+            <dt>Profit if all is sold at retail price</dt>
+            <dd>{money(totals.expectedProfit)}</dd>
+          </div>
+        )}
         <div>
           <dt>Units in stock</dt>
           <dd>{number(totals.units)}</dd>
@@ -114,6 +131,7 @@ function StockTotals({ products, lowStockLimit, expiryDays, category, onCategory
                 <th>Category</th>
                 <th>Products</th>
                 <th>Units</th>
+                {showCost && <th>Value (purchase)</th>}
                 <th>Value (retail)</th>
                 <th>Value (wholesale)</th>
                 <th>Expired</th>
@@ -123,7 +141,7 @@ function StockTotals({ products, lowStockLimit, expiryDays, category, onCategory
           </thead>
           <tbody>
             {rows.length === 0 && (
-              <tr><td colSpan={open ? 5 : 7}>{open ? 'No products here.' : 'No products yet.'}</td></tr>
+              <tr><td colSpan={open ? 5 : showCost ? 8 : 7}>{open ? 'No products here.' : 'No products yet.'}</td></tr>
             )}
 
             {open
@@ -141,6 +159,7 @@ function StockTotals({ products, lowStockLimit, expiryDays, category, onCategory
                     <td>{row.name}</td>
                     <td>{number(row.products)}</td>
                     <td>{number(row.units)}</td>
+                    {showCost && <td>{money(row.purchase)}</td>}
                     <td>{money(row.retail)}</td>
                     <td>{money(row.wholesale)}</td>
                     <td>{money(row.expired.retail)}</td>
@@ -159,6 +178,7 @@ function StockTotals({ products, lowStockLimit, expiryDays, category, onCategory
                 <td>Total</td>
                 <td>{number(totals.products)}</td>
                 <td>{number(totals.units)}</td>
+                {showCost && <td>{money(totals.purchase)}</td>}
                 <td>{money(totals.retail)}</td>
                 <td>{money(totals.wholesale)}</td>
                 <td>{money(totals.expired.retail)}</td>

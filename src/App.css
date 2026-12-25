@@ -348,3 +348,14 @@ header h1 {
   .page-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .page-tabs button { padding: 10px 6px; }
 }
+
+/* Forms with a name above every field */
+.labelled-form label { display: grid; align-content: start; gap: 6px; color: var(--ink-2); font-size: 13px; font-weight: 600; text-align: left; }
+
+/* Ten columns next to the side menu */
+@media (min-width: 901px) and (max-width: 1500px) {
+  .animate-in .product-table th, .animate-in .product-table td { padding-left: 8px; padding-right: 8px; }
+  .animate-in .product-table th { font-size: 11px; letter-spacing: 0; }
+  .product-table .btn-row { gap: 6px; }
+  .product-table button.btn.btn.btn-small { padding: 7px 9px; }
+}

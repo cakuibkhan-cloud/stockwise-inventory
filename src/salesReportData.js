@@ -1,3 +1,5 @@
+import { isNonSale } from './stockStatus'
+
 // Choices in the "Report for" list of the Export button
 export const PAGE_FILTERS = 'This tab, as shown'
 export const REPORT_CHOICES = [
@@ -60,6 +62,24 @@ function getPeriodKey(dateString, period) {
   return date.toLocaleDateString('en-CA')
 }
 
+// The purchase price of what was sold. Sales saved without one are counted
+// apart, so that they do not look like pure profit.
+function addCost(group, movement, price) {
+  if (movement.type === 'Stock In' || isNonSale(movement)) return
+
+  const sign = movement.type === 'Return' ? -1 : 1
+
+  if (movement.unit_cost == null) {
+    group.unknownSales += sign * movement.quantity * price
+  } else if (movement.return_condition !== 'Damaged') {
+    // Damaged goods cannot be sold again, so their cost stays
+    group.cost += sign * movement.quantity * Number(movement.unit_cost)
+  }
+}
+
+export const profitOf = row =>
+  row.stockOutValue - row.refundValue - row.unknownSales - row.cost
+
 export function formatPeriodLabel(key, period) {
   if (period === 'Monthly') {
     const [year, month] = key.split('-').map(Number)
@@ -76,6 +96,7 @@ export function formatPeriodLabel(key, period) {
 
 function addToGroup(group, movement, price) {
   group.movements += 1
+  addCost(group, movement, price)
 
   if (movement.type === 'Stock In') {
     group.stockIn += movement.quantity
@@ -96,14 +117,17 @@ export function sumRows(rows) {
       returned: totals.returned + row.returned,
       movements: totals.movements + row.movements,
       stockOutValue: totals.stockOutValue + row.stockOutValue,
-      refundValue: totals.refundValue + row.refundValue
+      refundValue: totals.refundValue + row.refundValue,
+      cost: totals.cost + row.cost,
+      unknownSales: totals.unknownSales + row.unknownSales
     }),
-    { stockIn: 0, stockOut: 0, returned: 0, movements: 0, stockOutValue: 0, refundValue: 0 }
+    emptyRow()
   )
 }
 
 const emptyRow = () => ({
-  stockIn: 0, stockOut: 0, returned: 0, movements: 0, stockOutValue: 0, refundValue: 0
+  stockIn: 0, stockOut: 0, returned: 0, movements: 0, stockOutValue: 0, refundValue: 0,
+  cost: 0, unknownSales: 0
 })
 
 const priceOf = (movement, product) => Number(movement.unit_price ?? (product ? product.price : 0))
@@ -145,6 +169,13 @@ export function groupByProduct(movements, productMap) {
 // The two tables in the form that the Export button needs
 const column = (title, type = 'text') => ({ title, type })
 
+const PROFIT_COLUMNS = [column('Cost of goods', 'money'), column('Profit', 'money')]
+const profitFigures = row => [row.cost, profitOf(row)]
+
+const costNote = (note, totals) => totals.unknownSales === 0
+  ? note
+  : `${note}. Profit leaves out net sales of Rs. ${totals.unknownSales.toLocaleString('en-PK')} with no purchase price`
+
 const COLUMNS = [
   column('Stock in (units)', 'number'), column('Stock out (units)', 'number'),
   column('Returned (units)', 'number'), column('Movements', 'number'),
@@ -156,24 +187,30 @@ const figures = row => [
   row.stockOutValue, row.refundValue, row.stockOutValue - row.refundValue
 ]
 
-export function periodSection(rows, period, note) {
+export function periodSection(rows, period, note, showProfit) {
+  const totals = sumRows(rows)
+  const more = row => showProfit ? profitFigures(row) : []
+
   return {
     sheet: `${period} sales`,
     title: `${period} sales and stock movements`,
-    note,
-    columns: [column('Period'), ...COLUMNS],
-    rows: rows.map(row => [formatPeriodLabel(row.key, period), ...figures(row)]),
-    total: ['Total', ...figures(sumRows(rows))]
+    note: showProfit ? costNote(note, totals) : note,
+    columns: [column('Period'), ...COLUMNS, ...(showProfit ? PROFIT_COLUMNS : [])],
+    rows: rows.map(row => [formatPeriodLabel(row.key, period), ...figures(row), ...more(row)]),
+    total: ['Total', ...figures(totals), ...more(totals)]
   }
 }
 
-export function productSection(rows, note) {
+export function productSection(rows, note, showProfit) {
+  const totals = sumRows(rows)
+  const more = row => showProfit ? profitFigures(row) : []
+
   return {
     sheet: 'Sales by product',
     title: 'Sales and stock movements by product',
-    note,
-    columns: [column('Product'), column('Category'), ...COLUMNS, column('Current stock', 'number')],
-    rows: rows.map(row => [row.name, row.category || '-', ...figures(row), row.currentStock]),
-    total: ['Total', '', ...figures(sumRows(rows)), '']
+    note: showProfit ? costNote(note, totals) : note,
+    columns: [column('Product'), column('Category'), ...COLUMNS, ...(showProfit ? PROFIT_COLUMNS : []), column('Current stock', 'number')],
+    rows: rows.map(row => [row.name, row.category || '-', ...figures(row), ...more(row), row.currentStock]),
+    total: ['Total', '', ...figures(totals), ...more(totals), '']
   }
 }

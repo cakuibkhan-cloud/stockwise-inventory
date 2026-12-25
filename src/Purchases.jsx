@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import ActionButton from './ActionButton'
 import { VIEW_ONLY } from './lockReasons'
+import { confirmPrices } from './productCost'
 import { supabase } from './supabase'
 
 function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, initialProductId = '' }) {
@@ -9,7 +10,10 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
   const [supplierId, setSupplierId] = useState('')
   const [productId, setProductId] = useState(initialProductId)
   const [quantity, setQuantity] = useState('')
-  const [unitCost, setUnitCost] = useState('')
+  const firstProduct = products.find(product => String(product.id) === String(initialProductId))
+  const [unitCost, setUnitCost] = useState(firstProduct?.purchase_price ?? '')
+  const [salePrice, setSalePrice] = useState(firstProduct?.price ?? '')
+  const [wholesalePrice, setWholesalePrice] = useState(firstProduct?.wholesale_price ?? '')
   const [reference, setReference] = useState('')
   const [saving, setSaving] = useState(false)
   // Rows that existed when the tab opened; later ones get the slide-in
@@ -61,6 +65,16 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
     setSupplierPhone('')
   }
 
+  // Shows the prices the product has now
+  function chooseProduct(id) {
+    const product = productMap.get(Number(id))
+
+    setProductId(id)
+    setUnitCost(product?.purchase_price ?? '')
+    setSalePrice(product?.price ?? '')
+    setWholesalePrice(product?.wholesale_price ?? '')
+  }
+
   async function recordPurchase(event) {
     event.preventDefault()
 
@@ -72,6 +86,8 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
       alert('Please select a supplier and a product, and enter a valid quantity and cost.')
       return
     }
+
+    if (!confirmPrices(cost, salePrice, wholesalePrice)) return
 
     setSaving(true)
 
@@ -90,10 +106,24 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
       return
     }
 
+    // The purchase price is updated by the database, the sale prices here
+    const newWholesale = wholesalePrice === '' ? null : Number(wholesalePrice)
+    const oldWholesale = product.wholesale_price == null ? null : Number(product.wholesale_price)
+
+    if (Number(salePrice) !== Number(product.price) || newWholesale !== oldWholesale) {
+      const { error: priceError } = await supabase
+        .from('products')
+        .update({ price: Number(salePrice), wholesale_price: newWholesale })
+        .eq('id', product.id)
+
+      if (priceError) {
+        alert('The purchase was saved, but the sale prices were not changed: ' + priceError.message)
+      }
+    }
+
     await onSaved()
-    setProductId('')
+    chooseProduct('')
     setQuantity('')
-    setUnitCost('')
     setReference('')
     setSaving(false)
   }
@@ -122,49 +152,93 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
       </form>
 
       <h3>Record a purchase</h3>
-      <form onSubmit={recordPurchase}>
-        <select value={supplierId} onChange={event => setSupplierId(event.target.value)} required>
-          <option value="">Select Supplier</option>
-          {suppliers.map(supplier => (
-            <option key={supplier.id} value={supplier.id}>{supplier.name}</option>
-          ))}
-        </select>
+      <form className="labelled-form" onSubmit={recordPurchase}>
+        <label>
+          Supplier
+  <select value={supplierId} onChange={event => setSupplierId(event.target.value)} required>
+            <option value="">Select Supplier</option>
+            {suppliers.map(supplier => (
+              <option key={supplier.id} value={supplier.id}>{supplier.name}</option>
+            ))}
+          </select>
+        </label>
 
-        <select value={productId} onChange={event => setProductId(event.target.value)} required>
-          <option value="">Select Product</option>
-          {products.map(product => (
-            <option key={product.id} value={product.id}>
-              {product.name} (In stock: {product.quantity})
-            </option>
-          ))}
-        </select>
+        <label>
+          Product
+  <select value={productId} onChange={event => chooseProduct(event.target.value)} required>
+            <option value="">Select Product</option>
+            {products.map(product => (
+              <option key={product.id} value={product.id}>
+                {product.name} (In stock: {product.quantity})
+              </option>
+            ))}
+          </select>
+        </label>
 
-        <input
-          type="number"
-          placeholder="Quantity received"
-          min="1"
-          step="1"
-          value={quantity}
-          onChange={event => setQuantity(event.target.value)}
-          required
-        />
+        <label>
+          Quantity received
+  <input
+            type="number"
+            placeholder="Quantity received"
+            min="1"
+            step="1"
+            value={quantity}
+            onChange={event => setQuantity(event.target.value)}
+            required
+          />
+        </label>
 
-        <input
-          type="number"
-          placeholder="Cost price per unit (PKR)"
-          min="0"
-          step="0.01"
-          value={unitCost}
-          onChange={event => setUnitCost(event.target.value)}
-          required
-        />
+        <label>
+          Purchase price per unit
+          <input
+            type="number"
+            placeholder="Rs."
+            min="0"
+            step="0.01"
+            value={unitCost}
+            onChange={event => setUnitCost(event.target.value)}
+            required
+          />
+        </label>
 
-        <input
-          type="text"
-          placeholder="Supplier invoice no. (optional)"
-          value={reference}
-          onChange={event => setReference(event.target.value)}
-        />
+        {productId && (
+          <>
+            <label>
+              Sale price (retail)
+              <input
+                type="number"
+                placeholder="Rs."
+                min="0"
+                step="0.01"
+                value={salePrice}
+                onChange={event => setSalePrice(event.target.value)}
+                required
+              />
+            </label>
+
+            <label>
+              Sale price (wholesale, optional)
+              <input
+                type="number"
+                placeholder="Rs."
+                min="0"
+                step="0.01"
+                value={wholesalePrice}
+                onChange={event => setWholesalePrice(event.target.value)}
+              />
+            </label>
+          </>
+        )}
+
+        <label>
+          Supplier invoice no.
+  <input
+            type="text"
+            placeholder="Supplier invoice no. (optional)"
+            value={reference}
+            onChange={event => setReference(event.target.value)}
+          />
+        </label>
 
         <ActionButton kind="save" type="submit" disabled={saving}>
           {saving ? 'Saving...' : 'Record Purchase'}
@@ -213,7 +287,7 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
               <th>Supplier</th>
               <th>Product</th>
               <th>Quantity</th>
-              <th>Cost / Unit</th>
+              <th>Purchase Price</th>
               <th>Total</th>
               <th>Reference</th>
             </tr>

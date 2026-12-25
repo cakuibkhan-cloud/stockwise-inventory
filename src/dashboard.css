@@ -147,3 +147,6 @@
   .dash-today { padding: 20px; }
   .dash-card { padding: 16px; }
 }
+
+.dash-today .dash-profit { margin-top: 8px; }
+.dash-profit b { color: #ffffff; }

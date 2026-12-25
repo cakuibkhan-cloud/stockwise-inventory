@@ -6,7 +6,7 @@ import StockTotals from './StockTotals'
 import { stockSections } from './stockTotalsData'
 import {
   PAGE_FILTERS, formatPeriodLabel, getDates, groupByPeriod, groupByProduct,
-  periodSection, productSection, sumRows
+  periodSection, productSection, profitOf, sumRows
 } from './salesReportData'
 
 const selectStyle = {
@@ -34,8 +34,23 @@ const TABS = [
   { view: 'Expenses', label: 'Sales and Expenses' }
 ]
 
+const rupees = value =>
+  (value < 0 ? '− ' : '') + 'Rs. ' + Math.abs(value).toLocaleString('en-PK', { maximumFractionDigits: 2 })
+
+function ProfitCells({ row }) {
+  const profit = profitOf(row)
+
+  return (
+    <>
+      <td>{rupees(row.cost)}</td>
+      <td className={profit < 0 ? 'st-loss' : undefined}>{rupees(profit)}{row.unknownSales !== 0 && ' *'}</td>
+    </>
+  )
+}
+
+// showCost: may see purchase prices. showProfit: may see profit.
 // expenses is null for viewers, and until the expenses table exists
-function Reports({ products, stockMovements, categories, lowStockLimit, expiryDays, expenses }) {
+function Reports({ products, stockMovements, categories, lowStockLimit, expiryDays, expenses, showCost, showProfit }) {
   const [expenseRange, setExpenseRange] = useState('This month')
   const [stockCategory, setStockCategory] = useState('')
   const [openTab, setOpenTab] = useState('Stock')
@@ -90,7 +105,7 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
   const productRows = groupByProduct(filteredMovements, productMap)
   const rows = reportView === 'Product' ? productRows : periodRows
   const totals = sumRows(rows)
-  const columnCount = reportView === 'Period' ? 8 : 10
+  const columnCount = (reportView === 'Period' ? 8 : 10) + (showProfit ? 2 : 0)
 
   // What the Export button saves: the open tab with its filters, or everything
   // that happened on a chosen day, week or month
@@ -99,7 +114,7 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
     const made = now.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
     const stockOf = category => stockSections(
       products.filter(item => !category || item.category === category),
-      lowStockLimit, expiryDays, category
+      lowStockLimit, expiryDays, category, showCost
     )
 
     if (choice === PAGE_FILTERS) {
@@ -113,11 +128,11 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
 
       const [name, sections] = {
         Stock: () => ['Stock report', stockOf(stockCategory)],
-        Period: () => [`${reportPeriod} sales report`, [periodSection(periodRows, reportPeriod, note)]],
-        Product: () => ['Product sales report', [productSection(productRows, note)]],
+        Period: () => [`${reportPeriod} sales report`, [periodSection(periodRows, reportPeriod, note, showProfit)]],
+        Product: () => ['Product sales report', [productSection(productRows, note, showProfit)]],
         Expenses: () => [
           'Sales and expenses',
-          expenseSections(stockMovements, expenses, expenseRange, 'Dates: ' + expenseRange)
+          expenseSections(stockMovements, expenses, expenseRange, 'Dates: ' + expenseRange, showProfit)
         ]
       }[reportView]()
 
@@ -129,7 +144,7 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
       const date = new Date(movement.created_at)
       return date >= from && date < end
     })
-    const byDay = periodSection(groupByPeriod(movements, productMap, 'Daily'), 'Daily', label)
+    const byDay = periodSection(groupByPeriod(movements, productMap, 'Daily'), 'Daily', label, showProfit)
 
     return {
       title,
@@ -137,8 +152,8 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
       fileDate,
       sections: [
         byDay,
-        productSection(groupByProduct(movements, productMap), label),
-        ...(expenses ? expenseSections(stockMovements, expenses, choice, label) : []),
+        productSection(groupByProduct(movements, productMap), label, showProfit),
+        ...(expenses ? expenseSections(stockMovements, expenses, choice, label, showProfit) : []),
         ...stockOf('')
       ]
     }
@@ -169,6 +184,8 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
         expiryDays={expiryDays}
         category={stockCategory}
         onCategoryChange={setStockCategory}
+        showCost={showCost}
+        showProfit={showProfit}
       />
     )}
 
@@ -178,6 +195,7 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
         expenses={expenses}
         range={expenseRange}
         onRangeChange={setExpenseRange}
+        showProfit={showProfit}
       />
     )}
 
@@ -282,6 +300,7 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
                 <th>Sales Value</th>
                 <th>Refunds</th>
                 <th>Net Sales</th>
+                {showProfit && <><th>Cost of Goods</th><th>Profit</th></>}
               </tr>
             ) : (
               <tr>
@@ -294,6 +313,7 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
                 <th>Sales Value</th>
                 <th>Refunds</th>
                 <th>Net Sales</th>
+                {showProfit && <><th>Cost of Goods</th><th>Profit</th></>}
                 <th>Current Stock</th>
               </tr>
             )}
@@ -317,6 +337,7 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
                         <td>Rs. {row.stockOutValue.toLocaleString('en-PK')}</td>
                         <td>Rs. {row.refundValue.toLocaleString('en-PK')}</td>
                         <td>Rs. {(row.stockOutValue - row.refundValue).toLocaleString('en-PK')}</td>
+                        {showProfit && <ProfitCells row={row} />}
                       </tr>
                     ))
                   : productRows.map(row => (
@@ -330,6 +351,7 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
                         <td>Rs. {row.stockOutValue.toLocaleString('en-PK')}</td>
                         <td>Rs. {row.refundValue.toLocaleString('en-PK')}</td>
                         <td>Rs. {(row.stockOutValue - row.refundValue).toLocaleString('en-PK')}</td>
+                        {showProfit && <ProfitCells row={row} />}
                         <td>{row.currentStock}</td>
                       </tr>
                     ))}
@@ -344,6 +366,7 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
                   <td>Rs. {totals.stockOutValue.toLocaleString('en-PK')}</td>
                   <td>Rs. {totals.refundValue.toLocaleString('en-PK')}</td>
                   <td>Rs. {(totals.stockOutValue - totals.refundValue).toLocaleString('en-PK')}</td>
+                  {showProfit && <ProfitCells row={totals} />}
                   {reportView === 'Product' && <td></td>}
                 </tr>
               </>
@@ -351,6 +374,13 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
           </tbody>
         </table>
       </div>
+
+      {showProfit && totals.unknownSales !== 0 && (
+        <p className="st-note">
+          * Net sales of {rupees(totals.unknownSales)} are left out of the profit, because the
+          purchase price was not known when they were sold.
+        </p>
+      )}
     </section>
     )}
     </>

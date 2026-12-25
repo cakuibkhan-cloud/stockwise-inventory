@@ -46,7 +46,9 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
         amount: line.quantity * unitPrice,
         finalPrice: Math.round(unitPrice * (100 - discountPercent)) / 100,
         finalAmount: (line.quantity * Math.round(unitPrice * (100 - discountPercent))) / 100,
-        missingPrice
+        missingPrice,
+        isLoss: !missingPrice && product.purchase_price != null &&
+          unitPrice * (100 - discountPercent) / 100 < Number(product.purchase_price)
       }
     })
     .filter(Boolean)
@@ -339,6 +341,7 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
                     <small className={line.missingPrice ? 'pos-red' : ''}>
                       {line.missingPrice ? 'No wholesale price' : money(line.unitPrice) + ' × ' + line.quantity}
                     </small>
+                    {line.isLoss && <small className="pos-red pos-loss">Below purchase price</small>}
                   </div>
                   <div className="pos-qty">
                     <button type="button" aria-label="Decrease" disabled={line.quantity <= 1} onClick={() => setLineQuantity(product, line.quantity - 1)}>−</button>

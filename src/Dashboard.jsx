@@ -91,7 +91,7 @@ const ACTIONS = [
   ['Add expense', 'Expenses']
 ]
 
-function Dashboard({ products, stockMovements, payments, customers, lowStockLimit, expiryDays, canOperate, expenses, onOpen }) {
+function Dashboard({ products, stockMovements, payments, customers, lowStockLimit, expiryDays, canOperate, showProfit, expenses, onOpen }) {
   const {
     today, latestSales, problems, days, week, weekBefore, split, categories, topSellers, shop
   } = buildDashboard({
@@ -131,6 +131,12 @@ function Dashboard({ products, stockMovements, payments, customers, lowStockLimi
               ? `Last ${today.lastWeek.date.toLocaleDateString('en-GB', { weekday: 'long' })}, full day: ${rs(today.lastWeek.net)}`
               : 'Sales after returns, so far today'}
           </p>
+          {showProfit && (
+            <p className="dash-profit">
+              Profit on goods today: <b>{today.profit < 0 && '− '}{rs(Math.abs(today.profit))}</b>
+              {today.unknownSales !== 0 && ' (some items have no purchase price)'}
+            </p>
+          )}
         </div>
 
         <dl>

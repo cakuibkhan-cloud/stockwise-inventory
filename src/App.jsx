@@ -16,6 +16,7 @@ import SalesHistory from './SalesHistory'
 import Dashboard from './Dashboard'
 import { expiryState, isNonSale } from './stockStatus'
 import { printDocument, setShopDetails } from './receipt'
+import { confirmPrices, hasPurchasePrice } from './productCost'
 import { isStaffEmail, toLoginEmail, toStoredPassword } from './staffLogin'
 import Settings from './Settings'
 import StaffSettings from './StaffSettings'
@@ -339,7 +340,12 @@ function App() {
   // Product inventory
   const [products, setProducts] = useState([])
 
+  // Staff who enter purchases see purchase prices; only the Administrator sees profit
+  const showCost = canOperate && hasPurchasePrice(products)
+  const showProfit = isAdmin && hasPurchasePrice(products)
+
   // Product form states
+  const [purchasePrice, setPurchasePrice] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [originalQuantity, setOriginalQuantity] = useState(0)
@@ -492,6 +498,7 @@ function App() {
     setCategory('')
     setQuantity('')
     setPrice('')
+    setPurchasePrice('')
     setWholesalePrice('')
     setNewProductCategory('')
     setBatchNo('')
@@ -510,6 +517,7 @@ function App() {
     setQuantity(product.quantity)
     setOriginalQuantity(product.quantity)
     setPrice(product.price)
+    setPurchasePrice(product.purchase_price ?? '')
     setWholesalePrice(product.wholesale_price ?? '')
     setBatchNo(product.batch_no || '')
     setExpiryDate(product.expiry_date || '')
@@ -587,6 +595,8 @@ function App() {
       return
     }
 
+    if (showCost && !confirmPrices(purchasePrice, price, wholesalePrice)) return
+
     const productData = {
       name: name.trim(),
       category: categoryName,
@@ -594,6 +604,10 @@ function App() {
       wholesale_price: wholesalePrice === '' ? null : Number(wholesalePrice),
       batch_no: batchNo.trim() || null,
       expiry_date: expiryDate || null
+    }
+
+    if (showCost && (purchasePrice !== '' || editingId !== null)) {
+      productData.purchase_price = purchasePrice === '' ? null : Number(purchasePrice)
     }
 
     let error
@@ -1184,6 +1198,7 @@ function App() {
               lowStockLimit={LOW_STOCK_LIMIT}
               expiryDays={EXPIRY_DAYS}
               canOperate={canOperate}
+              showProfit={showProfit}
               expenses={canOperate && !expensesError ? expenses : null}
               onOpen={page => {
                 setActivePage(page)
@@ -1198,35 +1213,41 @@ function App() {
                 <section className="products form-section tab-panel-enter">
                   <h2>{editingId !== null ? 'Edit Product' : 'Add New Product'}</h2>
 
-                  <form onSubmit={addProduct}>
-                    <input
-                      type="text"
-                      placeholder="Product Name"
-                      value={name}
-                      onChange={event => setName(event.target.value)}
-                      required
-                    />
+                  <form className="labelled-form" onSubmit={addProduct}>
+                    <label>
+                      Product name
+  <input
+                        type="text"
+                        placeholder="Product Name"
+                        value={name}
+                        onChange={event => setName(event.target.value)}
+                        required
+                      />
+                    </label>
 
-                    <select
-                      value={category}
-                      onChange={event => setCategory(event.target.value)}
-                      required
-                    >
-                      <option value="">Select Category</option>
-
-                      {category && category !== NEW_CATEGORY &&
-                        !categories.some(item => item.name === category) && (
-                          <option value={category}>{category}</option>
-                      )}
-
-                      {categories.map(item => (
-                        <option key={item.id} value={item.name}>
-                          {item.name}
-                        </option>
-                      ))}
-
-                      <option value={NEW_CATEGORY}>+ New Category</option>
-                    </select>
+                    <label>
+                      Category
+  <select
+                        value={category}
+                        onChange={event => setCategory(event.target.value)}
+                        required
+                      >
+                        <option value="">Select Category</option>
+  
+                        {category && category !== NEW_CATEGORY &&
+                          !categories.some(item => item.name === category) && (
+                            <option value={category}>{category}</option>
+                        )}
+  
+                        {categories.map(item => (
+                          <option key={item.id} value={item.name}>
+                            {item.name}
+                          </option>
+                        ))}
+  
+                        <option value={NEW_CATEGORY}>+ New Category</option>
+                      </select>
+                    </label>
 
                     {category === NEW_CATEGORY && (
                       <input
@@ -1238,48 +1259,77 @@ function App() {
                       />
                     )}
 
-                    <input
-                      type="number"
-                      placeholder="Quantity"
-                      min="0"
-                      value={quantity}
-                      onChange={event => setQuantity(event.target.value)}
-                      required
-                    />
+                    <label>
+                      Quantity
+  <input
+                        type="number"
+                        placeholder="Quantity"
+                        min="0"
+                        value={quantity}
+                        onChange={event => setQuantity(event.target.value)}
+                        required
+                      />
+                    </label>
 
-                    <input
-                      type="number"
-                      placeholder="Unit Price (PKR)"
-                      min="0"
-                      step="0.01"
-                      value={price}
-                      onChange={event => setPrice(event.target.value)}
-                      required
-                    />
+                    {showCost && (
+                      <label>
+                        Purchase price
+                        <input
+                          type="number"
+                          placeholder="Rs. (what you pay for one)"
+                          min="0"
+                          step="0.01"
+                          value={purchasePrice}
+                          onChange={event => setPurchasePrice(event.target.value)}
+                        />
+                      </label>
+                    )}
 
-                    <input
-                      type="number"
-                      placeholder="Wholesale Price (PKR, optional)"
-                      min="0"
-                      step="0.01"
-                      value={wholesalePrice}
-                      onChange={event => setWholesalePrice(event.target.value)}
-                    />
+                    <label>
+                      Sale price (retail)
+  <input
+                        type="number"
+                        placeholder="Rs."
+                        min="0"
+                        step="0.01"
+                        value={price}
+                        onChange={event => setPrice(event.target.value)}
+                        required
+                      />
+                    </label>
 
-                    <input
-                      type="text"
-                      placeholder="Batch No (optional)"
-                      value={batchNo}
-                      onChange={event => setBatchNo(event.target.value)}
-                    />
+                    <label>
+                      Sale price (wholesale)
+  <input
+                        type="number"
+                        placeholder="Rs. (optional)"
+                        min="0"
+                        step="0.01"
+                        value={wholesalePrice}
+                        onChange={event => setWholesalePrice(event.target.value)}
+                      />
+                    </label>
 
-                    <input
-                      type="date"
-                      title="Expiry date (optional)"
-                      value={expiryDate}
-                      onChange={event => setExpiryDate(event.target.value)}
-                      style={{ color: 'var(--ink)', background: 'var(--surface)' }}
-                    />
+                    <label>
+                      Batch number
+  <input
+                        type="text"
+                        placeholder="Batch No (optional)"
+                        value={batchNo}
+                        onChange={event => setBatchNo(event.target.value)}
+                      />
+                    </label>
+
+                    <label>
+                      Expiry date (optional)
+  <input
+                        type="date"
+                        title="Expiry date (optional)"
+                        value={expiryDate}
+                        onChange={event => setExpiryDate(event.target.value)}
+                        style={{ color: 'var(--ink)', background: 'var(--surface)' }}
+                      />
+                    </label>
 
                     <div className="btn-row">
                       <ActionButton kind="save" type="submit">
@@ -1344,15 +1394,16 @@ function App() {
                   ))}
                 </div>
 
-                <div className="table-box">
+                <div className="table-box product-table">
                   <table>
                     <thead>
                       <tr>
                         <th>Product</th>
                         <th>Category</th>
                         <th>Quantity</th>
-                        <th>Retail Price</th>
-                        <th>Wholesale Price</th>
+                        {showCost && <th>Purchase Price</th>}
+                        <th>Sale Price Retail</th>
+                        <th>Sale Price Wholesale</th>
                         <th>Batch / Expiry</th>
                         <th>Value</th>
                         <th>Status</th>
@@ -1363,13 +1414,13 @@ function App() {
                     <tbody>
                       {products.length === 0 ? (
                         <tr>
-                          <td colSpan="9">
+                          <td colSpan={showCost ? 10 : 9}>
                             No products added yet.
                           </td>
                         </tr>
                       ) : filteredProducts.length === 0 ? (
                         <tr>
-                          <td colSpan="9">
+                          <td colSpan={showCost ? 10 : 9}>
                             No matching products found.
                           </td>
                         </tr>
@@ -1379,6 +1430,13 @@ function App() {
                             <td>{product.name}</td>
                             <td>{product.category}</td>
                             <td>{product.quantity}</td>
+                            {showCost && (
+                              <td>
+                                {product.purchase_price != null
+                                  ? 'Rs. ' + Number(product.purchase_price).toLocaleString('en-PK')
+                                  : '-'}
+                              </td>
+                            )}
                             <td>Rs. {product.price.toLocaleString('en-PK')}</td>
 
                             <td>
@@ -1826,6 +1884,8 @@ function App() {
               categories={categories}
               lowStockLimit={LOW_STOCK_LIMIT}
               expiryDays={EXPIRY_DAYS}
+              showCost={showCost}
+              showProfit={showProfit}
               expenses={canOperate && !expensesError ? expenses : null}
             />
           )}

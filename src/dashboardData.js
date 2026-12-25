@@ -1,3 +1,4 @@
+import { groupByPeriod, profitOf, sumRows } from './salesReportData'
 import { expiryState, isNonSale, listProblems } from './stockStatus'
 
 const DAYS = 7
@@ -100,11 +101,14 @@ export function buildDashboard({ products, stockMovements, payments, customers, 
   const atRisk = products.filter(product =>
     product.quantity > 0 && ['expired', 'soon'].includes(expiryState(product, expiryDays))
   )
+  const todayTotals = sumRows(groupByPeriod([...today.sales, ...today.returns], productMap, 'Daily'))
   const retailValue = product => product.quantity * Number(product.price)
 
   return {
     today: {
       net: sum(today.sales, valueOf) - sum(today.returns, valueOf),
+      profit: profitOf(todayTotals),
+      unknownSales: todayTotals.unknownSales,
       lastWeek: days[DAYS - 1],
       cashSales,
       received,

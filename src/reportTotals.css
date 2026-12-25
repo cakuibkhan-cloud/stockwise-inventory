@@ -156,3 +156,9 @@
   margin-bottom: 18px;
 }
 .rep-bar .export-bar { flex: 1 1 auto; margin: 0; }
+
+/* Six totals when the purchase price is shown */
+@media (min-width: 901px) {
+  .st-main.st-cost { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.st-loss { color: var(--red-ink); }

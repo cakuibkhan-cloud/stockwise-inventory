@@ -1,4 +1,4 @@
-import { getDates, groupByPeriod, sumRows } from './salesReportData'
+import { getDates, groupByPeriod, profitOf, sumRows } from './salesReportData'
 import { formatDate } from './stockTotalsData'
 
 export const EXPENSE_CATEGORIES = [
@@ -45,21 +45,37 @@ export function salesAndExpenses(stockMovements, expenses, range) {
   const totals = sumRows(groupByPeriod(movements, new Map(), 'Monthly'))
   const list = expensesIn(expenses, range)
 
-  return { sales: totals.stockOutValue - totals.refundValue, spent: totalOf(list), list }
+  return {
+    sales: totals.stockOutValue - totals.refundValue,
+    cost: totals.cost,
+    unknownSales: totals.unknownSales,
+    profit: profitOf(totals),
+    spent: totalOf(list),
+    list
+  }
 }
 
 const column = (title, type = 'text') => ({ title, type })
 
 // The sales and expense tables of an exported report
-export function expenseSections(stockMovements, allExpenses, range, note) {
-  const { sales, spent: total, list: expenses } = salesAndExpenses(stockMovements, allExpenses, range)
+export function expenseSections(stockMovements, allExpenses, range, note, showProfit) {
+  const { sales, cost, unknownSales, profit, spent: total, list: expenses } = salesAndExpenses(stockMovements, allExpenses, range)
   const summary = {
     sheet: 'Sales and expenses',
     title: 'Sales and expenses',
-    note: note + '. The cost of the goods sold is not taken off, so this is not profit',
+    note: showProfit
+      ? note + '. Damaged, lost and own-use stock is not taken off'
+      : note + '. The cost of the goods sold is not taken off, so this is not profit',
     columns: [column('Total'), column('Amount', 'money')],
-    rows: [['Net sales', sales], ['Expenses', total]],
-    total: ['Net sales after expenses', sales - total]
+    rows: [
+      ['Net sales', sales],
+      ...(showProfit ? [
+        ['Cost of goods sold', cost],
+        ...(unknownSales === 0 ? [] : [['Net sales with no purchase price, left out of the profit', unknownSales]])
+      ] : []),
+      ['Expenses', total]
+    ],
+    total: showProfit ? ['Profit after expenses', profit - total] : ['Net sales after expenses', sales - total]
   }
 
   if (expenses.length === 0) return [summary]

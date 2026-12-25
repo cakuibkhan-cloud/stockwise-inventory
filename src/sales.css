@@ -195,3 +195,4 @@
   box-shadow: 0 8px 22px rgb(37 99 235 / 0.5);
 }
 .fly-item.returning span { background: #dc2626; box-shadow: 0 8px 22px rgb(220 38 38 / 0.45); }
+.pos .pos-line-name .pos-loss { display: block; font-weight: 700; }

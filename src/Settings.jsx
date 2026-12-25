@@ -567,6 +567,8 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
             Username
             <input
               type="text"
+              name="new-staff-name"
+              autoComplete="off"
               value={newUser.username}
               onChange={event =>
                 setNewUser(previous => ({
@@ -585,6 +587,9 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
             Password
             <input
               type="password"
+              name="new-staff-password"
+              // Stops the browser from filling in the saved login of the Administrator
+              autoComplete="new-password"
               value={newUser.password}
               onChange={event =>
                 setNewUser(previous => ({
@@ -698,6 +703,7 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
                   Username
                   <input
                     type="text"
+                    autoComplete="off"
                     value={editingUser.username}
                     onChange={event =>
                       setEditingUser(previous => ({
@@ -751,6 +757,7 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
                   New Password
                   <input
                     type="password"
+                    autoComplete="new-password"
                     value={resetPassword}
                     onChange={event => setResetPassword(event.target.value)}
                     placeholder={`At least ${minLengthFor(user.role)} characters`}

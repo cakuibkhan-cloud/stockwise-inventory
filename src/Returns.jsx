@@ -3,6 +3,7 @@ import ActionButton from './ActionButton'
 import { supabase } from './supabase'
 import { printReturnDocument } from './receipt'
 import { isNonSale } from './stockStatus'
+import { salePriceOf } from './productCost'
 
 function Returns({ products, stockMovements, onSaved }) {
   const [search, setSearch] = useState('')
@@ -101,18 +102,14 @@ function Returns({ products, stockMovements, onSaved }) {
 
       if (!product) return null
 
-      const missingPrice =
-        exchangeSaleType === 'wholesale' && product.wholesale_price == null
-
-      const unitPrice =
-        exchangeSaleType === 'wholesale'
-          ? Number(product.wholesale_price ?? 0)
-          : Number(product.price)
+      const { priceInput, missingPrice, unitPrice } =
+        salePriceOf(product, exchangeSaleType, item.price)
 
       return {
         productId: item.productId,
         name: product.name,
         quantity: item.quantity,
+        priceInput,
         unitPrice,
         amount: item.quantity * unitPrice,
         missingPrice
@@ -159,6 +156,13 @@ function Returns({ products, stockMovements, onSaved }) {
     setNewQuantity('')
   }
 
+  // The price for this exchange only; the product keeps its own price
+  function setNewItemPrice(productId, value) {
+    setNewItems(current =>
+      current.map(item => item.productId === productId ? { ...item, price: value } : item)
+    )
+  }
+
   function removeNewItem(productId) {
     setNewItems(current => current.filter(item => item.productId !== productId))
   }
@@ -191,8 +195,7 @@ function Returns({ products, stockMovements, onSaved }) {
 
     if (missing.length > 0) {
       alert(
-        'No wholesale price set for: ' + missing.map(line => line.name).join(', ') +
-        '. Set it on the Products page first.'
+        'Enter a price for: ' + missing.map(line => line.name).join(', ') + '.'
       )
       return
     }
@@ -430,7 +433,7 @@ function Returns({ products, stockMovements, onSaved }) {
             {isExchange && (
               <div className="tab-panel-enter" style={{ marginTop: '15px' }}>
                 <h3>New items for the customer</h3>
-                <p>Prices: {exchangeSaleType === 'wholesale' ? 'Wholesale' : 'Retail'} (same as the returned sale)</p>
+                <p>Prices: {exchangeSaleType === 'wholesale' ? 'Wholesale' : 'Retail'} (same as the returned sale). You can change the price of each item below.</p>
 
                 <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', margin: '10px 0' }}>
                   <select
@@ -478,9 +481,18 @@ function Returns({ products, stockMovements, onSaved }) {
                           <td>{line.name}</td>
                           <td>{line.quantity}</td>
                           <td>
-                            {line.missingPrice
-                              ? <span style={{ color: 'var(--red-ink)' }}>No wholesale price</span>
-                              : 'Rs. ' + line.unitPrice.toLocaleString('en-PK')}
+                            <input
+                              type="number"
+                              aria-label={'Price of ' + line.name}
+                              min="0"
+                              step="0.01"
+                              placeholder="Rs."
+                              value={line.priceInput}
+                              disabled={saving}
+                              onChange={event => setNewItemPrice(line.productId, event.target.value)}
+                              style={{ width: '110px' }}
+                            />
+                            {line.missingPrice && <div style={{ color: 'var(--red-ink)' }}>Enter a price</div>}
                           </td>
                           <td>Rs. {line.amount.toLocaleString('en-PK')}</td>
                           <td>

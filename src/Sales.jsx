@@ -3,6 +3,7 @@ import ActionButton from './ActionButton'
 import { supabase } from './supabase'
 import { printDocument } from './receipt'
 import { flyFromBill, flyToBill } from './flyToBill'
+import { salePriceOf } from './productCost'
 import './sales.css'
 
 function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
@@ -23,25 +24,22 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
 
   const productMap = new Map(products.map(product => [product.id, product]))
 
-  // Items in the current sale, with the latest product name and price
+  // Items in the current sale, with the latest product name and the price of this sale
   const cartLines = cart
     .map(line => {
       const product = productMap.get(line.productId)
 
       if (!product) return null
 
-      const missingPrice =
-        saleType === 'wholesale' && product.wholesale_price == null
-
-      const unitPrice =
-        saleType === 'wholesale'
-          ? Number(product.wholesale_price ?? 0)
-          : Number(product.price)
+      const { savedPrice, priceInput, missingPrice, unitPrice } =
+        salePriceOf(product, saleType, line.price)
 
       return {
         productId: line.productId,
         name: product.name,
         quantity: line.quantity,
+        savedPrice,
+        priceInput,
         unitPrice,
         amount: line.quantity * unitPrice,
         finalPrice: Math.round(unitPrice * (100 - discountPercent)) / 100,
@@ -74,6 +72,13 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
             line.productId === product.id ? { ...line, quantity: amount } : line
           )
         : [...current, { productId: product.id, quantity: amount }]
+    )
+  }
+
+  // The price for this sale only; the price on the Products page stays the same
+  function setLinePrice(productId, value) {
+    setCart(current =>
+      current.map(line => line.productId === productId ? { ...line, price: value } : line)
     )
   }
 
@@ -125,8 +130,7 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
 
     if (missing.length > 0) {
       alert(
-        'No wholesale price set for: ' + missing.map(line => line.name).join(', ') +
-        '. Set it on the Products page, or switch to Retail.'
+        'Enter a sale price on the bill for: ' + missing.map(line => line.name).join(', ') + '.'
       )
       return
     }
@@ -338,9 +342,24 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
                 <div key={line.productId} data-product={line.productId} className={'pos-line ' + (removing.includes(line.productId) ? 'cart-row-exit' : 'cart-row-enter')}>
                   <div className="pos-line-name">
                     <strong>{line.name}</strong>
-                    <small className={line.missingPrice ? 'pos-red' : ''}>
-                      {line.missingPrice ? 'No wholesale price' : money(line.unitPrice) + ' × ' + line.quantity}
-                    </small>
+                    <label className="pos-line-price">
+                      Rs.
+                      <input
+                        type="number"
+                        aria-label={'Sale price of ' + line.name}
+                        min="0"
+                        step="0.01"
+                        placeholder="Price"
+                        value={line.priceInput}
+                        disabled={saving}
+                        onChange={event => setLinePrice(line.productId, event.target.value)}
+                      />
+                      × {line.quantity}
+                    </label>
+                    {line.missingPrice && <small className="pos-red">Enter a sale price</small>}
+                    {!line.missingPrice && line.savedPrice != null && line.unitPrice !== Number(line.savedPrice) && (
+                      <small>Usual price: {money(line.savedPrice)}</small>
+                    )}
                     {line.isLoss && <small className="pos-red pos-loss">Below purchase price</small>}
                   </div>
                   <div className="pos-qty">

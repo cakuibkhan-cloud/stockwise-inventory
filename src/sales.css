@@ -114,7 +114,7 @@
 .pos-lines { max-height: none; min-height: 96px; }
 .pos .pos-empty { padding: 26px 0; color: var(--muted); font-size: 16px; text-align: center; }
 .pos-line { flex-wrap: wrap; }
-.pos-line-name { flex: 1 1 130px; overflow-wrap: anywhere; }
+.pos-line-name { flex: 1 1 175px; overflow-wrap: anywhere; }
 .pos-line-name strong { font-size: 17px; }
 .pos .pos-line-name small { font-size: 14px; }
 .pos-line-amount { min-width: 86px; font-size: 18px; text-align: right; white-space: nowrap; }
@@ -196,3 +196,7 @@
 }
 .fly-item.returning span { background: #dc2626; box-shadow: 0 8px 22px rgb(220 38 38 / 0.45); }
 .pos .pos-line-name .pos-loss { display: block; font-weight: 700; }
+
+/* The price of an item can be changed for this sale */
+.pos-line-price { display: flex; align-items: center; gap: 6px; margin: 4px 0; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.pos .pos-line-price input { width: 96px; padding: 5px 8px; font-size: 16px; font-weight: 700; }

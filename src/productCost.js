@@ -17,3 +17,19 @@ export function confirmPrices(purchase, retail, wholesale) {
     'You would lose money on every sale. Save anyway?'
   )
 }
+
+// The price of one item on a bill. typedPrice is what was typed for this sale;
+// undefined means nothing was typed, so the price of the product is used.
+export function salePriceOf(product, saleType, typedPrice) {
+  const savedPrice = saleType === 'wholesale' ? product.wholesale_price : product.price
+  const priceInput = typedPrice ?? savedPrice ?? ''
+  const price = Number(priceInput)
+  const missingPrice = priceInput === '' || !Number.isFinite(price) || price < 0
+
+  return {
+    savedPrice,
+    priceInput,
+    missingPrice,
+    unitPrice: missingPrice ? 0 : Math.round(price * 100) / 100
+  }
+}

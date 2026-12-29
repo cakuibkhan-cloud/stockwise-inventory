@@ -8,7 +8,7 @@ import { salePriceOf, savedPriceOf } from './productCost'
 import './sales.css'
 
 // Selected when the page opens and again after every sale
-const DEFAULT_SALE_TYPE = 'retail'
+const DEFAULT_SALE_TYPE = 'wholesale'
 
 // The same product can be on the bill twice: in packs and as single units
 const lineKey = (productId, inPacks) => productId + (inPacks ? '-pack' : '')

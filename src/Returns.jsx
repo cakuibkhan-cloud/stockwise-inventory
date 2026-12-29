@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import ActionButton from './ActionButton'
+import ItemTable from './ItemTable'
 import { supabase } from './supabase'
 import { printReturnDocument } from './receipt'
 import { isNonSale } from './stockStatus'
@@ -329,7 +330,7 @@ function Returns({ products, stockMovements, onSaved }) {
         className="search-input"
       />
 
-      <div className="table-box">
+      <ItemTable page="returns">
         <table>
           <thead>
             <tr>
@@ -368,7 +369,7 @@ function Returns({ products, stockMovements, onSaved }) {
             )}
           </tbody>
         </table>
-      </div>
+      </ItemTable>
 
       {openSaleTime && (
         <div

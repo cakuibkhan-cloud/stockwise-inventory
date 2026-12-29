@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import ActionButton from './ActionButton'
+import ItemTable from './ItemTable'
 import { fetchAll } from './supabase'
 import { printDocument } from './receipt'
 import { movementPack, receiptLine } from './packs'
@@ -196,7 +197,7 @@ function SalesHistory({ products, stockMovements, showProfit, onRefresh }) {
           ' ' + t('The profit is not complete. Invoices with items that have no known purchase price: {n}. Those items are left out of it.', { n: totals.incomplete })}
       </p>
 
-      <div className="table-box">
+      <ItemTable page="sales-history">
         <table>
           <thead>
             <tr>
@@ -266,7 +267,7 @@ function SalesHistory({ products, stockMovements, showProfit, onRefresh }) {
             )}
           </tbody>
         </table>
-      </div>
+      </ItemTable>
 
       {matches.length > visible.length && (
         <p className="sh-more">

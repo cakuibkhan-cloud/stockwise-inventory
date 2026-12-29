@@ -33,6 +33,9 @@ button.btn.btn.btn-danger:hover:not(:disabled) { border-color: #dc2626; backgrou
 button.btn.btn.btn-plain { border-color: var(--line-strong); background: var(--surface); color: var(--ink-2); }
 button.btn.btn.btn-plain:hover:not(:disabled) { background: var(--surface-3); color: var(--ink); }
 
+button.btn.btn.btn-whatsapp { background: #15803d; color: #ffffff; }
+button.btn.btn.btn-whatsapp:hover:not(:disabled) { background: #166534; }
+
 button.btn.btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* Buttons side by side */

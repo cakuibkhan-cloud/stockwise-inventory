@@ -529,5 +529,20 @@ export const urdu = {
   'Delete the {category} expense of {amount} ({date})? This cannot be undone.': '{category} کا خرچ {amount} ({date}) حذف کریں؟ یہ واپس نہیں آ سکے گا۔',
   'The expense was not deleted:': 'خرچ حذف نہیں ہوا:',
   'it is already gone, or you do not have permission.': 'یہ پہلے ہی حذف ہو چکا ہے، یا آپ کو اجازت نہیں۔',
-  'Expense deleted.': 'خرچ حذف ہو گیا۔'
+  'Expense deleted.': 'خرچ حذف ہو گیا۔',
+
+  // ---------- List / Cards ----------
+  'View': 'انداز',
+  'List': 'فہرست',
+  'Cards': 'کارڈز',
+
+  // ---------- WhatsApp ----------
+  'Credit Used': 'استعمال شدہ ادھار',
+  'WhatsApp Reminder': 'واٹس ایپ یاد دہانی',
+  'Send a payment reminder on WhatsApp': 'واٹس ایپ پر رقم کی یاد دہانی بھیجیں',
+  // Keep this message short: WhatsApp does not open with a long Urdu text
+  'Assalam-o-Alaikum {name},': 'السلام علیکم {name}،',
+  'This is a payment reminder from {shop}.': '{shop} کی طرف سے رقم کی یاد دہانی۔',
+  'Your balance on {date}: {amount}': '{date} تک آپ کا بقایا: {amount}',
+  'If you have already paid, please ignore this message. Thank you.': 'اگر ادائیگی ہو چکی ہے تو یہ پیغام نظر انداز کریں۔ شکریہ۔'
 }

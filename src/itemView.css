@@ -1,0 +1,77 @@
+/* List / Cards buttons */
+.view-toggle { display: flex; gap: 4px; width: fit-content; margin: 0 0 12px auto; padding: 4px; border-radius: 10px; background: var(--track); }
+.view-toggle.view-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: auto;
+  margin: 0;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.view-toggle.view-toggle button:hover { background: var(--surface-3); }
+.view-toggle.view-toggle button[aria-pressed='true'] { background: #2563eb; color: #ffffff; }
+.view-toggle svg { flex: none; width: 16px; height: 16px; }
+
+/* ===== A table shown as cards (ItemTable.jsx) ===== */
+.item-cards.table-box { max-height: none; overflow: visible; border-radius: 0; }
+.item-cards + h3 { margin-top: 22px; }
+.item-cards table { display: block; min-width: 0; }
+.item-cards thead { display: none; }
+.item-cards tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 14px; }
+.item-cards tbody tr {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 12px 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.item-cards tbody tr:hover { border-color: var(--blue-line); box-shadow: 0 10px 25px -8px rgba(15, 23, 42, 0.2); }
+
+.animate-in .item-cards.item-cards table tbody tr td { display: block; padding: 0; border: 0; background: none; box-shadow: none; overflow-wrap: anywhere; }
+.item-cards td::before {
+  content: attr(data-label);
+  display: block;
+  margin-bottom: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* The first value is the name of the card, the buttons are at the bottom */
+.item-cards td:first-child, .item-cards td:has(.btn) { grid-column: 1 / -1; }
+.animate-in .item-cards.item-cards table td:first-child { color: var(--title); font-size: 16px; font-weight: 700; }
+.item-cards td:first-child:not(:has([type='checkbox']))::before, .item-cards td:has(.btn)::before { display: none; }
+.animate-in .item-cards.item-cards table tbody tr td:has(.btn) { align-self: end; padding-top: 12px; border-top: 1px solid var(--line); }
+.item-cards td .btn-row { flex-wrap: wrap; }
+.animate-in .item-cards.item-cards table tbody tr td:empty { display: none; }
+
+/* A message or a total is one wide card */
+.item-cards tbody tr:has(td[colspan]) { grid-column: 1 / -1; }
+
+/* ===== The products of the Sales page as a list =====
+   ".pos" in front makes these rules win over the card rules in sales.css */
+.pos .pos-toolbar .view-toggle { flex: none; align-items: center; margin: 0; }
+.pos-prices { display: contents; }
+.pos .pos-grid.pos-list { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.pos .pos-list .pos-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 330px); align-items: center; gap: 4px 14px; padding: 10px 14px; border-radius: 10px; }
+.pos .pos-list .pos-card:hover { transform: none; }
+.pos .pos-list .pos-card-name { order: -1; }
+.pos .pos-list .pos-card-top { justify-content: start; }
+.pos .pos-list .pos-stock { margin-left: 0; white-space: nowrap; }
+.pos .pos-list .pos-prices { display: grid; gap: 6px; grid-column: 2; grid-row: 1 / 3; }
+.pos .pos-list .pos-card-bottom { margin: 0; padding: 0; border: 0; }
+.pos .pos-list .pos-card-bottom > div { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+.pos .pos-list .pos-price { font-size: 17px; }
+@media (max-width: 600px) {
+  .pos .pos-list .pos-card { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .pos .pos-list .pos-prices { grid-column: 1; grid-row: auto; }
+}

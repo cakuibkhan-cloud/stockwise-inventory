@@ -14,6 +14,7 @@ import Customers from './Customers'
 import Purchases from './Purchases'
 import SalesHistory from './SalesHistory'
 import Dashboard from './Dashboard'
+import ItemTable from './ItemTable'
 import { expiryState, isNonSale } from './stockStatus'
 import { printDocument, setShopDetails } from './receipt'
 import { confirmPrices, hasPurchasePrice } from './productCost'
@@ -1470,7 +1471,7 @@ function App() {
                   ))}
                 </div>
 
-                <div className="table-box product-table">
+                <ItemTable page="products" className="product-table">
                   <table>
                     <thead>
                       <tr>
@@ -1611,7 +1612,7 @@ function App() {
                       )}
                     </tbody>
                   </table>
-                </div>
+                </ItemTable>
               </section>
             </>
           )}
@@ -1715,7 +1716,7 @@ function App() {
                 </ActionButton>
               </div>
 
-              <div className="table-box">
+              <ItemTable page="adjustments">
                 <table>
                   <thead>
                     <tr>
@@ -1786,7 +1787,7 @@ function App() {
                     )}
                   </tbody>
                 </table>
-              </div>
+              </ItemTable>
             </section>
           )}
 
@@ -1817,7 +1818,7 @@ function App() {
 
               <h3>{t('Available Categories')}</h3>
 
-              <div className="table-box">
+              <ItemTable page="categories">
                 <table>
                   <thead>
                     <tr>
@@ -1897,7 +1898,7 @@ function App() {
                     )}
                   </tbody>
                 </table>
-              </div>
+              </ItemTable>
             </section>
           )}
 

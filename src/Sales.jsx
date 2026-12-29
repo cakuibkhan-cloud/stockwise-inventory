@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
 import ActionButton from './ActionButton'
+import ViewToggle from './ViewToggle'
+import { useItemView } from './itemView'
 import { supabase } from './supabase'
 import { printDocument } from './receipt'
 import { flyFromBill, flyToBill } from './flyToBill'
@@ -39,6 +41,7 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
   const [removing, setRemoving] = useState([])
   const [toast, setToast] = useState('')
   const billRef = useRef(null)
+  const [view, setView] = useItemView('sales', 'cards')
 
   const productMap = new Map(products.map(product => [product.id, product]))
 
@@ -270,9 +273,10 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
                 </button>
               ))}
             </div>
+            <ViewToggle small view={view} onChange={setView} />
           </div>
 
-          <div className="pos-grid">
+          <div className={view === 'list' ? 'pos-grid pos-list' : 'pos-grid'}>
             {visibleProducts.length === 0 && <p>{t('No products found.')}</p>}
             {visibleProducts.map(product => {
               const packSize = packSizeOf(product)
@@ -291,10 +295,11 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
 )}
                     <span className={left <= lowStockLimit ? 'pos-stock low' : 'pos-stock'}>{t('{n} left', { n: left })}</span>
                   </div>
-                  <div>
+                  <div className="pos-card-name">
                     <strong>{product.name}</strong>
                     {packSize > 0 && left > 0 && <small>{t('{n} left', { n: packsText(left, packSize) })}</small>}
                   </div>
+                  <div className="pos-prices">
                   {(packSize > 0 ? [true, false] : [false]).map(inPacks => {
                     const price = savedPriceOf(product, saleType, inPacks)
                     const otherPrice = savedPriceOf(product, otherType, inPacks)
@@ -318,6 +323,7 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
                       </div>
                     )
                   })}
+                  </div>
                 </div>
               )
             })}

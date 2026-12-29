@@ -90,7 +90,9 @@
   margin-bottom: 16px;
 }
 .export-bar p { color: var(--ink-2); font-size: 14px; }
-.export-menu { position: relative; }
+.export-menus { position: relative; display: flex; gap: 10px; }
+.export-menu button.whatsapp { background: #15803d; }
+.export-menu button.whatsapp:hover { background: #166534; }
 .export-menu button { display: flex; align-items: center; gap: 9px; font-weight: 600; }
 .export-menu svg { flex: none; width: 18px; height: 18px; }
 .export-list {

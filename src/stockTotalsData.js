@@ -1,3 +1,4 @@
+import { show } from './exportReport'
 import { expiryState } from './stockStatus'
 
 const sum = (list, read) => list.reduce((total, item) => total + read(item), 0)
@@ -106,7 +107,9 @@ export function stockSections(products, lowStockLimit, expiryDays, category, sho
         ['All stock', totals.products, totals.units, ...cost(totals.purchase), totals.retail, totals.wholesale],
         ...lists.map(([key, , title]) =>
           [title, totals[key].products, totals[key].units, ...cost(sumPurchase(totals[key].list)), totals[key].retail, sumWholesale(totals[key].list)])
-      ]
+      ],
+      say: row => `${row[0]}: ${show(row[1], 'number')} products, ${show(row[2], 'number')} units, retail value ${show(row[showCost ? 4 : 3], 'money')}`,
+      whole: true
     },
     {
       sheet: 'By category',
@@ -124,7 +127,8 @@ export function stockSections(products, lowStockLimit, expiryDays, category, sho
       columns: [column('Product'), column('Category'), column('Expiry date'), column('Units', 'number'), column('Value (retail)', 'money')],
       rows: totals[key].list.map(product =>
         [product.name, product.category || 'No category', formatDate(product.expiry_date), product.quantity, retailValue(product)]),
-      total: ['Total', '', '', totals[key].units, totals[key].retail]
+      total: ['Total', '', '', totals[key].units, totals[key].retail],
+      say: row => `${row[0]}: ${show(row[3], 'number')} units`
     }))
   ]
 }

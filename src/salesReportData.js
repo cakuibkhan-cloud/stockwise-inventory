@@ -1,4 +1,5 @@
 import { isNonSale } from './stockStatus'
+import { show } from './exportReport'
 
 // Choices in the "Report for" list of the Export button
 export const PAGE_FILTERS = 'This tab, as shown'
@@ -187,6 +188,9 @@ const figures = row => [
   row.stockOutValue, row.refundValue, row.stockOutValue - row.refundValue
 ]
 
+const sayMoney = (net, profit, showProfit) =>
+  'net sales ' + show(net, 'money') + (showProfit ? ', profit ' + show(profit, 'money') : '')
+
 export function periodSection(rows, period, note, showProfit) {
   const totals = sumRows(rows)
   const more = row => showProfit ? profitFigures(row) : []
@@ -197,7 +201,8 @@ export function periodSection(rows, period, note, showProfit) {
     note: showProfit ? costNote(note, totals) : note,
     columns: [column('Period'), ...COLUMNS, ...(showProfit ? PROFIT_COLUMNS : [])],
     rows: rows.map(row => [formatPeriodLabel(row.key, period), ...figures(row), ...more(row)]),
-    total: ['Total', ...figures(totals), ...more(totals)]
+    total: ['Total', ...figures(totals), ...more(totals)],
+    say: row => `${row[0]}: ${sayMoney(row[7], row[9], showProfit)}`
   }
 }
 
@@ -211,6 +216,7 @@ export function productSection(rows, note, showProfit) {
     note: showProfit ? costNote(note, totals) : note,
     columns: [column('Product'), column('Category'), ...COLUMNS, ...(showProfit ? PROFIT_COLUMNS : []), column('Current stock', 'number')],
     rows: rows.map(row => [row.name, row.category || '-', ...figures(row), ...more(row), row.currentStock]),
-    total: ['Total', '', ...figures(totals), ...more(totals), '']
+    total: ['Total', '', ...figures(totals), ...more(totals), ''],
+    say: row => `${row[0]}: ${show(row[3], 'number')} out, ${sayMoney(row[8], row[10], showProfit)}`
   }
 }

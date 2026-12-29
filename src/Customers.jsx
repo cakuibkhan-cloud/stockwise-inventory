@@ -6,6 +6,9 @@ import { movementPack, movementQuantity } from './packs'
 import { supabase } from './supabase'
 import { printStatementDocument } from './receipt'
 import { fill, t } from './language'
+import { useItemView } from './itemView'
+import ViewToggle from './ViewToggle'
+import { openWhatsApp, reminderText } from './whatsapp'
 
 // Credit limit used by the balance bars (same for every customer)
 const CREDIT_LIMIT = 25000
@@ -19,6 +22,7 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
   const [note, setNote] = useState('')
   const [ledgerFor, setLedgerFor] = useState(null)
   const [saving, setSaving] = useState(false)
+  const [view, setView] = useItemView('customers', 'cards')
 
   const productMap = new Map(products.map(product => [product.id, product]))
   const money = value => 'Rs. ' + Number(value).toLocaleString('en-PK', { maximumFractionDigits: 2 })
@@ -170,6 +174,32 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
     })
   }
 
+  // How much of the credit limit a customer has used
+  function creditOf(customer) {
+    const balance = balances[customer.id] || 0
+    const used = Math.round((balance / CREDIT_LIMIT) * 100)
+    return { balance, used, color: used >= 80 ? 'red' : used >= 50 ? 'amber' : 'green' }
+  }
+
+  const actionsOf = customer => (
+    <>
+      <ActionButton kind="pay" small locked={canOperate ? '' : VIEW_ONLY} onClick={() => { setPaymentFor(customer); setLedgerFor(null) }}>
+        {t('Receive Payment')}
+      </ActionButton>
+      <ActionButton kind="view" small onClick={() => { setLedgerFor(customer); setPaymentFor(null) }}>
+        {t('Ledger')}
+      </ActionButton>
+      {balances[customer.id] > 0 && (
+        <ActionButton kind="whatsapp" small locked={canOperate ? '' : VIEW_ONLY}
+          title={t('Send a payment reminder on WhatsApp')}
+          onClick={() => openWhatsApp(reminderText(customer.name, balances[customer.id]), customer.phone)}
+        >
+          {t('WhatsApp Reminder')}
+        </ActionButton>
+      )}
+    </>
+  )
+
   const overlayStyle = {
     position: 'fixed',
     inset: 0,
@@ -233,11 +263,43 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
       <h3>{t('Customers')}</h3>
 
       {customers.length === 0 && <p>{t('No customers added yet.')}</p>}
-      <div className="customer-grid">
+      {customers.length > 0 && <ViewToggle view={view} onChange={setView} />}
+
+      {customers.length > 0 && view === 'list' && (
+        <div className="table-box">
+          <table>
+            <thead>
+              <tr>
+                <th>{t('Customer')}</th>
+                <th>{t('Phone')}</th>
+                <th>{t('Balance')}</th>
+                <th>{t('Credit Used')}</th>
+                <th>{t('Actions')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {customers.map(customer => {
+                const { balance, used, color } = creditOf(customer)
+
+                return (
+                  <tr key={customer.id}>
+                    <td>{customer.name}</td>
+                    <td>{customer.phone || '-'}</td>
+                    <td><strong>{money(balance)}</strong></td>
+                    <td><span className={'badge badge-' + color}>{t('{n}% of limit', { n: used })}</span></td>
+                    <td><div className="btn-row">{actionsOf(customer)}</div></td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {view === 'cards' && <div className="customer-grid">
         {customers.map((customer, index) => {
-          const balance = balances[customer.id] || 0
-          const used = Math.round((balance / CREDIT_LIMIT) * 100)
-          const color = used >= 80 ? 'red' : used >= 50 ? 'amber' : 'green'
+          const { balance, used, color } = creditOf(customer)
+
           return (
             <div key={customer.id} className="customer-card stagger-row" style={{ animationDelay: Math.min(index, 8) * 60 + 'ms' }}>
               <div className="card-top">
@@ -255,17 +317,12 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
                 <div className={'balance-fill fill-' + color} style={{ width: Math.min(100, Math.max(0, used)) + '%' }} />
               </div>
               <div className="card-actions">
-                <ActionButton kind="pay" small locked={canOperate ? '' : VIEW_ONLY} onClick={() => { setPaymentFor(customer); setLedgerFor(null) }}>
-                  {t('Receive Payment')}
-                </ActionButton>
-                <ActionButton kind="view" small onClick={() => { setLedgerFor(customer); setPaymentFor(null) }}>
-                  {t('Ledger')}
-                </ActionButton>
+                {actionsOf(customer)}
               </div>
             </div>
           )
         })}
-      </div>
+      </div>}
 
       {/* RECEIVE PAYMENT POP-UP */}
       {paymentFor && (

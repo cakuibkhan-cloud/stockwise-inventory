@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import ActionButton from './ActionButton'
+import ItemTable from './ItemTable'
 import { VIEW_ONLY } from './lockReasons'
 import { movementPack, movementQuantity, packSizeOf, stockText } from './packs'
 import { confirmPrices } from './productCost'
@@ -332,7 +333,7 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
       )}
 
       <h3>{t('Suppliers')}</h3>
-      <div className="table-box">
+      <ItemTable page="suppliers">
         <table>
           <thead>
             <tr>
@@ -355,10 +356,10 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
             )}
           </tbody>
         </table>
-      </div>
+      </ItemTable>
 
       <h3>{t('Purchase history')}</h3>
-      <div className="table-box">
+      <ItemTable page="purchases">
         <table>
           <thead>
             <tr>
@@ -389,7 +390,7 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
             )}
           </tbody>
         </table>
-      </div>
+      </ItemTable>
     </section>
   )
 }

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { ClipboardCopy, Download, FileSpreadsheet, FileText, Table } from 'lucide-react'
+import { ClipboardCopy, Download, FileSpreadsheet, FileText, MessageCircle, Table } from 'lucide-react'
 import { exportCsv, exportExcel, exportGoogleSheets, exportPdf } from './exportReport'
 import { PAGE_FILTERS, REPORT_CHOICES } from './salesReportData'
+import { openWhatsApp, reportText } from './whatsapp'
 
 const CHOICES = [
   { name: 'PDF', hint: 'Choose "Save as PDF" in the print window', Icon: FileText, run: exportPdf, done: '' },
@@ -10,9 +11,25 @@ const CHOICES = [
   { name: 'CSV', hint: 'Simple file for any spreadsheet app', Icon: Table, run: exportCsv, done: 'CSV file downloaded.' }
 ]
 
-// Export button of the Reports page; getReport(choice) returns the report to export
+const WHATSAPP_CHOICES = [
+  {
+    name: 'Open WhatsApp',
+    hint: 'The main figures as a message. Choose who gets it, then press Send',
+    Icon: MessageCircle,
+    run: report => openWhatsApp(reportText(report)),
+    done: 'For the full report, export a PDF or Excel file and attach it in the chat.'
+  }
+]
+
+const MENUS = [
+  { name: 'WhatsApp', Icon: MessageCircle, choices: WHATSAPP_CHOICES, className: 'whatsapp' },
+  { name: 'Export', Icon: Download, choices: CHOICES }
+]
+
+// WhatsApp and Export buttons of the Reports page; getReport(choice) returns the report to export
 function ExportMenu({ getReport }) {
-  const [open, setOpen] = useState(false)
+  // Name of the open menu, or empty
+  const [open, setOpen] = useState('')
   const [reportFor, setReportFor] = useState(PAGE_FILTERS)
   const [message, setMessage] = useState(null)
   const boxRef = useRef(null)
@@ -23,12 +40,12 @@ function ExportMenu({ getReport }) {
     if (!open) return
 
     function handlePointer(event) {
-      if (!boxRef.current?.contains(event.target)) setOpen(false)
+      if (!boxRef.current?.contains(event.target)) setOpen('')
     }
 
     function handleKey(event) {
       if (event.key !== 'Escape') return
-      setOpen(false)
+      setOpen('')
       buttonRef.current?.focus()
     }
 
@@ -50,7 +67,7 @@ function ExportMenu({ getReport }) {
   }, [message])
 
   async function choose(choice) {
-    setOpen(false)
+    setOpen('')
     setMessage(null)
 
     try {
@@ -64,36 +81,41 @@ function ExportMenu({ getReport }) {
   return (
     <div className="export-bar">
       <p role="status">{message?.text}</p>
-      <div className="export-menu" ref={boxRef}>
-        <button
-          ref={buttonRef}
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen(current => !current)}
-        >
-          <Download aria-hidden="true" /> Export
-        </button>
+      <div className="export-menus" ref={boxRef}>
+        {MENUS.map(({ name, Icon, choices, className }) => (
+          <div key={name} className="export-menu">
+            <button
+              ref={open === name ? buttonRef : undefined}
+              type="button"
+              className={className}
+              aria-expanded={open === name}
+              onClick={() => setOpen(current => current === name ? '' : name)}
+            >
+              <Icon aria-hidden="true" /> {name}
+            </button>
 
-        {open && (
-          <div className="export-list">
-            <label>
-              Report for
-              <select value={reportFor} onChange={event => setReportFor(event.target.value)}>
-                {REPORT_CHOICES.map(name => <option key={name}>{name}</option>)}
-              </select>
-            </label>
+            {open === name && (
+              <div className="export-list">
+                <label>
+                  Report for
+                  <select value={reportFor} onChange={event => setReportFor(event.target.value)}>
+                    {REPORT_CHOICES.map(choice => <option key={choice}>{choice}</option>)}
+                  </select>
+                </label>
 
-            {CHOICES.map(choice => (
-              <button key={choice.name} type="button" onClick={() => choose(choice)}>
-                <choice.Icon aria-hidden="true" />
-                <span>
-                  <b>{choice.name}</b>
-                  {choice.hint}
-                </span>
-              </button>
-            ))}
+                {choices.map(choice => (
+                  <button key={choice.name} type="button" onClick={() => choose(choice)}>
+                    <choice.Icon aria-hidden="true" />
+                    <span>
+                      <b>{choice.name}</b>
+                      {choice.hint}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-        )}
+        ))}
       </div>
     </div>
   )

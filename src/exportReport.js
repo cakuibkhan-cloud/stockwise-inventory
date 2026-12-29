@@ -1,7 +1,9 @@
 import { SHOP_NAME } from './receipt'
 
 // A report is { title, date, fileDate, sections }. A section is
-// { sheet, title, note, columns: [{ title, type }], rows, total }.
+// { sheet, title, note, columns: [{ title, type }], rows, total, say }.
+// say turns a row into a line of a WhatsApp message (whatsapp.js); whole means
+// that no row may be left out of that message.
 // Column types: 'text', 'number' or 'money'.
 
 const escapeXml = text => String(text)
@@ -14,7 +16,7 @@ const escapeXml = text => String(text)
 
 const isNumber = value => typeof value === 'number' && Number.isFinite(value)
 
-function show(value, type) {
+export function show(value, type) {
   if (!isNumber(value)) return value ?? ''
   const text = value.toLocaleString('en-PK', { maximumFractionDigits: 2 })
   return type === 'money' ? 'Rs. ' + text : text

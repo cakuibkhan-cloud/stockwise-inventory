@@ -1,3 +1,4 @@
+import { show } from './exportReport'
 import { getDates, groupByPeriod, profitOf, sumRows } from './salesReportData'
 import { formatDate } from './stockTotalsData'
 
@@ -75,7 +76,9 @@ export function expenseSections(stockMovements, allExpenses, range, note, showPr
       ] : []),
       ['Expenses', total]
     ],
-    total: showProfit ? ['Profit after expenses', profit - total] : ['Net sales after expenses', sales - total]
+    total: showProfit ? ['Profit after expenses', profit - total] : ['Net sales after expenses', sales - total],
+    say: row => `${row[0]}: ${show(row[1], 'money')}`,
+    whole: true
   }
 
   if (expenses.length === 0) return [summary]
@@ -88,7 +91,8 @@ export function expenseSections(stockMovements, allExpenses, range, note, showPr
       note,
       columns: [column('Category'), column('Expenses', 'number'), column('Amount', 'money')],
       rows: expensesByCategory(expenses).map(([name, amount, count]) => [name, count, amount]),
-      total: ['Total', expenses.length, total]
+      total: ['Total', expenses.length, total],
+      say: row => `${row[0]}: ${show(row[2], 'money')}`
     },
     {
       sheet: 'Expenses',

@@ -1,17 +1,19 @@
 import {
-  BookOpen, Check, HandCoins, KeyRound, LogOut, Pencil, Plus, Power, Printer, RefreshCw,
+  BookOpen, Check, HandCoins, KeyRound, LogOut, MessageCircle, Pencil, Plus, Power, Printer, RefreshCw,
   Trash2, Undo2, UserPlus, X
 } from 'lucide-react'
 import Locked from './Locked'
 import './buttons.css'
 
 // Icon and look of every kind of button. Looks:
-// main (strong blue), soft (light blue), danger (red), plain (grey outline)
+// main (strong blue), soft (light blue), danger (red), plain (grey outline),
+// whatsapp (green)
 const KINDS = {
   add: [Plus, 'main'],
   addUser: [UserPlus, 'main'],
   save: [Check, 'main'],
   pay: [HandCoins, 'main'],
+  whatsapp: [MessageCircle, 'whatsapp'],
   edit: [Pencil, 'soft'],
   view: [BookOpen, 'soft'],
   print: [Printer, 'soft'],

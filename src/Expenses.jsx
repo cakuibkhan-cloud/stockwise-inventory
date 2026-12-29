@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import ActionButton from './ActionButton'
+import ItemTable from './ItemTable'
 import { supabase } from './supabase'
 import { EXPENSE_CATEGORIES, expensesByCategory, expensesIn, totalOf } from './expenseData'
 import { formatDate } from './stockTotalsData'
@@ -202,7 +203,7 @@ function Expenses({ expenses, loadError, deleteLock, onSaved }) {
           </ul>
         )}
 
-        <div className="exp-table table-box">
+        <ItemTable page="expenses" className="exp-table">
           <table>
             <thead>
               <tr>
@@ -246,7 +247,7 @@ function Expenses({ expenses, loadError, deleteLock, onSaved }) {
               )}
             </tbody>
           </table>
-        </div>
+        </ItemTable>
       </section>
     </div>
   )

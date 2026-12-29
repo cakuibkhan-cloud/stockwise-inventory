@@ -1,0 +1,53 @@
+/* The menu across the top, when that is chosen in Settings, Appearance
+   (menuPosition.js). Phones always have the menu at the top (responsive.css). */
+@media (min-width: 769px) {
+  :root[data-menu='top'] .app { flex-direction: column; }
+
+  :root[data-menu='top'] .app > .sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+    height: auto;
+    padding: 6px 24px;
+    overflow: visible;
+    box-shadow: 0 4px 16px rgb(15 23 42 / 0.25);
+  }
+  :root[data-menu='top'] .app > .sidebar h2 { flex: none; margin: 0; font-size: 20px; }
+
+  /* All items in one row; it scrolls sideways when the window is too narrow */
+  :root[data-menu='top'] .app > .sidebar nav { display: flex; flex: 1; min-width: 0; justify-content: space-between; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+  :root[data-menu='top'] .app > .sidebar nav p,
+  :root[data-menu='top'] .app > .sidebar nav p:not(.active):hover {
+    flex: 0 0 auto;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    margin: 0;
+    padding: 8px 10px;
+    font-size: 13px;
+    line-height: 18px;
+    /* Not the padding: the blue marker is measured at once */
+    transition: color 200ms ease, background-color 200ms ease;
+  }
+  :root[data-menu='top'] .app > .sidebar .menu-icon { width: 20px; height: 20px; }
+  :root[data-menu='top'] .app > .sidebar .page-lock { position: absolute; top: 6px; right: 6px; margin: 0; }
+  :root[data-menu='top'] .side-marker { box-shadow: none; }
+
+  :root[data-menu='top'] .app > .main-content { width: 100%; padding: 22px 28px; }
+  :root[data-menu='top'] .app .main-content > header { margin-bottom: 22px; }
+
+  /* What stays in view while scrolling now stays below the menu. :where keeps
+     this weaker than the rules for cards and pop-ups. */
+  :where(:root[data-menu='top']) .table-box { max-height: max(320px, calc(100vh - 110px)); }
+}
+@media (min-width: 769px) and (max-width: 1150px) {
+  :root[data-menu='top'] .app > .sidebar { gap: 12px; padding: 6px 14px; }
+  :root[data-menu='top'] .app > .sidebar h2 { font-size: 0; gap: 0; }
+}
+@media (min-width: 1101px) {
+  :root[data-menu='top'] .pos .pos-receipt { top: 82px; max-height: calc(100vh - 200px); }
+}

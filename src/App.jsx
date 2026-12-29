@@ -27,8 +27,10 @@ import Expenses from './Expenses'
 import ThemeToggle from './ThemeToggle'
 import LanguageToggle from './LanguageToggle'
 import { useTheme } from './theme'
+import { useMenuPosition } from './menuPosition'
 import { t, useLanguage } from './language'
 import './language.css'
+import './topMenu.css'
 
 const NEW_CATEGORY = '__new__'
 const roundPrice = value => Math.round(Number(value) * 100) / 100
@@ -45,6 +47,7 @@ const ADJUSTMENTS = [
 
 function App() {
   const [theme, setTheme] = useTheme()
+  const [menuPosition, setMenuPosition] = useMenuPosition()
   const [language, setLanguage] = useLanguage()
   const [activePage, setActivePage] = useState('Dashboard')
   const [shopSettings, setShopSettings] = useState(null)
@@ -1997,6 +2000,8 @@ function App() {
               onSettingsSaved={applySettings}
               theme={theme}
               onThemeChange={setTheme}
+              menuPosition={menuPosition}
+              onMenuPositionChange={setMenuPosition}
             />
           )}
         </div>

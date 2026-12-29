@@ -31,7 +31,7 @@ function roleLabel(role) {
   return ROLE_OPTIONS.find(item => item.value === role)?.label || role
 }
 
-function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
+function Settings({ userEmail, onSettingsSaved, theme, onThemeChange, menuPosition, onMenuPositionChange }) {
   const [tab, setTab] = useState('shop')
   const [form, setForm] = useState(null)
   // The settings as they are in the database, without unsaved typing
@@ -519,6 +519,22 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
               onClick={() => onThemeChange(value)}
             >
               {value === 'light' ? 'Light' : 'Dark'}
+            </button>
+          ))}
+        </div>
+
+        <h4>Menu position</h4>
+        <p>On phones the menu is always at the top.</p>
+
+        <div className="theme-options">
+          {['left', 'top'].map(value => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={menuPosition === value}
+              onClick={() => onMenuPositionChange(value)}
+            >
+              {value === 'left' ? 'Left side' : 'Top'}
             </button>
           ))}
         </div>

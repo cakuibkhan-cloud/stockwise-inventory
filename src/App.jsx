@@ -1823,6 +1823,8 @@ function App() {
             <SalesHistory
               products={products}
               stockMovements={stockMovements}
+              showProfit={showProfit}
+              onRefresh={loadStockMovements}
             />
           )}
 

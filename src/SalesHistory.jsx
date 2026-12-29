@@ -1,19 +1,33 @@
 import { useState, useEffect } from 'react'
 import ActionButton from './ActionButton'
-import { supabase } from './supabase'
+import { fetchAll } from './supabase'
 import { printDocument } from './receipt'
+import {
+  ALL_DATES, QUICK_DATES, datesOf, groupByInvoice, invoiceFigures, isInDates, sumInvoices
+} from './salesHistoryData'
+import './salesHistory.css'
 
-function SalesHistory({ products, stockMovements }) {
+const PAGE_SIZE = 300
+
+const money = value =>
+  (value < 0 ? '− ' : '') + 'Rs. ' +
+  Math.abs(Number(value)).toLocaleString('en-PK', { maximumFractionDigits: 2 })
+
+// showProfit: only the Administrator sees profit
+function SalesHistory({ products, stockMovements, showProfit, onRefresh }) {
   const [invoices, setInvoices] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
+  const [dates, setDates] = useState(() => datesOf('This month'))
+  const [shownCount, setShownCount] = useState(PAGE_SIZE)
 
   async function loadInvoices() {
-    const { data, error } = await supabase
-      .from('invoices')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(300)
+    // The movements are loaded again too, so that sales made on another
+    // computer have their items, returns and profit
+    const [{ data, error }] = await Promise.all([
+      fetchAll('invoices', 'created_at', false),
+      onRefresh()
+    ])
 
     if (error) {
       alert('Unable to load invoices: ' + error.message)
@@ -31,17 +45,13 @@ function SalesHistory({ products, stockMovements }) {
   const productMap = new Map(products.map(product => [product.id, product]))
   const invoiceNumber = invoice => 'INV-' + (1000 + invoice.id)
 
-  const returnedOf = invoice =>
-    stockMovements
-      .filter(movement => movement.invoice_id === invoice.id && movement.type === 'Return')
-      .reduce((sum, movement) => sum + movement.quantity * Number(movement.unit_price ?? 0), 0)
+  const movementsByInvoice = groupByInvoice(stockMovements)
+  const movementsOf = invoice => movementsByInvoice.get(invoice.id) || []
+  const figuresOf = invoice => invoiceFigures(invoice, movementsOf(invoice), productMap)
 
   function linesOf(invoice) {
-    return stockMovements.filter(
-      movement =>
-        movement.invoice_id === invoice.id &&
-        movement.type === 'Stock Out' &&
-        movement.reason !== 'Exchange'
+    return movementsOf(invoice).filter(
+      movement => movement.type === 'Stock Out' && movement.reason !== 'Exchange'
     )
   }
 
@@ -58,6 +68,7 @@ function SalesHistory({ products, stockMovements }) {
       }
     })
 
+    const { returned } = figuresOf(invoice)
     const discountPercent = Number(invoice.discount_percent || 0)
 
     printDocument({
@@ -71,8 +82,8 @@ function SalesHistory({ products, stockMovements }) {
       extraInfo: [
         'Sale type: ' + (invoice.sale_type === 'wholesale' ? 'Wholesale' : 'Retail'),
         'Payment: ' + invoice.payment_type,
-        ...(returnedOf(invoice) > 0
-          ? ['Returned since sale: Rs. ' + returnedOf(invoice).toLocaleString('en-PK')]
+        ...(returned > 0
+          ? ['Returned since sale: Rs. ' + returned.toLocaleString('en-PK')]
           : []),
         ...(discountPercent > 0
           ? ['Discount: ' + discountPercent + '% (Rs. ' +
@@ -85,15 +96,65 @@ function SalesHistory({ products, stockMovements }) {
 
   const term = search.trim().toLowerCase()
 
-  const visible = invoices.filter(invoice =>
-    !term ||
-    invoiceNumber(invoice).toLowerCase().includes(term) ||
-    (invoice.customer_name || '').toLowerCase().includes(term)
-  )
+  const matches = invoices
+    .filter(invoice =>
+      isInDates(invoice, dates.from, dates.to) && (
+        !term ||
+        invoiceNumber(invoice).toLowerCase().includes(term) ||
+        (invoice.customer_name || '').toLowerCase().includes(term)
+      )
+    )
+    .map(invoice => ({ invoice, ...figuresOf(invoice) }))
+
+  const visible = matches.slice(0, shownCount)
+  const totals = sumInvoices(matches)
+  const total = value => loading ? '...' : money(value)
+  const wrongDates = dates.from && dates.to && dates.from > dates.to
+  const columnCount = showProfit ? 11 : 10
+
+  function changeDates(newDates) {
+    setDates(newDates)
+    setShownCount(PAGE_SIZE)
+  }
 
   return (
-    <section className="products">
+    <section className="products sales-history stock-totals">
       <h2>Sales History</h2>
+
+      <div className="sh-dates">
+        <div className="page-tabs" role="group" aria-label="Dates">
+          {QUICK_DATES.map(name => {
+            const range = datesOf(name)
+
+            return (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={range.from === dates.from && range.to === dates.to}
+                onClick={() => changeDates(range)}
+              >
+                {name}
+              </button>
+            )
+          })}
+        </div>
+        <label>
+          From
+          <input
+            type="date"
+            value={dates.from}
+            onChange={event => changeDates({ ...dates, from: event.target.value })}
+          />
+        </label>
+        <label>
+          To
+          <input
+            type="date"
+            value={dates.to}
+            onChange={event => changeDates({ ...dates, to: event.target.value })}
+          />
+        </label>
+      </div>
 
       <input
         type="text"
@@ -102,6 +163,33 @@ function SalesHistory({ products, stockMovements }) {
         onChange={event => setSearch(event.target.value)}
         className="search-input"
       />
+
+      <dl className={showProfit ? 'st-main' : 'st-main st-three'}>
+        <div>
+          <dt>Sales{!loading && ` (${matches.length} ${matches.length === 1 ? 'invoice' : 'invoices'})`}</dt>
+          <dd>{total(totals.sales)}</dd>
+        </div>
+        <div>
+          <dt>Returned</dt>
+          <dd>{total(totals.returned)}</dd>
+        </div>
+        <div className={showProfit ? undefined : 'st-value'}>
+          <dt>Net sales</dt>
+          <dd>{total(totals.net)}</dd>
+        </div>
+        {showProfit && (
+          <div className="st-value">
+            <dt>Profit before expenses</dt>
+            <dd>{total(totals.profit)}</dd>
+          </div>
+        )}
+      </dl>
+
+      <p className="st-note">
+        Returns and exchanges are counted with the invoice they belong to, also when they were made later.
+        {showProfit && !loading && totals.incomplete > 0 &&
+          ` The profit is not complete: ${totals.incomplete} ${totals.incomplete === 1 ? 'invoice has' : 'invoices have'} items with no known purchase price, and those items are left out of it.`}
+      </p>
 
       <div className="table-box">
         <table>
@@ -115,17 +203,27 @@ function SalesHistory({ products, stockMovements }) {
               <th>Discount</th>
               <th>Amount</th>
               <th>Returned</th>
+              {showProfit && <th>Profit</th>}
               <th>Payment</th>
               <th>Action</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan="10">Loading...</td></tr>
+              <tr><td colSpan={columnCount}>Loading...</td></tr>
             ) : visible.length === 0 ? (
-              <tr><td colSpan="10">No invoices found.</td></tr>
+              <tr>
+                <td colSpan={columnCount} className="sh-empty">
+                  {wrongDates ? 'The From date is after the To date.' : 'No invoices found.'}
+                  {(dates.from || dates.to) && (
+                    <button type="button" onClick={() => changeDates(datesOf(ALL_DATES))}>
+                      Look in all dates
+                    </button>
+                  )}
+                </td>
+              </tr>
             ) : (
-              visible.map(invoice => (
+              visible.map(({ invoice, amount, exchanged, returned, profit, profitKnown }) => (
                 <tr key={invoice.id}>
                   <td><strong>{invoiceNumber(invoice)}</strong></td>
                   <td>{new Date(invoice.created_at).toLocaleString('en-GB')}</td>
@@ -137,12 +235,21 @@ function SalesHistory({ products, stockMovements }) {
                       ? invoice.discount_percent + '%'
                       : '-'}
                   </td>
-                  <td>Rs. {Number(invoice.total).toLocaleString('en-PK')}</td>
                   <td>
-                    {returnedOf(invoice) > 0
-                      ? <span className="badge-return-flash return-badge">- Rs. {returnedOf(invoice).toLocaleString('en-PK')}</span>
+                    {money(amount)}
+                    {exchanged > 0 && <small>+ {money(exchanged)} exchange</small>}
+                  </td>
+                  <td>
+                    {returned > 0
+                      ? <span className="badge-return-flash return-badge">- {money(returned)}</span>
                       : '-'}
                   </td>
+                  {showProfit && (
+                    <td className={profitKnown !== 'none' && profit < 0 ? 'sh-profit sh-loss' : 'sh-profit'}>
+                      {profitKnown === 'none' ? 'Not known' : money(profit)}
+                      {profitKnown === 'part' && <small>Some items not known</small>}
+                    </td>
+                  )}
                   <td>{invoice.payment_type}</td>
                   <td>
                     <ActionButton kind="print" small onClick={() => printInvoice(invoice)}>
@@ -155,6 +262,13 @@ function SalesHistory({ products, stockMovements }) {
           </tbody>
         </table>
       </div>
+
+      {matches.length > visible.length && (
+        <p className="sh-more">
+          Showing the newest {visible.length} of {matches.length} invoices. The totals count all of them.
+          <button type="button" onClick={() => setShownCount(count => count + PAGE_SIZE)}>Show more</button>
+        </p>
+      )}
     </section>
   )
 }

@@ -1,0 +1,23 @@
+/* Dates and totals on the Sales History page */
+.sh-dates { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: 18px 0; }
+.sh-dates .page-tabs { margin: 0; }
+.sh-dates label { display: grid; gap: 6px; color: var(--ink-2); font-size: 13px; font-weight: 600; }
+.sh-dates input {
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
+}
+.sales-history .st-note { margin: 0 0 16px; }
+.sales-history td small { display: block; color: var(--muted); }
+.sh-profit { white-space: nowrap; }
+.sales-history .sh-loss { color: var(--red-ink); font-weight: 700; }
+.sh-more { margin-top: 14px; color: var(--ink-2); font-size: 14px; }
+.sh-more button, .sh-empty button { margin-left: 8px; }
+
+@media (max-width: 600px) {
+  .sh-dates label { flex: 1 1 130px; min-width: 0; }
+  .sh-dates input { width: 100%; min-width: 0; }
+}

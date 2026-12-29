@@ -440,6 +440,8 @@ export const urdu = {
   'Customer name': 'گاہک کا نام',
   'Address (optional)': 'پتہ (اختیاری)',
   'Add Customer': 'گاہک شامل کریں',
+  'Edit Customer': 'گاہک میں ترمیم',
+  'the customer is gone, or you do not have permission.': 'گاہک موجود نہیں، یا آپ کو اجازت نہیں۔',
   'No customers added yet.': 'ابھی کوئی گاہک شامل نہیں کیا گیا۔',
   '{n}% of limit': 'حد کا {n}%',
   'Receive Payment': 'رقم وصول کریں',

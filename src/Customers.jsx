@@ -13,7 +13,8 @@ import { openWhatsApp, reminderText } from './whatsapp'
 // Credit limit used by the balance bars (same for every customer)
 const CREDIT_LIMIT = 25000
 
-function Customers({ customers, payments, stockMovements, products, onSaved, userEmail, canOperate }) {
+// editLock: the reason why this role may not edit customers, or empty if it may
+function Customers({ customers, payments, stockMovements, products, onSaved, userEmail, canOperate, editLock }) {
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [address, setAddress] = useState('')
@@ -21,6 +22,8 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
   const [amount, setAmount] = useState('')
   const [note, setNote] = useState('')
   const [ledgerFor, setLedgerFor] = useState(null)
+  // The customer in the Edit pop-up, with what is typed there
+  const [editing, setEditing] = useState(null)
   const [saving, setSaving] = useState(false)
   const [view, setView] = useItemView('customers', 'cards')
 
@@ -86,6 +89,45 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
     setName('')
     setPhone('')
     setAddress('')
+  }
+
+  async function saveCustomer(event) {
+    event.preventDefault()
+
+    const customerName = editing.name.trim()
+
+    if (!customerName) {
+      alert(t('Please enter the customer name.'))
+      return
+    }
+
+    if (customers.some(customer => customer.id !== editing.id && customer.name.toLowerCase() === customerName.toLowerCase())) {
+      alert(t('This customer already exists.'))
+      return
+    }
+
+    setSaving(true)
+
+    const { data, error } = await supabase
+      .from('customers')
+      .update({
+        name: customerName,
+        phone: editing.phone.trim() || null,
+        address: editing.address.trim() || null
+      })
+      .eq('id', editing.id)
+      .select('id')
+
+    // Without permission the database changes no row and gives no error
+    if (error || data.length === 0) {
+      alert(t('Unable to save customer:') + ' ' + (error ? error.message : t('the customer is gone, or you do not have permission.')))
+      setSaving(false)
+      return
+    }
+
+    await onSaved()
+    setEditing(null)
+    setSaving(false)
   }
 
   async function receivePayment(event) {
@@ -189,6 +231,15 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
       <ActionButton kind="view" small onClick={() => { setLedgerFor(customer); setPaymentFor(null) }}>
         {t('Ledger')}
       </ActionButton>
+      <ActionButton kind="edit" small locked={editLock}
+        aria-label={t('Edit') + ' ' + customer.name}
+        title={t('Edit Customer')}
+        onClick={() => setEditing({
+          id: customer.id, name: customer.name, phone: customer.phone || '', address: customer.address || ''
+        })}
+      >
+        {t('Edit')}
+      </ActionButton>
       {balances[customer.id] > 0 && (
         <ActionButton kind="whatsapp" small locked={canOperate ? '' : VIEW_ONLY}
           title={t('Send a payment reminder on WhatsApp')}
@@ -266,7 +317,7 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
       {customers.length > 0 && <ViewToggle view={view} onChange={setView} />}
 
       {customers.length > 0 && view === 'list' && (
-        <div className="table-box">
+        <div className="table-box product-table">
           <table>
             <thead>
               <tr>
@@ -323,6 +374,58 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
           )
         })}
       </div>}
+
+      {/* EDIT CUSTOMER POP-UP */}
+      {editing && (
+        <div
+          className="modal-backdrop"
+          style={overlayStyle}
+          onClick={() => {
+            if (!saving) setEditing(null)
+          }}
+        >
+          <div
+            className="modal-panel"
+            style={{ ...modalStyle, maxWidth: '480px' }}
+            onClick={event => event.stopPropagation()}
+          >
+            <h2 style={{ marginBottom: '16px' }}>{t('Edit Customer')}</h2>
+
+            <form
+              className="labelled-form"
+              onSubmit={saveCustomer}
+              style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '15px', marginTop: '0' }}
+            >
+              {[
+                ['name', 'Customer name', 'text'],
+                ['phone', 'Phone (optional)', 'tel'],
+                ['address', 'Address (optional)', 'text']
+              ].map(([field, label, type]) => (
+                <label key={field}>
+                  {t(label)}
+                  <input
+                    style={modalInputStyle}
+                    type={type}
+                    value={editing[field]}
+                    onChange={event => setEditing({ ...editing, [field]: event.target.value })}
+                    required={field === 'name'}
+                  />
+                </label>
+              ))}
+
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <ActionButton kind="save" type="submit" disabled={saving}>
+                  {saving ? t('Saving...') : t('Save')}
+                </ActionButton>
+
+                <ActionButton kind="cancel" disabled={saving} onClick={() => setEditing(null)}>
+                  {t('Cancel')}
+                </ActionButton>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* RECEIVE PAYMENT POP-UP */}
       {paymentFor && (

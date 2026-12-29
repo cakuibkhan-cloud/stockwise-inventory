@@ -1938,6 +1938,7 @@ function App() {
           {activePage === 'Customers' && (
             <Customers
               canOperate={canOperate}
+              editLock={adminLock}
               customers={customers}
               payments={payments}
               stockMovements={stockMovements}

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import ActionButton from './ActionButton'
 import { fetchAll } from './supabase'
 import { printDocument } from './receipt'
+import { movementPack, receiptLine } from './packs'
 import {
   ALL_DATES, QUICK_DATES, datesOf, groupByInvoice, invoiceFigures, isInDates, sumInvoices
 } from './salesHistoryData'
@@ -58,14 +59,11 @@ function SalesHistory({ products, stockMovements, showProfit, onRefresh }) {
   function printInvoice(invoice) {
     const lines = linesOf(invoice).map(movement => {
       const product = productMap.get(movement.product_id)
-      const unitPrice = Number(movement.unit_price ?? 0)
 
-      return {
-        name: product ? product.name : 'Deleted product',
-        quantity: movement.quantity,
-        unitPrice,
-        amount: movement.quantity * unitPrice
-      }
+      return receiptLine(
+        product ? product.name : 'Deleted product',
+        movement.quantity, Number(movement.unit_price ?? 0), movementPack(movement)
+      )
     })
 
     const { returned } = figuresOf(invoice)

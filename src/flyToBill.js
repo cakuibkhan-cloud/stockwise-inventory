@@ -56,20 +56,20 @@ function glow(element) {
 }
 
 const canAnimate = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-const findLine = (bill, productId) => bill.querySelector(`[data-product="${productId}"]`)
+const findLine = (bill, lineKey) => bill.querySelector(`[data-product="${lineKey}"]`)
 const findBar = () => {
   const bar = document.querySelector('.pos-bill-bar')
   return bar && bar.offsetHeight > 0 ? bar : null
 }
 
 // From the pressed Add button to the bill. onLand puts the item on the bill.
-export function flyToBill(button, name, bill, productId, onLand) {
+export function flyToBill(button, name, bill, lineKey, onLand) {
   const from = middle(button)
 
   // Wait one frame: the bar on small screens appears with the first item
   requestAnimationFrame(() => {
     const list = bill.querySelector('.pos-lines')
-    const line = findLine(bill, productId)
+    const line = findLine(bill, lineKey)
     const last = list.querySelector('.pos-line:last-of-type')
 
     // A long bill scrolls: show the item, or the end where it will appear

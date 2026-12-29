@@ -1,6 +1,7 @@
 -- StockWise: safe stock updates
 -- Run this in the Supabase SQL Editor AFTER new_features.sql.
 -- Safe to run more than once. It does not change or delete any saved data.
+-- If pack_sizes.sql was already run, run that file again after this one.
 --
 -- Each function below saves everything or nothing, and changes stock from the
 -- quantity in the database, so two people can work at the same time.

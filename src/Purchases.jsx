@@ -1,8 +1,17 @@
 import { useState } from 'react'
 import ActionButton from './ActionButton'
 import { VIEW_ONLY } from './lockReasons'
+import { movementPack, movementQuantity, packSizeOf, stockText } from './packs'
 import { confirmPrices } from './productCost'
 import { supabase } from './supabase'
+
+const round = value => Math.round(value * 100) / 100
+
+// What one unit or one pack costs now, for the price box
+const costOf = (product, inPacks) =>
+  product?.purchase_price == null
+    ? ''
+    : round(Number(product.purchase_price) * (inPacks ? packSizeOf(product) : 1))
 
 function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, initialProductId = '' }) {
   const [supplierName, setSupplierName] = useState('')
@@ -11,7 +20,10 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
   const [productId, setProductId] = useState(initialProductId)
   const [quantity, setQuantity] = useState('')
   const firstProduct = products.find(product => String(product.id) === String(initialProductId))
-  const [unitCost, setUnitCost] = useState(firstProduct?.purchase_price ?? '')
+  const [unitCost, setUnitCost] = useState(costOf(firstProduct, packSizeOf(firstProduct) > 0))
+  const [inPacks, setInPacks] = useState(packSizeOf(firstProduct) > 0)
+  const [packPrice, setPackPrice] = useState(firstProduct?.pack_price ?? '')
+  const [packWholesalePrice, setPackWholesalePrice] = useState(firstProduct?.pack_wholesale_price ?? '')
   const [salePrice, setSalePrice] = useState(firstProduct?.price ?? '')
   const [wholesalePrice, setWholesalePrice] = useState(firstProduct?.wholesale_price ?? '')
   const [reference, setReference] = useState('')
@@ -21,7 +33,8 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
 
   const productMap = new Map(products.map(product => [product.id, product]))
   const supplierMap = new Map(suppliers.map(supplier => [supplier.id, supplier]))
-  const money = value => 'Rs. ' + Number(value).toLocaleString('en-PK')
+  const money = value => 'Rs. ' + Number(value).toLocaleString('en-PK', { maximumFractionDigits: 2 })
+  const packSize = packSizeOf(productMap.get(Number(productId)))
 
   // Purchases are Stock In movements that have a supplier
   const purchases = stockMovements.filter(
@@ -69,8 +82,13 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
   function chooseProduct(id) {
     const product = productMap.get(Number(id))
 
+    const bySize = packSizeOf(product) > 0
+
     setProductId(id)
-    setUnitCost(product?.purchase_price ?? '')
+    setInPacks(bySize)
+    setUnitCost(costOf(product, bySize))
+    setPackPrice(product?.pack_price ?? '')
+    setPackWholesalePrice(product?.pack_wholesale_price ?? '')
     setSalePrice(product?.price ?? '')
     setWholesalePrice(product?.wholesale_price ?? '')
   }
@@ -87,18 +105,35 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
       return
     }
 
-    if (!confirmPrices(cost, salePrice, wholesalePrice)) return
+    // unitCost is the price of a pack when the purchase is in packs
+    const costOfUnit = inPacks ? round(cost / packSize) : cost
+
+    if (!confirmPrices(costOfUnit, salePrice, wholesalePrice)) return
+    if (packSize > 0 && !confirmPrices(
+      inPacks ? cost : round(cost * packSize), packPrice, packWholesalePrice, 'pack price'
+    )) return
 
     setSaving(true)
 
-    const { error } = await supabase.rpc('stockwise_record_movement', {
-      p_product_id: product.id,
-      p_type: 'Stock In',
-      p_quantity: amount,
-      p_unit_cost: cost,
-      p_supplier_id: Number(supplierId),
-      p_reason: reference.trim() ? 'Purchase: ' + reference.trim() : 'Purchase'
-    })
+    const reason = reference.trim() ? 'Purchase: ' + reference.trim() : 'Purchase'
+
+    const { error } = inPacks
+      ? await supabase.rpc('stockwise_record_pack_purchase', {
+          p_product_id: product.id,
+          p_packs: amount,
+          p_pack_size: packSize,
+          p_pack_cost: cost,
+          p_supplier_id: Number(supplierId),
+          p_reason: reason
+        })
+      : await supabase.rpc('stockwise_record_movement', {
+          p_product_id: product.id,
+          p_type: 'Stock In',
+          p_quantity: amount,
+          p_unit_cost: cost,
+          p_supplier_id: Number(supplierId),
+          p_reason: reason
+        })
 
     if (error) {
       alert('The purchase was not saved: ' + error.message)
@@ -107,13 +142,20 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
     }
 
     // The purchase price is updated by the database, the sale prices here
-    const newWholesale = wholesalePrice === '' ? null : Number(wholesalePrice)
-    const oldWholesale = product.wholesale_price == null ? null : Number(product.wholesale_price)
+    const priceOrNull = value => value === '' || value == null ? null : Number(value)
+    const newPrices = {
+      price: Number(salePrice),
+      wholesale_price: priceOrNull(wholesalePrice),
+      ...(packSize > 0 && {
+        pack_price: priceOrNull(packPrice),
+        pack_wholesale_price: priceOrNull(packWholesalePrice)
+      })
+    }
 
-    if (Number(salePrice) !== Number(product.price) || newWholesale !== oldWholesale) {
+    if (Object.entries(newPrices).some(([name, value]) => value !== priceOrNull(product[name]))) {
       const { error: priceError } = await supabase
         .from('products')
-        .update({ price: Number(salePrice), wholesale_price: newWholesale })
+        .update(newPrices)
         .eq('id', product.id)
 
       if (priceError) {
@@ -169,27 +211,45 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
             <option value="">Select Product</option>
             {products.map(product => (
               <option key={product.id} value={product.id}>
-                {product.name} (In stock: {product.quantity})
+                {product.name} (In stock: {stockText(product)})
               </option>
             ))}
           </select>
         </label>
 
+        {packSize > 0 && (
+          <label>
+            Bought as
+            <select
+              value={inPacks ? 'packs' : 'units'}
+              onChange={event => {
+                const bySize = event.target.value === 'packs'
+                setInPacks(bySize)
+                setUnitCost(costOf(productMap.get(Number(productId)), bySize))
+              }}
+            >
+              <option value="packs">Packs of {packSize}</option>
+              <option value="units">Single units</option>
+            </select>
+          </label>
+        )}
+
         <label>
-          Quantity received
+          {inPacks ? 'Packs received' : 'Quantity received'}
   <input
             type="number"
-            placeholder="Quantity received"
+            placeholder={inPacks ? 'Number of packs' : 'Quantity received'}
             min="1"
             step="1"
             value={quantity}
             onChange={event => setQuantity(event.target.value)}
             required
           />
+          {inPacks && Number(quantity) > 0 && <small>= {Number(quantity) * packSize} units</small>}
         </label>
 
         <label>
-          Purchase price per unit
+          {inPacks ? 'Purchase price per pack' : 'Purchase price per unit'}
           <input
             type="number"
             placeholder="Rs."
@@ -199,12 +259,13 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
             onChange={event => setUnitCost(event.target.value)}
             required
           />
+          {inPacks && Number(unitCost) > 0 && <small>= {money(Number(unitCost) / packSize)} for one unit</small>}
         </label>
 
         {productId && (
           <>
             <label>
-              Sale price (retail)
+              {packSize > 0 ? 'Sale price of one unit (retail)' : 'Sale price (retail)'}
               <input
                 type="number"
                 placeholder="Rs."
@@ -217,7 +278,7 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
             </label>
 
             <label>
-              Sale price (wholesale, optional)
+              {packSize > 0 ? 'Sale price of one unit (wholesale, optional)' : 'Sale price (wholesale, optional)'}
               <input
                 type="number"
                 placeholder="Rs."
@@ -227,6 +288,23 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
                 onChange={event => setWholesalePrice(event.target.value)}
               />
             </label>
+
+            {packSize > 0 && [
+              ['Pack price (retail, optional)', packPrice, setPackPrice],
+              ['Pack price (wholesale, optional)', packWholesalePrice, setPackWholesalePrice]
+            ].map(([label, value, setValue]) => (
+              <label key={label}>
+                {label}
+                <input
+                  type="number"
+                  placeholder="Rs. (empty: units × unit price)"
+                  min="0"
+                  step="0.01"
+                  value={value}
+                  onChange={event => setValue(event.target.value)}
+                />
+              </label>
+            ))}
           </>
         )}
 
@@ -301,8 +379,8 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
                   <td>{new Date(movement.created_at).toLocaleDateString('en-GB')}</td>
                   <td>{supplierMap.get(movement.supplier_id)?.name ?? '-'}</td>
                   <td>{productMap.get(movement.product_id)?.name ?? 'Deleted product'}</td>
-                  <td>{movement.quantity}</td>
-                  <td>{money(movement.unit_cost ?? 0)}</td>
+                  <td>{movementQuantity(movement)}</td>
+                  <td>{money(Number(movement.unit_cost ?? 0) * (movementPack(movement) || 1))}</td>
                   <td>{money(movement.quantity * Number(movement.unit_cost ?? 0))}</td>
                   <td>{movement.reason}</td>
                 </tr>

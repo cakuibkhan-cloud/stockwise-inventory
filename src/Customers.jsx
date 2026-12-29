@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import ActionButton from './ActionButton'
 import { VIEW_ONLY } from './lockReasons'
+import { movementPack, movementQuantity } from './packs'
 import { supabase } from './supabase'
 import { printStatementDocument } from './receipt'
 
@@ -19,7 +20,7 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
   const [saving, setSaving] = useState(false)
 
   const productMap = new Map(products.map(product => [product.id, product]))
-  const money = value => 'Rs. ' + Number(value).toLocaleString('en-PK')
+  const money = value => 'Rs. ' + Number(value).toLocaleString('en-PK', { maximumFractionDigits: 2 })
 
   const balances = {}
   customers.forEach(customer => {
@@ -39,6 +40,11 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
     if (balances[payment.customer_id] !== undefined) {
       balances[payment.customer_id] -= Number(payment.amount)
     }
+  })
+
+  // Prices of single units out of a pack have many decimals
+  Object.keys(balances).forEach(id => {
+    balances[id] = Math.round(balances[id] * 100) / 100
   })
 
   const totalOwed = Object.values(balances).reduce((sum, value) => sum + value, 0)
@@ -124,14 +130,14 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
         .map(movement => {
           const product = productMap.get(movement.product_id)
           const price = Number(movement.unit_price ?? 0)
-          const value = movement.quantity * price
+          const value = Math.round(movement.quantity * price * 100) / 100
           const isSale = movement.type === 'Stock Out'
 
           return {
             date: movement.created_at,
             text: (isSale ? 'Sale: ' : 'Return: ') +
               (product ? product.name : 'Deleted product') +
-              ' x ' + movement.quantity + ' @ ' + money(price),
+              ' x ' + movementQuantity(movement) + ' @ ' + money(price * (movementPack(movement) || 1)),
             debit: isSale ? value : 0,
             credit: isSale ? 0 : value
           }
@@ -149,7 +155,7 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
     let running = 0
 
     entries.forEach(entry => {
-      running += entry.debit - entry.credit
+      running = Math.round((running + entry.debit - entry.credit) * 100) / 100
       entry.balance = running
     })
   }

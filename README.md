@@ -34,6 +34,8 @@ Set up the database by running these files in the Supabase SQL Editor, in order:
 1. `src/new_features.sql`
 2. `src/safe_stock_updates.sql` (required for sales, returns, purchases and stock changes)
 3. `src/expenses.sql` (required for the Expenses page)
+4. `src/purchase_price.sql` (purchase prices and profit)
+5. `src/pack_sizes.sql` (products bought and sold in packs)
 
 Start the development server:
 

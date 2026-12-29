@@ -352,6 +352,9 @@ header h1 {
 /* Forms with a name above every field */
 .labelled-form label { display: grid; align-content: start; gap: 6px; color: var(--ink-2); font-size: 13px; font-weight: 600; text-align: left; }
 
+/* Packs under the quantity and the prices of a product */
+.pack-note { display: block; color: var(--muted); font-size: 12px; }
+
 /* Ten columns next to the side menu */
 @media (min-width: 901px) and (max-width: 1500px) {
   .animate-in .product-table th, .animate-in .product-table td { padding-left: 8px; padding-right: 8px; }

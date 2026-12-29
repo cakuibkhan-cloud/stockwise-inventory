@@ -22,7 +22,7 @@ function escapeHtml(text) {
 }
 
 function money(value) {
-  return 'Rs. ' + Number(value).toLocaleString('en-PK')
+  return 'Rs. ' + Number(value).toLocaleString('en-PK', { maximumFractionDigits: 2 })
 }
 
 // Opens a printable receipt in a new window and starts printing
@@ -108,7 +108,7 @@ function pricedTable(lines) {
 
 // Sale receipt (showPrices = true) or stock in receipt (showPrices = false)
 export function printDocument({ title, number, date, partyLabel, partyNames, lines, showPrices, extraInfo }) {
-  const totalQuantity = lines.reduce((sum, line) => sum + line.quantity, 0)
+  const totalQuantity = lines.reduce((sum, line) => sum + line.units, 0)
   const grandTotal = lines.reduce((sum, line) => sum + line.amount, 0)
 
   const tableHtml = showPrices
@@ -143,7 +143,7 @@ export function printDocument({ title, number, date, partyLabel, partyNames, lin
 export function printReturnDocument({ title, number, date, customerName, returnLines, newLines }) {
   const refundTotal = returnLines.reduce((sum, line) => sum + line.amount, 0)
   const newTotal = newLines.reduce((sum, line) => sum + line.amount, 0)
-  const net = newTotal - refundTotal
+  const net = Math.round((newTotal - refundTotal) * 100) / 100
 
   const netLabel = net > 0 ? 'Customer pays' : net < 0 ? 'Refund to customer' : 'No payment due'
 

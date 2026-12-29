@@ -17,6 +17,7 @@ import Dashboard from './Dashboard'
 import { expiryState, isNonSale } from './stockStatus'
 import { printDocument, setShopDetails } from './receipt'
 import { confirmPrices, hasPurchasePrice } from './productCost'
+import { hasPacks, movementPack, movementQuantity, packSizeOf, packsText, receiptLine, stockText } from './packs'
 import { isStaffEmail, toLoginEmail, toStoredPassword } from './staffLogin'
 import Settings from './Settings'
 import StaffSettings from './StaffSettings'
@@ -26,6 +27,7 @@ import ThemeToggle from './ThemeToggle'
 import { useTheme } from './theme'
 
 const NEW_CATEGORY = '__new__'
+const roundPrice = value => Math.round(Number(value) * 100) / 100
 
 // Reasons on the Stock Adjustments page. A count correction can go either way.
 const COUNT_CORRECTION = 'Count correction'
@@ -344,7 +346,13 @@ function App() {
   const showCost = canOperate && hasPurchasePrice(products)
   const showProfit = isAdmin && hasPurchasePrice(products)
 
+  // Packs can be used after pack_sizes.sql was run
+  const canUsePacks = hasPacks(products)
+
   // Product form states
+  const [packSize, setPackSize] = useState('')
+  const [packPrice, setPackPrice] = useState('')
+  const [packWholesalePrice, setPackWholesalePrice] = useState('')
   const [purchasePrice, setPurchasePrice] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState(null)
@@ -500,6 +508,9 @@ function App() {
     setPrice('')
     setPurchasePrice('')
     setWholesalePrice('')
+    setPackSize('')
+    setPackPrice('')
+    setPackWholesalePrice('')
     setNewProductCategory('')
     setBatchNo('')
     setExpiryDate('')
@@ -517,8 +528,11 @@ function App() {
     setQuantity(product.quantity)
     setOriginalQuantity(product.quantity)
     setPrice(product.price)
-    setPurchasePrice(product.purchase_price ?? '')
+    setPurchasePrice(product.purchase_price == null ? '' : roundPrice(product.purchase_price))
     setWholesalePrice(product.wholesale_price ?? '')
+    setPackSize(product.pack_size ?? '')
+    setPackPrice(product.pack_price ?? '')
+    setPackWholesalePrice(product.pack_wholesale_price ?? '')
     setBatchNo(product.batch_no || '')
     setExpiryDate(product.expiry_date || '')
     setShowForm(true)
@@ -597,6 +611,18 @@ function App() {
 
     if (showCost && !confirmPrices(purchasePrice, price, wholesalePrice)) return
 
+    // A unit out of a pack can cost Rs. 26.6666...; the form shows 26.67. Keep
+    // the exact price when it was not changed.
+    const savedCost = products.find(product => product.id === editingId)?.purchase_price
+    const exactCost = purchasePrice === '' ? null
+      : savedCost != null && roundPrice(savedCost) === Number(purchasePrice) ? Number(savedCost)
+        : Number(purchasePrice)
+    const unitsInPack = Number(packSize) || 0
+
+    if (showCost && unitsInPack > 0 && exactCost !== null && !confirmPrices(
+      roundPrice(exactCost * unitsInPack), packPrice, packWholesalePrice, 'pack price'
+    )) return
+
     const productData = {
       name: name.trim(),
       category: categoryName,
@@ -607,7 +633,15 @@ function App() {
     }
 
     if (showCost && (purchasePrice !== '' || editingId !== null)) {
-      productData.purchase_price = purchasePrice === '' ? null : Number(purchasePrice)
+      productData.purchase_price = exactCost
+    }
+
+    if (canUsePacks && (unitsInPack > 0 || editingId !== null)) {
+      const priceOrNull = value => unitsInPack === 0 || value === '' ? null : Number(value)
+
+      productData.pack_size = unitsInPack || null
+      productData.pack_price = priceOrNull(packPrice)
+      productData.pack_wholesale_price = priceOrNull(packWholesalePrice)
     }
 
     let error
@@ -800,12 +834,10 @@ function App() {
       const product = products.find(item => item.id === movement.product_id)
       const unitPrice = Number(movement.unit_price ?? (product ? product.price : 0))
 
-      return {
-        name: product ? product.name : 'Deleted product',
-        quantity: movement.quantity,
-        unitPrice,
-        amount: movement.quantity * unitPrice
-      }
+      return receiptLine(
+        product ? product.name : 'Deleted product',
+        movement.quantity, unitPrice, movementPack(movement)
+      )
     })
 
     const customerNames = [...new Set(
@@ -1269,11 +1301,32 @@ function App() {
                         onChange={event => setQuantity(event.target.value)}
                         required
                       />
+                      {packSize !== '' && (
+                        <small>
+                          Count single units, not packs
+                          {Number(packSize) >= 2 && Number(quantity) > 0 &&
+                            ': ' + packsText(Number(quantity), Number(packSize))}
+                        </small>
+                      )}
                     </label>
+
+                    {canUsePacks && (
+                      <label>
+                        Units in one pack
+                        <input
+                          type="number"
+                          placeholder="Empty if not sold in packs"
+                          min="2"
+                          step="1"
+                          value={packSize}
+                          onChange={event => setPackSize(event.target.value)}
+                        />
+                      </label>
+                    )}
 
                     {showCost && (
                       <label>
-                        Purchase price
+                        {packSize !== '' ? 'Purchase price (one unit)' : 'Purchase price'}
                         <input
                           type="number"
                           placeholder="Rs. (what you pay for one)"
@@ -1286,7 +1339,7 @@ function App() {
                     )}
 
                     <label>
-                      Sale price (retail)
+                      {packSize !== '' ? 'Sale price of one unit (retail)' : 'Sale price (retail)'}
   <input
                         type="number"
                         placeholder="Rs."
@@ -1299,7 +1352,7 @@ function App() {
                     </label>
 
                     <label>
-                      Sale price (wholesale)
+                      {packSize !== '' ? 'Sale price of one unit (wholesale)' : 'Sale price (wholesale)'}
   <input
                         type="number"
                         placeholder="Rs. (optional)"
@@ -1309,6 +1362,23 @@ function App() {
                         onChange={event => setWholesalePrice(event.target.value)}
                       />
                     </label>
+
+                    {canUsePacks && packSize !== '' && [
+                      ['Pack price (retail)', packPrice, setPackPrice],
+                      ['Pack price (wholesale)', packWholesalePrice, setPackWholesalePrice]
+                    ].map(([label, value, setValue]) => (
+                      <label key={label}>
+                        {label}
+                        <input
+                          type="number"
+                          placeholder="Rs. (empty: units × unit price)"
+                          min="0"
+                          step="0.01"
+                          value={value}
+                          onChange={event => setValue(event.target.value)}
+                        />
+                      </label>
+                    ))}
 
                     <label>
                       Batch number
@@ -1429,20 +1499,37 @@ function App() {
                           <tr key={product.id}>
                             <td>{product.name}</td>
                             <td>{product.category}</td>
-                            <td>{product.quantity}</td>
+                            <td>
+                              {product.quantity}
+                              {packSizeOf(product) > 0 && product.quantity > 0 && (
+                                <small className="pack-note">{packsText(product.quantity, packSizeOf(product))}</small>
+                              )}
+                            </td>
                             {showCost && (
                               <td>
                                 {product.purchase_price != null
-                                  ? 'Rs. ' + Number(product.purchase_price).toLocaleString('en-PK')
+                                  ? 'Rs. ' + Number(product.purchase_price).toLocaleString('en-PK', { maximumFractionDigits: 2 })
                                   : '-'}
                               </td>
                             )}
-                            <td>Rs. {product.price.toLocaleString('en-PK')}</td>
+                            <td>
+                              Rs. {product.price.toLocaleString('en-PK')}
+                              {packSizeOf(product) > 0 && product.pack_price != null && (
+                                <small className="pack-note">
+                                  Pack of {product.pack_size}: Rs. {Number(product.pack_price).toLocaleString('en-PK')}
+                                </small>
+                              )}
+                            </td>
 
                             <td>
                               {product.wholesale_price != null
                                 ? 'Rs. ' + Number(product.wholesale_price).toLocaleString('en-PK')
                                 : '-'}
+                              {packSizeOf(product) > 0 && product.pack_wholesale_price != null && (
+                                <small className="pack-note">
+                                  Pack of {product.pack_size}: Rs. {Number(product.pack_wholesale_price).toLocaleString('en-PK')}
+                                </small>
+                              )}
                             </td>
 
                             <td>
@@ -1545,7 +1632,7 @@ function App() {
 
                       {products.map(product => (
                         <option key={product.id} value={product.id}>
-                          {product.name} (Available: {product.quantity})
+                          {product.name} (Available: {stockText(product)})
                         </option>
                       ))}
                     </select>
@@ -1564,9 +1651,12 @@ function App() {
 
                     <input
                       type="number"
-                      placeholder={adjustmentReason === COUNT_CORRECTION
-                        ? 'Quantity you counted'
-                        : 'Quantity'}
+                      placeholder={
+                        (adjustmentReason === COUNT_CORRECTION ? 'Quantity you counted' : 'Quantity') +
+                        (packSizeOf(products.find(item => item.id === Number(selectedProduct))) > 0
+                          ? ' (single units, not packs)'
+                          : '')
+                      }
                       min={adjustmentReason === COUNT_CORRECTION ? '0' : '1'}
                       step="1"
                       value={adjustmentQuantity}
@@ -1670,11 +1760,11 @@ function App() {
                               : ''}
                           </td>
 
-                          <td>{movement.quantity}</td>
+                          <td>{movementQuantity(movement)}</td>
 
                           <td>
                             {movement.unit_price !== null && movement.unit_price !== undefined
-                              ? 'Rs. ' + Number(movement.unit_price).toLocaleString('en-PK')
+                              ? 'Rs. ' + Number(movement.unit_price).toLocaleString('en-PK', { maximumFractionDigits: 2 })
                               : '-'}
                           </td>
 

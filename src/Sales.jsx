@@ -3,20 +3,37 @@ import ActionButton from './ActionButton'
 import { supabase } from './supabase'
 import { printDocument } from './receipt'
 import { flyFromBill, flyToBill } from './flyToBill'
-import { salePriceOf } from './productCost'
+import { packSizeOf, packsText, receiptLine } from './packs'
+import { salePriceOf, savedPriceOf } from './productCost'
 import './sales.css'
+
+// Selected when the page opens and again after every sale
+const DEFAULT_SALE_TYPE = 'retail'
+
+// The same product can be on the bill twice: in packs and as single units
+const lineKey = (productId, inPacks) => productId + (inPacks ? '-pack' : '')
+
+// Units of a product on the bill, without the line that has exceptKey
+const unitsOnBill = (cart, product, exceptKey) =>
+  cart
+    .filter(line => line.productId === product.id && line.key !== exceptKey)
+    .reduce((sum, line) => sum + line.quantity * (line.inPacks ? packSizeOf(product) : 1), 0)
+
+// The most packs or units that this line can have
+const mostOf = (cart, product, key, inPacks) =>
+  Math.floor((product.quantity - unitsOnBill(cart, product, key)) / (inPacks ? packSizeOf(product) : 1))
 
 function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
   const [customerName, setCustomerName] = useState('')
   const [saleCustomerId, setSaleCustomerId] = useState('')
   const [paymentType, setPaymentType] = useState('Cash')
-  const [saleType, setSaleType] = useState('retail')
+  const [saleType, setSaleType] = useState(DEFAULT_SALE_TYPE)
   const [discountInput, setDiscountInput] = useState('')
   const discountPercent = Math.min(100, Math.max(0, Number(discountInput) || 0))
   const [search, setSearch] = useState('')
   const [cart, setCart] = useState([])
   const [saving, setSaving] = useState(false)
-  // Product ids of the items that are flying to the bill or back right now
+  // Lines of the bill whose items are flying to the bill or back right now
   const [adding, setAdding] = useState([])
   const [removing, setRemoving] = useState([])
   const [toast, setToast] = useState('')
@@ -29,87 +46,96 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
     .map(line => {
       const product = productMap.get(line.productId)
 
-      if (!product) return null
+      const packSize = line.inPacks ? packSizeOf(product) : 1
 
+      if (!product || packSize === 0) return null
+
+      // unitPrice is the price of one pack when the line is in packs
       const { savedPrice, priceInput, missingPrice, unitPrice } =
-        salePriceOf(product, saleType, line.price)
+        salePriceOf(product, saleType, line.price, line.inPacks)
+      const finalPrice = Math.round(unitPrice * (100 - discountPercent)) / 100
 
       return {
+        key: line.key,
         productId: line.productId,
+        inPacks: line.inPacks,
+        packSize,
         name: product.name,
         quantity: line.quantity,
+        units: line.quantity * packSize,
         savedPrice,
         priceInput,
         unitPrice,
         amount: line.quantity * unitPrice,
-        finalPrice: Math.round(unitPrice * (100 - discountPercent)) / 100,
+        finalPrice,
         finalAmount: (line.quantity * Math.round(unitPrice * (100 - discountPercent))) / 100,
         missingPrice,
         isLoss: !missingPrice && product.purchase_price != null &&
-          unitPrice * (100 - discountPercent) / 100 < Number(product.purchase_price)
+          finalPrice < Math.round(Number(product.purchase_price) * packSize * 100) / 100
       }
     })
     .filter(Boolean)
 
   const itemCount = cartLines.reduce((sum, line) => sum + line.quantity, 0)
   const itemText = itemCount + (itemCount === 1 ? ' item' : ' items')
-  const cartTotal = cartLines.reduce((sum, line) => sum + line.amount, 0)
+  const cartTotal = Math.round(cartLines.reduce((sum, line) => sum + line.amount, 0) * 100) / 100
   const finalTotal = Math.round(cartLines.reduce((sum, line) => sum + line.finalAmount, 0) * 100) / 100
   const discountAmount = Math.round((cartTotal - finalTotal) * 100) / 100
 
-  function quantityInCart(productId) {
-    const line = cart.find(item => item.productId === productId)
-    return line ? line.quantity : 0
-  }
+  // Set the number of packs or units of a line on the bill
+  function setLineQuantity(line, value) {
+    const product = productMap.get(line.productId)
+    const wanted = Math.max(1, Math.floor(Number(value) || 1))
 
-  // Set the quantity of a product in the cart (adds it if it is not there yet)
-  function setLineQuantity(product, value) {
-    const amount = Math.min(product.quantity, Math.max(1, Math.floor(Number(value) || 1)))
-
-    setCart(current =>
-      current.some(line => line.productId === product.id)
-        ? current.map(line =>
-            line.productId === product.id ? { ...line, quantity: amount } : line
-          )
-        : [...current, { productId: product.id, quantity: amount }]
-    )
+    setCart(current => {
+      const most = Math.max(1, mostOf(current, product, line.key, line.inPacks))
+      return current.map(item =>
+        item.key === line.key ? { ...item, quantity: Math.min(most, wanted) } : item
+      )
+    })
   }
 
   // The price for this sale only; the price on the Products page stays the same
-  function setLinePrice(productId, value) {
+  function setLinePrice(key, value) {
     setCart(current =>
-      current.map(line => line.productId === productId ? { ...line, price: value } : line)
+      current.map(line => line.key === key ? { ...line, price: value } : line)
     )
   }
 
-  const countAdding = productId => adding.filter(id => id === productId).length
+  const countAdding = key => adding.filter(item => item === key).length
   const isMoving = adding.length > 0 || removing.length > 0
 
   // The item is put on the bill when the flying label arrives there
-  function addToCart(button, product) {
-    setAdding(current => [...current, product.id])
+  function addToCart(button, product, inPacks) {
+    const key = lineKey(product.id, inPacks)
+    setAdding(current => [...current, key])
 
-    flyToBill(button, product.name, billRef.current, product.id, () => {
-      setAdding(current => current.toSpliced(current.indexOf(product.id), 1))
-      setCart(current =>
-        current.some(line => line.productId === product.id)
-          ? current.map(line =>
-              line.productId === product.id
-                ? { ...line, quantity: Math.min(product.quantity, line.quantity + 1) }
-                : line
-            )
-          : [...current, { productId: product.id, quantity: 1 }]
-      )
+    flyToBill(button, product.name, billRef.current, key, () => {
+      setAdding(current => current.toSpliced(current.indexOf(key), 1))
+      setCart(current => {
+        const most = mostOf(current, product, key, inPacks)
+        const line = current.find(item => item.key === key)
+
+        // The stock can be used up by the other line of this product
+        if (!line && most < 1) return current
+        if (!line) return [...current, { key, productId: product.id, inPacks, quantity: 1 }]
+
+        return current.map(item =>
+          item === line
+            ? { ...line, quantity: Math.max(1, Math.min(most, line.quantity + 1)) }
+            : item
+        )
+      })
     })
   }
 
   // The item leaves the bill when the flying label is back at the product
   function removeFromCart(button, line) {
-    setRemoving(current => [...current, line.productId])
+    setRemoving(current => [...current, line.key])
 
     flyFromBill(button, line.name, line.productId, () => {
-      setCart(current => current.filter(item => item.productId !== line.productId))
-      setRemoving(current => current.filter(id => id !== line.productId))
+      setCart(current => current.filter(item => item.key !== line.key))
+      setRemoving(current => current.filter(key => key !== line.key))
     })
   }
 
@@ -141,7 +167,7 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
     for (const line of cartLines) {
       const product = productMap.get(line.productId)
 
-      if (line.quantity > product.quantity) {
+      if (unitsOnBill(cart, product) > product.quantity) {
         alert('Not enough stock for ' + line.name + '. Available: ' + product.quantity)
         setSaving(false)
         return
@@ -154,8 +180,9 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
     const { data: invoiceId, error } = await supabase.rpc('stockwise_complete_sale', {
       p_lines: cartLines.map(line => ({
         product_id: line.productId,
-        quantity: line.quantity,
-        unit_price: line.finalPrice
+        quantity: line.units,
+        unit_price: line.finalPrice / line.packSize,
+        pack_size: line.inPacks ? line.packSize : null
       })),
       p_customer_id: selectedCustomer ? selectedCustomer.id : null,
       p_customer_name: customer || null,
@@ -184,12 +211,9 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
       date: new Date().toLocaleString('en-GB'),
       partyLabel: 'Customer',
       partyNames: customer ? [customer] : [],
-      lines: cartLines.map(line => ({
-        name: line.name,
-        quantity: line.quantity,
-        unitPrice: line.finalPrice,
-        amount: line.finalAmount
-      })),
+      lines: cartLines.map(line => receiptLine(
+        line.name, line.units, line.finalPrice / line.packSize, line.inPacks ? line.packSize : 0
+      )),
       showPrices: true,
       extraInfo: [
         'Sale type: ' + (saleType === 'wholesale' ? 'Wholesale' : 'Retail'),
@@ -205,7 +229,7 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
     setCustomerName('')
     setSaleCustomerId('')
     setPaymentType('Cash')
-    setSaleType('retail')
+    setSaleType(DEFAULT_SALE_TYPE)
     setDiscountInput('')
     setSaving(false)
     setToast('Sale ' + receiptNumber + ' saved')
@@ -217,7 +241,8 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
     product.quantity > 0 &&
     (product.name + ' ' + (product.category || '')).toLowerCase().includes(term)
   )
-  const money = value => 'Rs. ' + Number(value).toLocaleString('en-PK')
+  const money = value =>
+    'Rs. ' + Number(value).toLocaleString('en-PK', { maximumFractionDigits: 2 })
   const categoryNames = [...new Set(products.map(product => product.category || ''))].sort()
   return (
     <section className="pos">
@@ -249,9 +274,11 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
           <div className="pos-grid">
             {visibleProducts.length === 0 && <p>No products found.</p>}
             {visibleProducts.map(product => {
-              const inCart = quantityInCart(product.id)
-              const left = product.quantity - inCart - countAdding(product.id)
-              const price = saleType === 'wholesale' ? product.wholesale_price : product.price
+              const packSize = packSizeOf(product)
+              const left = product.quantity - unitsOnBill(cart, product) -
+                countAdding(lineKey(product.id, false)) -
+                countAdding(lineKey(product.id, true)) * packSize
+              const otherType = saleType === 'wholesale' ? 'retail' : 'wholesale'
 
               return (
                 <div key={product.id} data-card={product.id} className="pos-box pos-card">
@@ -263,23 +290,33 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
 )}
                     <span className={left <= lowStockLimit ? 'pos-stock low' : 'pos-stock'}>{left} left</span>
                   </div>
-                  <strong>{product.name}</strong>
-                  <div className="pos-card-bottom">
-                    <div>
-                      <div className="pos-price">{price == null ? 'No price' : money(price)}</div>
-                      <small>
-                        {saleType === 'wholesale'
-                          ? 'Retail: ' + money(product.price)
-                          : product.wholesale_price != null && 'Wholesale: ' + money(product.wholesale_price)}
-                      </small>
-                    </div>
-                    <ActionButton kind="add" small
-                      disabled={left <= 0 || saving || removing.includes(product.id)}
-                      onClick={event => addToCart(event.currentTarget, product)}
-                    >
-                      Add
-                    </ActionButton>
+                  <div>
+                    <strong>{product.name}</strong>
+                    {packSize > 0 && left > 0 && <small>{packsText(left, packSize)} left</small>}
                   </div>
+                  {(packSize > 0 ? [true, false] : [false]).map(inPacks => {
+                    const price = savedPriceOf(product, saleType, inPacks)
+                    const otherPrice = savedPriceOf(product, otherType, inPacks)
+
+                    return (
+                      <div key={String(inPacks)} className="pos-card-bottom">
+                        <div>
+                          {packSize > 0 && <small>{inPacks ? 'Pack of ' + packSize : 'One unit'}</small>}
+                          <div className="pos-price">{price == null ? 'No price' : money(price)}</div>
+                          <small>
+                            {otherPrice != null &&
+                              (otherType === 'retail' ? 'Retail: ' : 'Wholesale: ') + money(otherPrice)}
+                          </small>
+                        </div>
+                        <ActionButton kind="add" small
+                          disabled={left < (inPacks ? packSize : 1) || saving || removing.includes(lineKey(product.id, inPacks))}
+                          onClick={event => addToCart(event.currentTarget, product, inPacks)}
+                        >
+                          {packSize === 0 ? 'Add' : inPacks ? 'Pack' : 'Unit'}
+                        </ActionButton>
+                      </div>
+                    )
+                  })}
                 </div>
               )
             })}
@@ -337,22 +374,26 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
             )}
             {cartLines.map(line => {
               const product = productMap.get(line.productId)
+              const most = mostOf(cart, product, line.key, line.inPacks)
+              const itemName = line.name + (line.inPacks ? ' (pack of ' + line.packSize + ')' : '')
 
               return (
-                <div key={line.productId} data-product={line.productId} className={'pos-line ' + (removing.includes(line.productId) ? 'cart-row-exit' : 'cart-row-enter')}>
+                <div key={line.key} data-product={line.key} className={'pos-line ' + (removing.includes(line.key) ? 'cart-row-exit' : 'cart-row-enter')}>
                   <div className="pos-line-name">
                     <strong>{line.name}</strong>
+                    {line.inPacks && <small>Pack of {line.packSize} · {line.units} units</small>}
+                    {!line.inPacks && packSizeOf(product) > 0 && <small>Single units</small>}
                     <label className="pos-line-price">
                       Rs.
                       <input
                         type="number"
-                        aria-label={'Sale price of ' + line.name}
+                        aria-label={'Sale price of ' + itemName}
                         min="0"
                         step="0.01"
                         placeholder="Price"
                         value={line.priceInput}
                         disabled={saving}
-                        onChange={event => setLinePrice(line.productId, event.target.value)}
+                        onChange={event => setLinePrice(line.key, event.target.value)}
                       />
                       × {line.quantity}
                     </label>
@@ -363,19 +404,19 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
                     {line.isLoss && <small className="pos-red pos-loss">Below purchase price</small>}
                   </div>
                   <div className="pos-qty">
-                    <button type="button" aria-label="Decrease" disabled={line.quantity <= 1} onClick={() => setLineQuantity(product, line.quantity - 1)}>−</button>
+                    <button type="button" aria-label="Decrease" disabled={line.quantity <= 1} onClick={() => setLineQuantity(line, line.quantity - 1)}>−</button>
                     <input
                       type="number"
                       aria-label="Quantity"
                       min="1"
-                      max={product.quantity}
+                      max={most}
                       value={line.quantity}
-                      onChange={event => setLineQuantity(product, event.target.value)}
+                      onChange={event => setLineQuantity(line, event.target.value)}
                     />
-                    <button type="button" aria-label="Increase" disabled={line.quantity >= product.quantity} onClick={() => setLineQuantity(product, line.quantity + 1)}>+</button>
+                    <button type="button" aria-label="Increase" disabled={line.quantity >= most} onClick={() => setLineQuantity(line, line.quantity + 1)}>+</button>
                   </div>
                   <b className="pos-line-amount">{money(line.amount)}</b>
-                  <button type="button" className="pos-remove" aria-label="Remove" disabled={saving || countAdding(line.productId) > 0 || removing.includes(line.productId)} onClick={event => removeFromCart(event.currentTarget, line)}>×</button>
+                  <button type="button" className="pos-remove" aria-label="Remove" disabled={saving || countAdding(line.key) > 0 || removing.includes(line.key)} onClick={event => removeFromCart(event.currentTarget, line)}>×</button>
                 </div>
               )
             })}

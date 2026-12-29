@@ -7,6 +7,8 @@ import { SETTINGS_TABS } from './settingsTabs'
 import { ADMIN_MIN, isStaffEmail, minLengthFor, toStoredPassword } from './staffLogin'
 import './settings.css'
 
+const SETTINGS_SAVED = 'Settings saved.'
+
 const ROLE_OPTIONS = [
   { value: 'administrator', label: 'Administrator' },
   { value: 'stock_operator', label: 'Stock Operator' },
@@ -75,6 +77,14 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
       mounted = false
     }
   }, [])
+
+  // "Settings saved." goes away by itself; a problem stays so it can be read
+  useEffect(() => {
+    if (message !== SETTINGS_SAVED) return
+
+    const timer = setTimeout(() => setMessage(''), 4000)
+    return () => clearTimeout(timer)
+  }, [message])
 
   // Call the secure Supabase Edge Function
   async function manageUsers(payload) {
@@ -204,7 +214,7 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
       return setMessage('Unable to save: ' + error.message)
     }
 
-    setMessage('Settings saved.')
+    setMessage(SETTINGS_SAVED)
     setSaved({ ...saved, ...values })
     setForm(previous => ({ ...previous, ...values }))
 

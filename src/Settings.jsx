@@ -7,7 +7,19 @@ import { SETTINGS_TABS } from './settingsTabs'
 import { ADMIN_MIN, isStaffEmail, minLengthFor, toStoredPassword } from './staffLogin'
 import './settings.css'
 
-const SETTINGS_SAVED = 'Settings saved.'
+// Messages are plain text when they must stay, such as a problem to fix.
+// done('Saved.') makes a message that goes away by itself.
+const done = text => ({ text })
+const textOf = message => message.text ?? message
+
+function useHideWhenDone(message, setMessage) {
+  useEffect(() => {
+    if (!message.text) return
+
+    const timer = setTimeout(() => setMessage(''), 4000)
+    return () => clearTimeout(timer)
+  }, [message, setMessage])
+}
 
 const ROLE_OPTIONS = [
   { value: 'administrator', label: 'Administrator' },
@@ -78,13 +90,9 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
     }
   }, [])
 
-  // "Settings saved." goes away by itself; a problem stays so it can be read
-  useEffect(() => {
-    if (message !== SETTINGS_SAVED) return
-
-    const timer = setTimeout(() => setMessage(''), 4000)
-    return () => clearTimeout(timer)
-  }, [message])
+  useHideWhenDone(message, setMessage)
+  useHideWhenDone(passwordMessage, setPasswordMessage)
+  useHideWhenDone(userMessage, setUserMessage)
 
   // Call the secure Supabase Edge Function
   async function manageUsers(payload) {
@@ -214,7 +222,7 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
       return setMessage('Unable to save: ' + error.message)
     }
 
-    setMessage(SETTINGS_SAVED)
+    setMessage(done('Settings saved.'))
     setSaved({ ...saved, ...values })
     setForm(previous => ({ ...previous, ...values }))
 
@@ -270,7 +278,7 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
       confirm: '',
     })
 
-    setPasswordMessage('Password changed successfully.')
+    setPasswordMessage(done('Password changed successfully.'))
   }
 
   // Create new user
@@ -308,7 +316,7 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
         role: 'viewer',
       })
 
-      setUserMessage(result.message || 'User created successfully.')
+      setUserMessage(done(result.message || 'User created successfully.'))
       await loadUsers()
     } catch (error) {
       setUserMessage('Unable to create user: ' + error.message)
@@ -349,10 +357,11 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
       })
 
       setEditingUser(null)
-      setUserMessage(
-        (result.message || 'User updated successfully.') +
-        (becomesAdmin ? ` This user is now an Administrator: reset their password to at least ${ADMIN_MIN} characters.` : '')
-      )
+      const updated = result.message || 'User updated successfully.'
+      // The advice for a new Administrator stays until it is read
+      setUserMessage(becomesAdmin
+        ? `${updated} This user is now an Administrator: reset their password to at least ${ADMIN_MIN} characters.`
+        : done(updated))
       await loadUsers()
     } catch (error) {
       setUserMessage('Unable to update user: ' + error.message)
@@ -385,7 +394,7 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
 
       setResetUser(null)
       setResetPassword('')
-      setUserMessage(result.message || 'Password reset successfully.')
+      setUserMessage(done(result.message || 'Password reset successfully.'))
     } catch (error) {
       setUserMessage('Unable to reset password: ' + error.message)
     } finally {
@@ -413,7 +422,7 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
         is_active: !user.is_active,
       })
 
-      setUserMessage(result.message || 'Account status updated.')
+      setUserMessage(done(result.message || 'Account status updated.'))
       await loadUsers()
     } catch (error) {
       setUserMessage('Unable to change account status: ' + error.message)
@@ -439,7 +448,7 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
         user_id: user.user_id,
       })
 
-      setUserMessage(result.message || 'User deleted successfully.')
+      setUserMessage(done(result.message || 'User deleted successfully.'))
       await loadUsers()
     } catch (error) {
       setUserMessage('Unable to delete user: ' + error.message)
@@ -493,7 +502,7 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
       </nav>
 
       {!form && (tab === 'shop' || tab === 'alerts') && (
-        <p>{message || 'Loading settings...'}</p>
+        <p>{textOf(message) || 'Loading settings...'}</p>
       )}
 
       {/* APPEARANCE */}
@@ -530,7 +539,7 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
           Save shop details
         </ActionButton>
 
-        {message && <p role="status">{message}</p>}
+        {message && <p role="status">{textOf(message)}</p>}
       </div>}
 
       {/* ALERT SETTINGS */}
@@ -544,7 +553,7 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
           Save alert limits
         </ActionButton>
 
-        {message && <p role="status">{message}</p>}
+        {message && <p role="status">{textOf(message)}</p>}
       </div>}
 
       {/* ADMINISTRATOR PASSWORD */}
@@ -559,7 +568,7 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
           Change password
         </ActionButton>
 
-        {passwordMessage && <p role="status">{passwordMessage}</p>}
+        {passwordMessage && <p role="status">{textOf(passwordMessage)}</p>}
       </div>}
 
       {/* USER MANAGEMENT */}
@@ -792,7 +801,7 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange }) {
           </div>
         ))}
 
-        {userMessage && <p role="status">{userMessage}</p>}
+        {userMessage && <p role="status">{textOf(userMessage)}</p>}
       </div>}
     </section>
   )

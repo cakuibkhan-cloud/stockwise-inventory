@@ -426,3 +426,4 @@
 @media (max-width: 600px) {
   .settings .page-tabs { width: 100%; }
 }
+.settings .settings-offline { margin: 0 0 16px; padding: 11px 16px; border-radius: 12px; background: var(--amber-soft-2); color: var(--amber-ink-2); font-size: 14px; font-weight: 600; }

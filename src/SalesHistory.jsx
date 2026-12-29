@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import ActionButton from './ActionButton'
 import ItemTable from './ItemTable'
-import { fetchAll } from './supabase'
+import { invoiceNumber as numberOf, loadTable, useOffline } from './offline'
 import { printDocument } from './receipt'
 import { movementPack, receiptLine } from './packs'
 import {
@@ -23,12 +23,13 @@ function SalesHistory({ products, stockMovements, showProfit, onRefresh }) {
   const [search, setSearch] = useState('')
   const [dates, setDates] = useState(() => datesOf('This month'))
   const [shownCount, setShownCount] = useState(PAGE_SIZE)
+  const { version } = useOffline()
 
   async function loadInvoices() {
     // The movements are loaded again too, so that sales made on another
     // computer have their items, returns and profit
     const [{ data, error }] = await Promise.all([
-      fetchAll('invoices', 'created_at', false),
+      loadTable('invoices', 'created_at', false),
       onRefresh()
     ])
 
@@ -43,10 +44,13 @@ function SalesHistory({ products, stockMovements, showProfit, onRefresh }) {
 
   useEffect(() => {
     loadInvoices()
-  }, [])
+  }, [version])
 
   const productMap = new Map(products.map(product => [product.id, product]))
-  const invoiceNumber = invoice => 'INV-' + (1000 + invoice.id)
+
+  // With the number of the receipt that was printed without internet
+  const invoiceNumber = invoice =>
+    numberOf(invoice.id) + (invoice.offline_no ? ' (' + invoice.offline_no + ')' : '')
 
   const movementsByInvoice = groupByInvoice(stockMovements)
   const movementsOf = invoice => movementsByInvoice.get(invoice.id) || []
@@ -231,7 +235,10 @@ function SalesHistory({ products, stockMovements, showProfit, onRefresh }) {
             ) : (
               visible.map(({ invoice, amount, exchanged, returned, profit, profitKnown }) => (
                 <tr key={invoice.id}>
-                  <td><strong>{invoiceNumber(invoice)}</strong></td>
+                  <td>
+                    <strong>{numberOf(invoice.id)}</strong>
+                    {invoice.offline_no && <small className="sh-offline">{invoice.offline_no}</small>}
+                  </td>
                   <td>{new Date(invoice.created_at).toLocaleString('en-GB')}</td>
                   <td><span className={`sale-badge ${invoice.sale_type === 'wholesale' ? 'wholesale' : 'retail'}`}>{invoice.sale_type === 'wholesale' ? t('Wholesale') : t('Retail')}</span></td>
                   <td>{invoice.customer_name || t('Walk-in')}</td>

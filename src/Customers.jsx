@@ -3,7 +3,7 @@ import { useState } from 'react'
 import ActionButton from './ActionButton'
 import { VIEW_ONLY } from './lockReasons'
 import { movementPack, movementQuantity } from './packs'
-import { supabase } from './supabase'
+import { save } from './offline'
 import { printStatementDocument } from './receipt'
 import { fill, t } from './language'
 import { useItemView } from './itemView'
@@ -72,13 +72,11 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
       return
     }
 
-    const { error } = await supabase
-      .from('customers')
-      .insert([{
-        name: customerName,
-        phone: phone.trim() || null,
-        address: address.trim() || null
-      }])
+    const { error } = await save.insert('customers', {
+      name: customerName,
+      phone: phone.trim() || null,
+      address: address.trim() || null
+    })
 
     if (error) {
       alert(t('Unable to save customer:') + ' ' + error.message)
@@ -108,15 +106,11 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
 
     setSaving(true)
 
-    const { data, error } = await supabase
-      .from('customers')
-      .update({
-        name: customerName,
-        phone: editing.phone.trim() || null,
-        address: editing.address.trim() || null
-      })
-      .eq('id', editing.id)
-      .select('id')
+    const { data, error } = await save.update('customers', { id: editing.id }, {
+      name: customerName,
+      phone: editing.phone.trim() || null,
+      address: editing.address.trim() || null
+    })
 
     // Without permission the database changes no row and gives no error
     if (error || data.length === 0) {
@@ -142,14 +136,12 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
 
     setSaving(true)
 
-    const { error } = await supabase
-      .from('payments')
-      .insert([{
-        customer_id: paymentFor.id,
-        amount: value,
-        note: note.trim() || null,
-        recorded_by: userEmail || null
-      }])
+    const { error } = await save.insert('payments', {
+      customer_id: paymentFor.id,
+      amount: value,
+      note: note.trim() || null,
+      recorded_by: userEmail || null
+    })
 
     if (error) {
       alert(t('Unable to save payment:') + ' ' + error.message)

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import ActionButton from './ActionButton'
 import ItemTable from './ItemTable'
-import { supabase } from './supabase'
+import { save } from './offline'
 import { EXPENSE_CATEGORIES, expensesByCategory, expensesIn, totalOf } from './expenseData'
 import { formatDate } from './stockTotalsData'
 import { t } from './language'
@@ -60,14 +60,14 @@ function Expenses({ expenses, loadError, deleteLock, onSaved }) {
     setSaving(true)
     setMessage(null)
 
-    const { error } = await supabase.from('expenses').insert([{
+    const { error } = await save.insert('expenses', {
       expense_date: date,
       category,
       amount: value,
       paid_by: paidBy,
       details: details.trim() || null,
       bill_no: billNo.trim() || null
-    }])
+    })
 
     if (error) {
       setMessage({ failed: true, text: t('The expense was not saved:') + ' ' + error.message })
@@ -91,8 +91,7 @@ function Expenses({ expenses, loadError, deleteLock, onSaved }) {
     )
     if (!sure) return
 
-    const { data, error } = await supabase
-      .from('expenses').delete().eq('id', expense.id).select('id')
+    const { data, error } = await save.remove('expenses', { id: expense.id })
 
     if (error || data.length === 0) {
       setMessage({

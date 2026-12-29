@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import ActionButton from './ActionButton'
 import { supabase } from './supabase'
+import { loadShopSettings, useOffline } from './offline'
 import MouseTrailSettings from './MouseTrailSettings'
 import { SETTINGS_TABS } from './settingsTabs'
 import { ADMIN_MIN, isStaffEmail, minLengthFor, toStoredPassword } from './staffLogin'
@@ -33,6 +34,7 @@ function roleLabel(role) {
 
 function Settings({ userEmail, onSettingsSaved, theme, onThemeChange, menuPosition, onMenuPositionChange }) {
   const [tab, setTab] = useState('shop')
+  const { online } = useOffline()
   const [form, setForm] = useState(null)
   // The settings as they are in the database, without unsaved typing
   const [saved, setSaved] = useState(null)
@@ -67,11 +69,7 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange, menuPositi
     let mounted = true
 
     async function loadSettings() {
-      const { data, error } = await supabase
-        .from('app_settings')
-        .select('*')
-        .eq('id', 1)
-        .single()
+      const { data, error } = await loadShopSettings()
 
       if (!mounted) return
 
@@ -153,8 +151,8 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange, menuPositi
   }
 
   useEffect(() => {
-    loadUsers()
-  }, [])
+    if (online) loadUsers()
+  }, [online])
 
   // Shop settings fields
   const change = event => {
@@ -488,6 +486,12 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange, menuPositi
 
   return (
     <section className="settings">
+      {!online && (
+        <p className="settings-offline" role="status">
+          There is no internet. Shop details, alert limits, users and passwords can only be changed when it is back.
+        </p>
+      )}
+
       <nav className="page-tabs" aria-label="Settings">
         {SETTINGS_TABS.map(item => (
           <button

@@ -1,6 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
 import ActionButton from './ActionButton'
-import { supabase, fetchAll } from './supabase'
+import { supabase } from './supabase'
+import {
+  currentStock, loadRole, loadShopSettings, loadTable, movementNumber, save, signedIn, signedOut, startSession, useOffline
+} from './offline'
+import OfflineBar from './OfflineBar'
 import './App.css'
 import './responsive.css'
 import './animations.css'
@@ -50,6 +54,7 @@ function App() {
   const [menuPosition, setMenuPosition] = useMenuPosition()
   const [language, setLanguage] = useLanguage()
   const [activePage, setActivePage] = useState('Dashboard')
+  const { online, version, entries: offlineEntries } = useOffline()
   const [shopSettings, setShopSettings] = useState(null)
 
   const LOW_STOCK_LIMIT = shopSettings?.low_stock_limit ?? 10
@@ -61,11 +66,7 @@ function App() {
   }
 
   async function loadSettings() {
-    const { data, error } = await supabase
-      .from('app_settings')
-      .select('*')
-      .eq('id', 1)
-      .single()
+    const { data, error } = await loadShopSettings()
 
     if (!error) applySettings(data)
     else console.error('Error loading shop settings:', error.message)
@@ -117,15 +118,9 @@ function App() {
     }
 
     async function getInitialSession() {
-      const { data, error } = await supabase.auth.getSession()
+      const newSession = await startSession()
 
-      if (!mounted) return
-
-      if (error) {
-        console.error('Session error:', error.message)
-      }
-
-      applySession(data?.session ?? null)
+      if (mounted) applySession(newSession)
     }
 
     getInitialSession()
@@ -136,6 +131,12 @@ function App() {
       if (event === 'PASSWORD_RECOVERY') {
         setIsResettingPassword(true)
       }
+
+      // Without internet an old session can be missing here; startSession
+      // decides then
+      if (event === 'INITIAL_SESSION' && !newSession) return
+
+      if (event === 'SIGNED_OUT') signedOut()
 
       applySession(newSession)
     })
@@ -168,11 +169,7 @@ function App() {
         setUserRole(null)
       }
 
-      const { data, error } = await supabase
-        .from('stockwise_user_roles')
-        .select('role, is_active')
-        .eq('user_id', session.user.id)
-        .maybeSingle()
+      const { data, error } = await loadRole(session.user.id)
 
       if (cancelled) return
 
@@ -226,6 +223,9 @@ function App() {
       }
 
       verifiedUserId.current = session.user.id
+      await signedIn(session.user, data.role)
+      if (cancelled) return
+
       setUserRole(data.role)
       setRoleLoading(false)
     }
@@ -235,7 +235,8 @@ function App() {
     return () => {
       cancelled = true
     }
-  }, [session])
+    // Checked again when the internet is back
+  }, [session, online])
 
   
   // Login function - supports Administrator email and staff username
@@ -340,6 +341,17 @@ function App() {
 
   // Sign out function
   async function handleLogout() {
+    if (!online) {
+      alert(t('There is no internet. You could not sign in again before it is back, so please sign out later.'))
+      return
+    }
+
+    const waiting = offlineEntries.length
+
+    if (waiting > 0 && !window.confirm(
+      t('Entries that are not saved in the database yet: {n}. They stay on this computer until you sign in here again. Sign out now?', { n: waiting })
+    )) return
+
     const { error } = await supabase.auth.signOut()
 
     if (error) {
@@ -403,7 +415,7 @@ function App() {
 
   // Load products from Supabase
   async function loadProducts() {
-    const { data, error } = await fetchAll('products', 'created_at', false)
+    const { data, error } = await loadTable('products', 'created_at', false)
 
     if (error) {
       console.error('Error loading products:', error.message)
@@ -415,7 +427,7 @@ function App() {
 
   // Load categories from Supabase
   async function loadCategories() {
-    const { data, error } = await fetchAll('categories', 'created_at', true)
+    const { data, error } = await loadTable('categories', 'created_at', true)
 
     if (error) {
       console.error('Error loading categories:', error.message)
@@ -427,7 +439,7 @@ function App() {
 
   // Load stock movements from Supabase
   async function loadStockMovements() {
-    const { data, error } = await fetchAll('stock_movements', 'created_at', false)
+    const { data, error } = await loadTable('stock_movements', 'created_at', false)
 
     if (error) {
       console.error('Error loading stock movements:', error.message)
@@ -439,7 +451,7 @@ function App() {
 
   // Load customers from Supabase
   async function loadCustomers() {
-    const { data, error } = await fetchAll('customers', 'name', true)
+    const { data, error } = await loadTable('customers', 'name', true)
 
     if (error) {
       alert(t('Unable to load customers:') + ' ' + error.message)
@@ -450,7 +462,7 @@ function App() {
 
   // Load customer payments from Supabase
   async function loadPayments() {
-    const { data, error } = await fetchAll('payments', 'created_at', false)
+    const { data, error } = await loadTable('payments', 'created_at', false)
 
     if (error) {
       alert(t('Unable to load payments:') + ' ' + error.message)
@@ -461,7 +473,7 @@ function App() {
 
   // Load suppliers from Supabase
   async function loadSuppliers() {
-    const { data, error } = await fetchAll('suppliers', 'name', true)
+    const { data, error } = await loadTable('suppliers', 'name', true)
 
     if (error) {
       alert(t('Unable to load suppliers:') + ' ' + error.message)
@@ -473,7 +485,7 @@ function App() {
   // Load shop expenses. A problem is shown on the Expenses page only, so the
   // rest of the app keeps working before expenses.sql has been run.
   async function loadExpenses() {
-    const { data, error } = await fetchAll('expenses', 'expense_date', false)
+    const { data, error } = await loadTable('expenses', 'expense_date', false)
 
     setExpensesError(error)
     if (!error) setExpenses(data || [])
@@ -484,7 +496,7 @@ function App() {
     if (session && userRole && !roleLoading) {
       loadSettings()
     }
-  }, [session, userRole, roleLoading])
+  }, [session, userRole, roleLoading, version])
 
   // Load business data only after the user's role is verified
   useEffect(() => {
@@ -507,7 +519,7 @@ function App() {
     loadPayments()
     loadSuppliers()
     if (canOperate) loadExpenses()
-  }, [session, userRole, roleLoading])
+  }, [session, userRole, roleLoading, version])
 
   function resetForm() {
     setName('')
@@ -560,10 +572,7 @@ function App() {
 
     if (!confirmDelete) return
 
-    const { error } = await supabase
-      .from('products')
-      .delete()
-      .eq('id', product.id)
+    const { error } = await save.remove('products', { id: product.id })
 
     if (error) {
       alert(t('Unable to delete product:') + ' ' + error.message)
@@ -600,9 +609,7 @@ function App() {
       if (existing) {
         categoryName = existing.name
       } else {
-        const { error: categoryError } = await supabase
-          .from('categories')
-          .insert([{ name: categoryName }])
+        const { error: categoryError } = await save.insert('categories', { name: categoryName })
 
         if (categoryError) {
           alert(t('Unable to save category:') + ' ' + categoryError.message)
@@ -655,10 +662,7 @@ function App() {
     let error
 
     if (editingId !== null) {
-      const result = await supabase
-        .from('products')
-        .update(productData)
-        .eq('id', editingId)
+      const result = await save.update('products', { id: editingId }, productData)
 
       error = result.error
 
@@ -667,7 +671,7 @@ function App() {
       const change = Number(quantity) - originalQuantity
 
       if (!error && change !== 0) {
-        const { error: stockError } = await supabase.rpc('stockwise_record_movement', {
+        const { error: stockError } = await save.run('stockwise_record_movement', {
           p_product_id: editingId,
           p_type: change > 0 ? 'Stock In' : 'Stock Out',
           p_quantity: Math.abs(change),
@@ -683,9 +687,7 @@ function App() {
         }
       }
     } else {
-      const result = await supabase
-        .from('products')
-        .insert([{ ...productData, quantity: Number(quantity) }])
+      const result = await save.insert('products', { ...productData, quantity: Number(quantity) })
 
       error = result.error
     }
@@ -727,11 +729,7 @@ function App() {
 
     if (isCount) {
       // Compare the count with the newest quantity, not the one on the screen
-      const { data, error } = await supabase
-        .from('products')
-        .select('quantity')
-        .eq('id', product.id)
-        .single()
+      const { data: stockNow, error } = await currentStock(product.id)
 
       if (error) {
         alert(t('Unable to check the current stock:') + ' ' + error.message)
@@ -739,7 +737,7 @@ function App() {
         return
       }
 
-      const change = amount - data.quantity
+      const change = amount - stockNow
 
       if (change === 0) {
         alert(t('The stock is already {n}. Nothing needs to change.', { n: amount }))
@@ -755,7 +753,7 @@ function App() {
     const note = adjustmentNote.trim()
 
     // Stock removed here is not a sale: price 0 and no sale type
-    const { error } = await supabase.rpc('stockwise_record_movement', {
+    const { error } = await save.run('stockwise_record_movement', {
       p_product_id: product.id,
       p_type: type,
       p_quantity: quantity,
@@ -803,9 +801,7 @@ function App() {
       return
     }
 
-    const { error } = await supabase
-      .from('categories')
-      .insert([{ name: categoryName }])
+    const { error } = await save.insert('categories', { name: categoryName })
 
     if (error) {
       alert(t('Unable to save category:') + ' ' + error.message)
@@ -854,7 +850,7 @@ function App() {
 
     const printed = printDocument({
       title: isSale ? 'Sale Receipt' : 'Stock In Receipt',
-      number: (isSale ? 'R-' : 'SI-') + Math.max(...selected.map(movement => movement.id)),
+      number: movementNumber(isSale ? 'R-' : 'SI-', selected.map(movement => movement.id)),
       date: new Date(selected[selected.length - 1].created_at).toLocaleString('en-GB'),
       partyLabel: 'Customer',
       partyNames: customerNames,
@@ -918,20 +914,14 @@ function App() {
       return
     }
 
-    const { error } = await supabase
-      .from('categories')
-      .update({ name: newName })
-      .eq('id', item.id)
+    const { error } = await save.update('categories', { id: item.id }, { name: newName })
 
     if (error) {
       alert(t('Unable to rename category:') + ' ' + error.message)
       return
     }
 
-    const { error: productError } = await supabase
-      .from('products')
-      .update({ category: newName })
-      .eq('category', item.name)
+    const { error: productError } = await save.update('products', { category: item.name }, { category: newName })
 
     if (productError) {
       alert(t('Category renamed, but its products could not be updated:') + ' ' + productError.message)
@@ -968,10 +958,7 @@ function App() {
 
     if (!confirmDelete) return
 
-    const { error } = await supabase
-      .from('categories')
-      .delete()
-      .eq('id', item.id)
+    const { error } = await save.remove('categories', { id: item.id })
 
     if (error) {
       alert(t('Unable to delete category:') + ' ' + error.message)
@@ -1127,6 +1114,14 @@ function App() {
           </label>
 
           {loginError && <p className="auth-error" role="alert">{loginError}</p>}
+          {!online && <p className="auth-error" role="status">{t('There is no internet. You need it to sign in.')}</p>}
+          {offlineEntries.length > 0 && (
+            <p className="auth-error" role="status">
+              {t('Entries that wait on this computer: {n}. They are saved when {email} signs in here.', {
+                n: offlineEntries.length, email: [...new Set(offlineEntries.map(entry => entry.email))].join(', ')
+              })}
+            </p>
+          )}
           {loginMessage && <p className="auth-success" role="status">{loginMessage}</p>}
 
           <button type="submit" disabled={loginLoading}>
@@ -1229,6 +1224,8 @@ function App() {
             </ActionButton>
           </div>
         </header>
+
+        <OfflineBar isAdmin={isAdmin} userId={session.user.id} />
 
         <div key={activePage} className="animate-in">
           {activePage === 'Dashboard' && (

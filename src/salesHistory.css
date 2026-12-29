@@ -12,7 +12,7 @@
 }
 .sales-history .st-note { margin: 0 0 16px; }
 .sales-history td small { display: block; color: var(--muted); }
-.sh-profit { white-space: nowrap; }
+.sh-profit, .sh-offline { white-space: nowrap; }
 .sales-history .sh-loss { color: var(--red-ink); font-weight: 700; }
 .sh-more { margin-top: 14px; color: var(--ink-2); font-size: 14px; }
 .sh-more button, .sh-empty button { margin-left: 8px; }

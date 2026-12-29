@@ -4,7 +4,7 @@ import ItemTable from './ItemTable'
 import { VIEW_ONLY } from './lockReasons'
 import { movementPack, movementQuantity, packSizeOf, stockText } from './packs'
 import { confirmPrices } from './productCost'
-import { supabase } from './supabase'
+import { save } from './offline'
 import { t } from './language'
 
 const round = value => Math.round(value * 100) / 100
@@ -66,9 +66,7 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
       return
     }
 
-    const { error } = await supabase
-      .from('suppliers')
-      .insert([{ name: nameValue, phone: supplierPhone.trim() || null }])
+    const { error } = await save.insert('suppliers', { name: nameValue, phone: supplierPhone.trim() || null })
 
     if (error) {
       alert(t('Unable to save supplier:') + ' ' + error.message)
@@ -120,7 +118,7 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
     const reason = reference.trim() ? 'Purchase: ' + reference.trim() : 'Purchase'
 
     const { error } = inPacks
-      ? await supabase.rpc('stockwise_record_pack_purchase', {
+      ? await save.run('stockwise_record_pack_purchase', {
           p_product_id: product.id,
           p_packs: amount,
           p_pack_size: packSize,
@@ -128,7 +126,7 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
           p_supplier_id: Number(supplierId),
           p_reason: reason
         })
-      : await supabase.rpc('stockwise_record_movement', {
+      : await save.run('stockwise_record_movement', {
           p_product_id: product.id,
           p_type: 'Stock In',
           p_quantity: amount,
@@ -155,10 +153,7 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
     }
 
     if (Object.entries(newPrices).some(([name, value]) => value !== priceOrNull(product[name]))) {
-      const { error: priceError } = await supabase
-        .from('products')
-        .update(newPrices)
-        .eq('id', product.id)
+      const { error: priceError } = await save.update('products', { id: product.id }, newPrices)
 
       if (priceError) {
         alert(t('The purchase was saved, but the sale prices were not changed:') + ' ' + priceError.message)

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import ActionButton from './ActionButton'
 import ViewToggle from './ViewToggle'
 import { useItemView } from './itemView'
-import { supabase } from './supabase'
+import { currentId, invoiceNumber, save } from './offline'
 import { printDocument } from './receipt'
 import { flyFromBill, flyToBill } from './flyToBill'
 import { packSizeOf, packsText, receiptLine } from './packs'
@@ -22,19 +22,30 @@ const unitsOnBill = (cart, product, exceptKey) =>
     .filter(line => line.productId === product.id && line.key !== exceptKey)
     .reduce((sum, line) => sum + line.quantity * (line.inPacks ? packSizeOf(product) : 1), 0)
 
+// A product that was added without internet gets another id when it is saved.
+// The line on the bill follows as soon as the list of products has the new id.
+const withCurrentIds = (cart, productMap) =>
+  cart.map(line => {
+    const productId = currentId('products', line.productId)
+
+    return productMap.has(line.productId) || !productMap.has(productId)
+      ? line
+      : { ...line, productId, key: lineKey(productId, line.inPacks) }
+  })
+
 // The most packs or units that this line can have
 const mostOf = (cart, product, key, inPacks) =>
   Math.floor((product.quantity - unitsOnBill(cart, product, key)) / (inPacks ? packSizeOf(product) : 1))
 
 function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
   const [customerName, setCustomerName] = useState('')
-  const [saleCustomerId, setSaleCustomerId] = useState('')
+  const [chosenCustomerId, setSaleCustomerId] = useState('')
   const [paymentType, setPaymentType] = useState('Cash')
   const [saleType, setSaleType] = useState(DEFAULT_SALE_TYPE)
   const [discountInput, setDiscountInput] = useState('')
   const discountPercent = Math.min(100, Math.max(0, Number(discountInput) || 0))
   const [search, setSearch] = useState('')
-  const [cart, setCart] = useState([])
+  const [savedCart, setSavedCart] = useState([])
   const [saving, setSaving] = useState(false)
   // Lines of the bill whose items are flying to the bill or back right now
   const [adding, setAdding] = useState([])
@@ -44,6 +55,11 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
   const [view, setView] = useItemView('sales', 'cards')
 
   const productMap = new Map(products.map(product => [product.id, product]))
+  const cart = withCurrentIds(savedCart, productMap)
+  const setCart = change => setSavedCart(current => change(withCurrentIds(current, productMap)))
+  const saleCustomerId = chosenCustomerId === '' || customers.some(item => String(item.id) === chosenCustomerId)
+    ? chosenCustomerId
+    : String(currentId('customers', Number(chosenCustomerId)))
 
   // Items in the current sale, with the latest product name and the price of this sale
   const cartLines = cart
@@ -181,7 +197,7 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
     // The database saves the invoice, stock and history together, or nothing
     const customer = selectedCustomer ? selectedCustomer.name : customerName.trim()
 
-    const { data: invoiceId, error } = await supabase.rpc('stockwise_complete_sale', {
+    const { data: invoiceId, error } = await save.run('stockwise_complete_sale', {
       p_lines: cartLines.map(line => ({
         product_id: line.productId,
         quantity: line.units,
@@ -207,7 +223,7 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
 
     await onSaleSaved()
 
-    const receiptNumber = 'INV-' + (1000 + invoiceId)
+    const receiptNumber = invoiceNumber(invoiceId)
 
     printDocument({
       title: 'Sale Receipt',
@@ -229,7 +245,7 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
       ]
     })
 
-    setCart([])
+    setSavedCart([])
     setCustomerName('')
     setSaleCustomerId('')
     setPaymentType('Cash')

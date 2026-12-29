@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import ActionButton from './ActionButton'
 import ItemTable from './ItemTable'
-import { supabase } from './supabase'
+import { invoiceNumber, receiptNumber, save } from './offline'
 import { printReturnDocument } from './receipt'
 import { isNonSale } from './stockStatus'
 import { movementPack, movementQuantity, packSizeOf, receiptLine, stockText } from './packs'
@@ -33,7 +33,7 @@ function Returns({ products, stockMovements, onSaved }) {
     movement.invoice_id ? 'i' + movement.invoice_id : 't' + movement.created_at
 
   const invoiceLabel = movement =>
-    movement.invoice_id ? 'INV-' + (1000 + movement.invoice_id) : '-'
+    movement.invoice_id ? invoiceNumber(movement.invoice_id) : '-'
 
   // Units of each sale row that have already been returned
   const returnedBySale = {}
@@ -266,7 +266,7 @@ function Returns({ products, stockMovements, onSaved }) {
       returnLines.map(row => row.movement.customer_name).find(Boolean) || null
 
     // The database saves the stock and history together, or nothing
-    const { data: receiptId, error } = await supabase.rpc('stockwise_complete_return', {
+    const { data: receiptId, error } = await save.run('stockwise_complete_return', {
       p_returns: returnLines.map(row => ({
         movement_id: row.movement.id,
         quantity: row.qty,
@@ -295,7 +295,7 @@ function Returns({ products, stockMovements, onSaved }) {
 
     printReturnDocument({
       title: isExchangeReceipt ? 'Exchange Receipt' : 'Return Receipt',
-      number: (isExchangeReceipt ? 'EX-' : 'RT-') + receiptId,
+      number: receiptNumber(isExchangeReceipt ? 'EX-' : 'RT-', receiptId),
       date: new Date().toLocaleString('en-GB'),
       customerName: customer,
       returnLines: returnLines.map(row => receiptLine(

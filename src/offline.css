@@ -1,0 +1,20 @@
+/* The message about working without internet (OfflineBar.jsx) */
+.offline-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; padding: 11px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; }
+.offline-bar > svg { flex: none; width: 20px; height: 20px; }
+.offline-bar > span { flex: 1 1 240px; }
+.offline-offline { background: var(--amber-soft-2); color: var(--amber-ink-2); }
+.offline-problem { background: var(--red-soft-2); color: var(--red-ink); }
+.offline-saved { background: var(--green-soft-2); color: var(--green-ink); }
+.offline-bar .offline-open { width: auto; margin: 0; padding: 6px 12px; border: 1px solid currentcolor; border-radius: 8px; background: none; color: inherit; font-size: 13px; font-weight: 600; }
+
+.offline-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 15px; background: rgba(15, 23, 42, 0.55); }
+.offline-panel { width: 100%; max-width: 620px; max-height: 88vh; overflow-y: auto; padding: 22px; border-radius: 14px; background: var(--surface); color: var(--ink); font-weight: 400; }
+.offline-panel h2 { margin: 0 0 6px; }
+.offline-panel p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+.offline-panel ul { margin: 0 0 14px; padding: 0; list-style: none; }
+.offline-panel li { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+.offline-panel li > div:first-child { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.offline-panel li strong, .offline-panel li small, .offline-panel li em { display: block; }
+.offline-panel li small { margin-top: 3px; color: var(--muted); }
+.offline-panel li em { margin-top: 5px; color: var(--red-ink); font-style: normal; }
+.offline-waits { color: var(--amber-ink); font-size: 13px; font-weight: 600; }

@@ -1,4 +1,5 @@
 import { t } from './language'
+import { invoiceNumber } from './offline'
 import { groupByPeriod, profitOf, sumRows } from './salesReportData'
 import { expiryState, isNonSale, listProblems } from './stockStatus'
 
@@ -50,7 +51,7 @@ export function buildDashboard({ products, stockMovements, payments, customers, 
       const key = movement.invoice_id ? 'i' + movement.invoice_id : 't' + movement.created_at
       const ticket = tickets.get(key) || {
         key,
-        name: movement.invoice_id ? 'INV-' + (1000 + movement.invoice_id) : t('Sale'),
+        name: movement.invoice_id ? invoiceNumber(movement.invoice_id) : t('Sale'),
         customer: movement.customer_name || t('Walk-in'),
         payment: movement.payment_type || 'Cash',
         date: new Date(movement.created_at),

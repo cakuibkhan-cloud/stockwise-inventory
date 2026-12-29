@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { t } from './language'
 import './locked.css'
 
 // Closes the message that is open now, so that only one shows at a time
@@ -41,7 +42,7 @@ function Locked({ reason, children }) {
     <span
       ref={boxRef}
       className="locked"
-      title={reason}
+      title={t(reason)}
       style={{ '--move': move + 'px' }}
       onPointerEnter={moveAway}
       onPointerLeave={() => setMove(0)}
@@ -49,7 +50,7 @@ function Locked({ reason, children }) {
     >
       {children}
       {told > 0 && createPortal(
-        <div key={told} className="toast toast-pop lock-note" role="status">{reason}</div>,
+        <div key={told} className="toast toast-pop lock-note" role="status">{t(reason)}</div>,
         document.body
       )}
     </span>

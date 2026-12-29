@@ -1,3 +1,4 @@
+import { t } from './language'
 import { groupByPeriod, profitOf, sumRows } from './salesReportData'
 import { expiryState, isNonSale, listProblems } from './stockStatus'
 
@@ -49,8 +50,8 @@ export function buildDashboard({ products, stockMovements, payments, customers, 
       const key = movement.invoice_id ? 'i' + movement.invoice_id : 't' + movement.created_at
       const ticket = tickets.get(key) || {
         key,
-        name: movement.invoice_id ? 'INV-' + (1000 + movement.invoice_id) : 'Sale',
-        customer: movement.customer_name || 'Walk-in',
+        name: movement.invoice_id ? 'INV-' + (1000 + movement.invoice_id) : t('Sale'),
+        customer: movement.customer_name || t('Walk-in'),
         payment: movement.payment_type || 'Cash',
         date: new Date(movement.created_at),
         total: 0
@@ -76,7 +77,7 @@ export function buildDashboard({ products, stockMovements, payments, customers, 
     const saleType = isReturn ? saleTypeOf.get(movement.return_of) : movement.sale_type
     split[saleType === 'wholesale' ? 'wholesale' : 'retail'] += amount
 
-    addTo(categories, productMap.get(movement.product_id)?.category || 'Other', amount)
+    addTo(categories, productMap.get(movement.product_id)?.category || t('Other'), amount)
     addTo(units, movement.product_id, sign * movement.quantity)
   })
 
@@ -126,7 +127,7 @@ export function buildDashboard({ products, stockMovements, payments, customers, 
     categories: largest(categories).slice(0, 5),
     topSellers: largest(units).slice(0, 5).map(([id, count]) => ({
       id,
-      name: productMap.get(id)?.name ?? 'Deleted product',
+      name: productMap.get(id)?.name ?? t('Deleted product'),
       category: productMap.get(id)?.category || '-',
       count
     })),

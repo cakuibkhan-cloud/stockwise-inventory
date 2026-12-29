@@ -1,20 +1,27 @@
+import { t } from './language'
+
 // The purchase price exists after src/purchase_price.sql was run in Supabase
 export function hasPurchasePrice(products) {
   return products.length === 0 || 'purchase_price' in products[0]
 }
 
 // False when the person decides not to save a price that loses money
-export function confirmPrices(purchase, retail, wholesale, what = 'sale price') {
+export function confirmPrices(purchase, retail, wholesale, isPack = false) {
   const isBelow = price => price !== '' && price != null && Number(price) < Number(purchase)
 
   if (purchase === '' || purchase == null) return true
 
-  const low = [isBelow(retail) && 'retail', isBelow(wholesale) && 'wholesale'].filter(Boolean)
+  const low = [isBelow(retail) && t('Retail'), isBelow(wholesale) && t('Wholesale')].filter(Boolean)
   if (low.length === 0) return true
 
-  return window.confirm(
-    `The ${low.join(' and ')} ${what} is lower than the purchase price (Rs. ${Number(purchase).toLocaleString('en-PK', { maximumFractionDigits: 2 })}). ` +
-    'You would lose money on every sale. Save anyway?'
+  const values = {
+    types: low.join(' + '),
+    price: Number(purchase).toLocaleString('en-PK', { maximumFractionDigits: 2 })
+  }
+
+  return window.confirm(isPack
+    ? t('Pack price lower than the purchase price of a pack (Rs. {price}): {types}. You would lose money on every sale. Save anyway?', values)
+    : t('Sale price lower than the purchase price (Rs. {price}): {types}. You would lose money on every sale. Save anyway?', values)
   )
 }
 

@@ -1,0 +1,15 @@
+/* English / Urdu button */
+.language-toggle { gap: 8px; font-weight: 600; }
+
+/* Urdu. The pages keep their layout; every text runs in its own direction, so
+   that numbers and English names stay in the right place inside Urdu. */
+:lang(ur) {
+  font-family: 'Segoe UI', Tahoma, 'Noto Naskh Arabic', Arial, sans-serif;
+  /* Space between letters would break Urdu words apart */
+  letter-spacing: 0 !important;
+}
+html:lang(ur) body { text-align: left; }
+html:lang(ur) #root * { unicode-bidi: plaintext; }
+html:lang(ur) select { text-align: left; }
+/* This font is a little wider: keeps the remove button on the same line */
+html:lang(ur) .pos-line { gap: 5px; }

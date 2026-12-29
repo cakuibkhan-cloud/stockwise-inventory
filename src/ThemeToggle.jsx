@@ -1,8 +1,9 @@
 import { Moon, Sun } from 'lucide-react'
+import { t } from './language'
 
 function ThemeToggle({ theme, onChange }) {
   const next = theme === 'dark' ? 'light' : 'dark'
-  const label = `Switch to ${next} mode`
+  const label = t(next === 'dark' ? 'Switch to dark mode' : 'Switch to light mode')
 
   return (
     <button

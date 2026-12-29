@@ -5,6 +5,7 @@ import { printReturnDocument } from './receipt'
 import { isNonSale } from './stockStatus'
 import { movementPack, movementQuantity, packSizeOf, receiptLine, stockText } from './packs'
 import { salePriceOf } from './productCost'
+import { t } from './language'
 
 const round = value => Math.round(value * 100) / 100
 const money = value =>
@@ -129,6 +130,9 @@ function Returns({ products, stockMovements, onSaved }) {
         inPacks: item.inPacks,
         packSize,
         name: product.name + (item.inPacks ? ' (pack of ' + packSize + ')' : ''),
+        shownName: item.inPacks
+          ? t('{name} (pack of {size})', { name: product.name, size: packSize })
+          : product.name,
         quantity: item.quantity,
         units: item.quantity * packSize,
         priceInput,
@@ -151,7 +155,7 @@ function Returns({ products, stockMovements, onSaved }) {
     const amount = Number(newQuantity)
 
     if (!product || !Number.isInteger(amount) || amount <= 0) {
-      alert('Please select a product and enter a valid quantity.')
+      alert(t('Please select a product and enter a valid quantity.'))
       return
     }
 
@@ -165,7 +169,7 @@ function Returns({ products, stockMovements, onSaved }) {
         .reduce((sum, line) => sum + line.units, 0)
 
     if (amount * (inPacks ? newPackSize : 1) > stillAvailable) {
-      alert('Not enough stock available! Remaining: ' + stockText({ ...product, quantity: stillAvailable }))
+      alert(t('Not enough stock available! Remaining: {stock}', { stock: stockText({ ...product, quantity: stillAvailable }) }))
       return
     }
 
@@ -207,15 +211,16 @@ function Returns({ products, stockMovements, onSaved }) {
 
   async function completeReturn() {
     if (returnLines.length === 0) {
-      alert('Enter a return quantity for at least one item.')
+      alert(t('Enter a return quantity for at least one item.'))
       return
     }
 
     for (const row of returnLines) {
       if (!Number.isInteger(row.qty) || row.qty > row.returnable) {
         alert(
-          'Check the return quantity for ' + row.product.name +
-          '. You can return at most ' + row.returnable + ' units.'
+          t('Check the return quantity for {name}. You can return at most {n} units.', {
+            name: row.product.name, n: row.returnable
+          })
         )
         return
       }
@@ -225,7 +230,7 @@ function Returns({ products, stockMovements, onSaved }) {
 
     if (missing.length > 0) {
       alert(
-        'Enter a price for: ' + missing.map(line => line.name).join(', ') + '.'
+        t('Enter a price for: {names}.', { names: missing.map(line => line.name).join(', ') })
       )
       return
     }
@@ -250,7 +255,7 @@ function Returns({ products, stockMovements, onSaved }) {
       const product = productMap.get(Number(productId))
 
       if (product.quantity + change < 0) {
-        alert('Not enough stock for ' + product.name + '.')
+        alert(t('Not enough stock for {name}.', { name: product.name }))
         setSaving(false)
         return
       }
@@ -277,7 +282,7 @@ function Returns({ products, stockMovements, onSaved }) {
     })
 
     if (error) {
-      alert('The return was not saved: ' + error.message)
+      alert(t('The return was not saved:') + ' ' + error.message)
       await onSaved()
       setSaving(false)
       return
@@ -313,12 +318,12 @@ function Returns({ products, stockMovements, onSaved }) {
 
   return (
     <section className="products form-section">
-      <h2>Returns and Exchanges</h2>
-      <p>Find the original sale, enter how many units are coming back, and complete the return.</p>
+      <h2>{t('Returns and Exchanges')}</h2>
+      <p>{t('Find the original sale, enter how many units are coming back, and complete the return.')}</p>
 
       <input
         type="text"
-        placeholder="Search by invoice, customer name, or product"
+        placeholder={t('Search by invoice, customer name, or product')}
         value={search}
         onChange={event => setSearch(event.target.value)}
         className="search-input"
@@ -328,19 +333,19 @@ function Returns({ products, stockMovements, onSaved }) {
         <table>
           <thead>
             <tr>
-              <th>Invoice</th>
-              <th>Date</th>
-              <th>Customer</th>
-              <th>Product</th>
-              <th>Sold</th>
-              <th>Price</th>
-              <th>Returned</th>
-              <th>Action</th>
+              <th>{t('Invoice')}</th>
+              <th>{t('Date')}</th>
+              <th>{t('Customer')}</th>
+              <th>{t('Product')}</th>
+              <th>{t('Sold')}</th>
+              <th>{t('Price')}</th>
+              <th>{t('Returned')}</th>
+              <th>{t('Action')}</th>
             </tr>
           </thead>
           <tbody>
             {visibleRows.length === 0 ? (
-              <tr><td colSpan="8">No sales with returnable items found.</td></tr>
+              <tr><td colSpan="8">{t('No sales with returnable items found.')}</td></tr>
             ) : (
               visibleRows.map(row => (
                 <tr key={row.movement.id}>
@@ -350,12 +355,12 @@ function Returns({ products, stockMovements, onSaved }) {
                   <td>{row.product.name}</td>
                   <td>{movementQuantity(row.movement)}</td>
                   <td>{money(row.unitPrice * (row.packSize || 1))}</td>
-                  <td>{row.returned}{row.packSize > 0 && row.returned > 0 && ' units'}</td>
+                  <td>{row.packSize > 0 && row.returned > 0 ? t('{n} units', { n: row.returned }) : row.returned}</td>
                   <td>
                     <ActionButton kind="return" small
                       onClick={() => setOpenSaleTime(saleKey(row.movement))}
                     >
-                      Return
+                      {t('Return')}
                     </ActionButton>
                   </td>
                 </tr>
@@ -393,9 +398,9 @@ function Returns({ products, stockMovements, onSaved }) {
               overflowY: 'auto'
             }}
           >
-            <h2>Return or Exchange</h2>
+            <h2>{t('Return or Exchange')}</h2>
             <p>
-              {modalRows[0]?.movement.customer_name || 'Walk-in customer'}
+              {modalRows[0]?.movement.customer_name || t('Walk-in customer')}
               {modalRows[0]
                 ? ' - ' + new Date(modalRows[0].movement.created_at).toLocaleDateString('en-GB')
                 : ''}
@@ -404,12 +409,12 @@ function Returns({ products, stockMovements, onSaved }) {
             <table>
               <thead>
                 <tr>
-                  <th>Product</th>
-                  <th>Sold</th>
-                  <th>Price</th>
-                  <th>Returned</th>
-                  <th>Return Now</th>
-                  <th>Condition</th>
+                  <th>{t('Product')}</th>
+                  <th>{t('Sold')}</th>
+                  <th>{t('Price')}</th>
+                  <th>{t('Returned')}</th>
+                  <th>{t('Return Now')}</th>
+                  <th>{t('Condition')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -418,7 +423,7 @@ function Returns({ products, stockMovements, onSaved }) {
                     <td>{row.product.name}</td>
                     <td>{movementQuantity(row.movement)}</td>
                     <td>{money(row.unitPrice * (row.packSize || 1))}</td>
-                    <td>{row.returned}{row.packSize > 0 && row.returned > 0 && ' units'}</td>
+                    <td>{row.packSize > 0 && row.returned > 0 ? t('{n} units', { n: row.returned }) : row.returned}</td>
                     <td>
                       <input
                         type="number"
@@ -432,18 +437,18 @@ function Returns({ products, stockMovements, onSaved }) {
                         }
                         style={{ width: '80px', padding: '8px' }}
                       />
-                      {row.packSize > 0 && !hasFullPack(row) && ' units'}
+                      {row.packSize > 0 && !hasFullPack(row) && ' ' + t('units')}
                       {hasFullPack(row) && (
                         <select
-                          aria-label={'Return ' + row.product.name + ' in packs or units'}
+                          aria-label={t('Packs or units') + ': ' + row.product.name}
                           value={returnInUnits[row.movement.id] ? 'units' : 'packs'}
                           onChange={event =>
                             setReturnInUnits(current => ({ ...current, [row.movement.id]: event.target.value === 'units' }))
                           }
                           style={{ width: '120px', padding: '8px' }}
                         >
-                          <option value="packs">packs of {row.packSize}</option>
-                          <option value="units">units</option>
+                          <option value="packs">{t('packs of {size}', { size: row.packSize })}</option>
+                          <option value="units">{t('units')}</option>
                         </select>
                       )}
                     </td>
@@ -455,8 +460,8 @@ function Returns({ products, stockMovements, onSaved }) {
                         }
                         style={{ minWidth: '130px', padding: '8px' }}
                       >
-                        <option value="Back to stock">Back to stock</option>
-                        <option value="Damaged">Damaged</option>
+                        <option value="Back to stock">{t('Back to stock')}</option>
+                        <option value="Damaged">{t('Damaged')}</option>
                       </select>
                     </td>
                   </tr>
@@ -471,13 +476,15 @@ function Returns({ products, stockMovements, onSaved }) {
                 onChange={event => setIsExchange(event.target.checked)}
                 style={{ width: 'auto', padding: 0 }}
               />
-              This is an exchange (customer takes new items)
+              {t('This is an exchange (customer takes new items)')}
             </label>
 
             {isExchange && (
               <div className="tab-panel-enter" style={{ marginTop: '15px' }}>
-                <h3>New items for the customer</h3>
-                <p>Prices: {exchangeSaleType === 'wholesale' ? 'Wholesale' : 'Retail'} (same as the returned sale). You can change the price of each item below.</p>
+                <h3>{t('New items for the customer')}</h3>
+                <p>{t('Prices: {type} (same as the returned sale). You can change the price of each item below.', {
+                  type: t(exchangeSaleType === 'wholesale' ? 'Wholesale' : 'Retail')
+                })}</p>
 
                 <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', margin: '10px 0' }}>
                   <select
@@ -488,29 +495,33 @@ function Returns({ products, stockMovements, onSaved }) {
                     }}
                     style={{ flex: 1, minWidth: '220px' }}
                   >
-                    <option value="">Select Product</option>
+                    <option value="">{t('Select Product')}</option>
                     {availableProducts.map(product => (
                       <option key={product.id} value={product.id}>
-                        {product.name} (Available: {stockText(product)}, {money(exchangeSaleType === 'wholesale' ? (product.wholesale_price ?? 0) : product.price)})
+                        {t('{name} (Available: {stock}, {price})', {
+                          name: product.name,
+                          stock: stockText(product),
+                          price: money(exchangeSaleType === 'wholesale' ? (product.wholesale_price ?? 0) : product.price)
+                        })}
                       </option>
                     ))}
                   </select>
 
                   {newPackSize > 0 && (
                     <select
-                      aria-label="Packs or units"
+                      aria-label={t('Packs or units')}
                       value={newInPacks ? 'packs' : 'units'}
                       onChange={event => setNewInPacks(event.target.value === 'packs')}
                       style={{ width: '150px' }}
                     >
-                      <option value="units">Single units</option>
-                      <option value="packs">Packs of {newPackSize}</option>
+                      <option value="units">{t('Single units')}</option>
+                      <option value="packs">{t('Packs of {size}', { size: newPackSize })}</option>
                     </select>
                   )}
 
                   <input
                     type="number"
-                    placeholder="Quantity"
+                    placeholder={t('Quantity')}
                     min="1"
                     step="1"
                     value={newQuantity}
@@ -518,31 +529,31 @@ function Returns({ products, stockMovements, onSaved }) {
                     style={{ width: '120px' }}
                   />
 
-                  <ActionButton kind="add" onClick={addNewItem}>Add Item</ActionButton>
+                  <ActionButton kind="add" onClick={addNewItem}>{t('Add Item')}</ActionButton>
                 </div>
 
                 <table>
                   <thead>
                     <tr>
-                      <th>Product</th>
-                      <th>Quantity</th>
-                      <th>Price</th>
-                      <th>Amount</th>
-                      <th>Actions</th>
+                      <th>{t('Product')}</th>
+                      <th>{t('Quantity')}</th>
+                      <th>{t('Price')}</th>
+                      <th>{t('Amount')}</th>
+                      <th>{t('Actions')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {newLines.length === 0 ? (
-                      <tr><td colSpan="5">No new items added yet.</td></tr>
+                      <tr><td colSpan="5">{t('No new items added yet.')}</td></tr>
                     ) : (
                       newLines.map(line => (
                         <tr key={line.key}>
-                          <td>{line.name}</td>
+                          <td>{line.shownName}</td>
                           <td>{line.quantity}</td>
                           <td>
                             <input
                               type="number"
-                              aria-label={'Price of ' + line.name}
+                              aria-label={t('Price of {name}', { name: line.shownName })}
                               min="0"
                               step="0.01"
                               placeholder="Rs."
@@ -551,14 +562,14 @@ function Returns({ products, stockMovements, onSaved }) {
                               onChange={event => setNewItemPrice(line.key, event.target.value)}
                               style={{ width: '110px' }}
                             />
-                            {line.missingPrice && <div style={{ color: 'var(--red-ink)' }}>Enter a price</div>}
+                            {line.missingPrice && <div style={{ color: 'var(--red-ink)' }}>{t('Enter a price')}</div>}
                           </td>
                           <td>{money(line.amount)}</td>
                           <td>
                             <ActionButton kind="delete" small
                               onClick={() => removeNewItem(line.key)}
                             >
-                              Remove
+                              {t('Remove')}
                             </ActionButton>
                           </td>
                         </tr>
@@ -570,10 +581,10 @@ function Returns({ products, stockMovements, onSaved }) {
             )}
 
             <div style={{ marginTop: '20px', lineHeight: 1.8 }}>
-              <div>Returned items: {money(refundTotal)}</div>
-              {isExchange && <div>New items: {money(newTotal)}</div>}
+              <div>{t('Returned items:')} {money(refundTotal)}</div>
+              {isExchange && <div>{t('New items:')} {money(newTotal)}</div>}
               <div style={{ fontWeight: 'bold' }}>
-                {netLabel}: <span key={netAmount} className="num-pop">{money(Math.abs(netAmount))}</span>
+                {t(netLabel)}: <span key={netAmount} className="num-pop">{money(Math.abs(netAmount))}</span>
               </div>
             </div>
 
@@ -583,16 +594,16 @@ function Returns({ products, stockMovements, onSaved }) {
                 disabled={saving || returnLines.length === 0}
               >
                 {saving
-                  ? 'Saving...'
+                  ? t('Saving...')
                   : isExchange && newLines.length > 0
-                    ? 'Complete Exchange & Print Receipt'
-                    : 'Complete Return & Print Receipt'}
+                    ? t('Complete Exchange & Print Receipt')
+                    : t('Complete Return & Print Receipt')}
               </ActionButton>
 
               <ActionButton kind="cancel"
                 onClick={closeModal}
               >
-                Cancel
+                {t('Cancel')}
               </ActionButton>
             </div>
           </div>

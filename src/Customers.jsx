@@ -5,6 +5,7 @@ import { VIEW_ONLY } from './lockReasons'
 import { movementPack, movementQuantity } from './packs'
 import { supabase } from './supabase'
 import { printStatementDocument } from './receipt'
+import { fill, t } from './language'
 
 // Credit limit used by the balance bars (same for every customer)
 const CREDIT_LIMIT = 25000
@@ -55,12 +56,12 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
     const customerName = name.trim()
 
     if (!customerName) {
-      alert('Please enter the customer name.')
+      alert(t('Please enter the customer name.'))
       return
     }
 
     if (customers.some(customer => customer.name.toLowerCase() === customerName.toLowerCase())) {
-      alert('This customer already exists.')
+      alert(t('This customer already exists.'))
       return
     }
 
@@ -73,7 +74,7 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
       }])
 
     if (error) {
-      alert('Unable to save customer: ' + error.message)
+      alert(t('Unable to save customer:') + ' ' + error.message)
       return
     }
 
@@ -89,7 +90,7 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
     const value = Number(amount)
 
     if (!Number.isFinite(value) || value <= 0) {
-      alert('Please enter a valid amount.')
+      alert(t('Please enter a valid amount.'))
       return
     }
 
@@ -105,7 +106,7 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
       }])
 
     if (error) {
-      alert('Unable to save payment: ' + error.message)
+      alert(t('Unable to save payment:') + ' ' + error.message)
       setSaving(false)
       return
     }
@@ -133,11 +134,19 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
           const value = Math.round(movement.quantity * price * 100) / 100
           const isSale = movement.type === 'Stock Out'
 
+          // On the screen in the chosen language, on paper always in English
+          const describe = translate =>
+            translate(isSale ? 'Sale' : 'Return') + ': ' +
+            translate('{name} x {quantity} @ {price}', {
+              name: product ? product.name : translate('Deleted product'),
+              quantity: movementQuantity(movement, translate),
+              price: money(price * (movementPack(movement) || 1))
+            })
+
           return {
             date: movement.created_at,
-            text: (isSale ? 'Sale: ' : 'Return: ') +
-              (product ? product.name : 'Deleted product') +
-              ' x ' + movementQuantity(movement) + ' @ ' + money(price * (movementPack(movement) || 1)),
+            text: describe(fill),
+            shownText: describe(t),
             debit: isSale ? value : 0,
             credit: isSale ? 0 : value
           }
@@ -147,6 +156,7 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
         .map(payment => ({
           date: payment.created_at,
           text: 'Payment received' + (payment.note ? ': ' + payment.note : ''),
+          shownText: t('Payment received') + (payment.note ? ': ' + payment.note : ''),
           debit: 0,
           credit: Number(payment.amount)
         }))
@@ -194,35 +204,35 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
 
   return (
     <section className="products form-section">
-      <h2>Customer Accounts</h2>
-      <p>Total owed by customers: <strong>{money(totalOwed)}</strong></p>
+      <h2>{t('Customer Accounts')}</h2>
+      <p>{t('Total owed by customers:')} <strong>{money(totalOwed)}</strong></p>
 
       {canOperate ? <form onSubmit={addCustomer}>
         <input
           type="text"
-          placeholder="Customer name"
+          placeholder={t('Customer name')}
           value={name}
           onChange={event => setName(event.target.value)}
           required
         />
         <input
           type="text"
-          placeholder="Phone (optional)"
+          placeholder={t('Phone (optional)')}
           value={phone}
           onChange={event => setPhone(event.target.value)}
         />
         <input
           type="text"
-          placeholder="Address (optional)"
+          placeholder={t('Address (optional)')}
           value={address}
           onChange={event => setAddress(event.target.value)}
         />
-        <ActionButton kind="add" type="submit">Add Customer</ActionButton>
-      </form> : <ActionButton kind="add" locked={VIEW_ONLY}>Add Customer</ActionButton>}
+        <ActionButton kind="add" type="submit">{t('Add Customer')}</ActionButton>
+      </form> : <ActionButton kind="add" locked={VIEW_ONLY}>{t('Add Customer')}</ActionButton>}
 
-      <h3>Customers</h3>
+      <h3>{t('Customers')}</h3>
 
-      {customers.length === 0 && <p>No customers added yet.</p>}
+      {customers.length === 0 && <p>{t('No customers added yet.')}</p>}
       <div className="customer-grid">
         {customers.map((customer, index) => {
           const balance = balances[customer.id] || 0
@@ -235,10 +245,10 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
                   <strong>{customer.name}</strong>
                   <div className="card-phone">{customer.phone || '-'}</div>
                 </div>
-                <span className={'badge badge-' + color}>{used}% of limit</span>
+                <span className={'badge badge-' + color}>{t('{n}% of limit', { n: used })}</span>
               </div>
               <div className="card-top">
-                <span>Balance</span>
+                <span>{t('Balance')}</span>
                 <strong>{money(balance)}</strong>
               </div>
               <div className="balance-track">
@@ -246,10 +256,10 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
               </div>
               <div className="card-actions">
                 <ActionButton kind="pay" small locked={canOperate ? '' : VIEW_ONLY} onClick={() => { setPaymentFor(customer); setLedgerFor(null) }}>
-                  Receive Payment
+                  {t('Receive Payment')}
                 </ActionButton>
                 <ActionButton kind="view" small onClick={() => { setLedgerFor(customer); setPaymentFor(null) }}>
-                  Ledger
+                  {t('Ledger')}
                 </ActionButton>
               </div>
             </div>
@@ -272,15 +282,15 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
             onClick={event => event.stopPropagation()}
           >
             <h2 style={{ marginBottom: '12px' }}>
-              Receive Payment
+              {t('Receive Payment')}
             </h2>
 
             <p style={{ marginBottom: '8px' }}>
-              Customer: <strong>{paymentFor.name}</strong>
+              {t('Customer:')} <strong>{paymentFor.name}</strong>
             </p>
 
             <p style={{ marginBottom: '20px' }}>
-              Current balance: <strong>{money(balances[paymentFor.id] || 0)}</strong>
+              {t('Current balance:')} <strong>{money(balances[paymentFor.id] || 0)}</strong>
             </p>
 
             <form
@@ -295,7 +305,7 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
               <input
                 style={modalInputStyle}
                 type="number"
-                placeholder="Amount received (PKR)"
+                placeholder={t('Amount received (PKR)')}
                 min="0.01"
                 step="0.01"
                 value={amount}
@@ -306,21 +316,21 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
               <input
                 style={modalInputStyle}
                 type="text"
-                placeholder="Note (optional)"
+                placeholder={t('Note (optional)')}
                 value={note}
                 onChange={event => setNote(event.target.value)}
               />
 
               <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                 <ActionButton kind="save" type="submit" disabled={saving}>
-                  {saving ? 'Saving...' : 'Save Payment'}
+                  {saving ? t('Saving...') : t('Save Payment')}
                 </ActionButton>
 
                 <ActionButton kind="cancel"
                   disabled={saving}
                   onClick={() => setPaymentFor(null)}
                 >
-                  Cancel
+                  {t('Cancel')}
                 </ActionButton>
               </div>
             </form>
@@ -341,34 +351,34 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
             onClick={event => event.stopPropagation()}
           >
             <h2 style={{ marginBottom: '10px' }}>
-              Customer Ledger
+              {t('Customer Ledger')}
             </h2>
 
             <p style={{ marginBottom: '18px' }}>
-              Customer: <strong>{ledgerFor.name}</strong>
+              {t('Customer:')} <strong>{ledgerFor.name}</strong>
             </p>
 
             <div className="table-box">
               <table>
                 <thead>
                   <tr>
-                    <th>Date</th>
-                    <th>Details</th>
-                    <th>Sale (Dr)</th>
-                    <th>Return / Payment (Cr)</th>
-                    <th>Balance</th>
+                    <th>{t('Date')}</th>
+                    <th>{t('Details')}</th>
+                    <th>{t('Sale (Dr)')}</th>
+                    <th>{t('Return / Payment (Cr)')}</th>
+                    <th>{t('Balance')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {entries.length === 0 ? (
                     <tr>
-                      <td colSpan="5">No credit sales or payments yet.</td>
+                      <td colSpan="5">{t('No credit sales or payments yet.')}</td>
                     </tr>
                   ) : (
                     entries.map((entry, index) => (
                       <tr key={index}>
                         <td>{new Date(entry.date).toLocaleDateString('en-GB')}</td>
-                        <td>{entry.text}</td>
+                        <td>{entry.shownText}</td>
                         <td>{entry.debit ? money(entry.debit) : '-'}</td>
                         <td>{entry.credit ? money(entry.credit) : '-'}</td>
                         <td>{money(entry.balance)}</td>
@@ -380,7 +390,7 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
             </div>
 
             <h3 style={{ marginTop: '20px' }}>
-              Current Balance: {money(balances[ledgerFor.id] || 0)}
+              {t('Current Balance:')} {money(balances[ledgerFor.id] || 0)}
             </h3>
 
             <div style={{
@@ -398,13 +408,13 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
                   balance: balances[ledgerFor.id] || 0
                 })}
               >
-                Print Statement
+                {t('Print Statement')}
               </ActionButton>
 
               <ActionButton kind="cancel"
                 onClick={() => setLedgerFor(null)}
               >
-                Close
+                {t('Close')}
               </ActionButton>
             </div>
           </div>

@@ -5,6 +5,7 @@ import { printDocument } from './receipt'
 import { flyFromBill, flyToBill } from './flyToBill'
 import { packSizeOf, packsText, receiptLine } from './packs'
 import { salePriceOf, savedPriceOf } from './productCost'
+import { t } from './language'
 import './sales.css'
 
 // Selected when the page opens and again after every sale
@@ -77,7 +78,7 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
     .filter(Boolean)
 
   const itemCount = cartLines.reduce((sum, line) => sum + line.quantity, 0)
-  const itemText = itemCount + (itemCount === 1 ? ' item' : ' items')
+  const itemText = itemCount === 1 ? t('1 item') : t('{n} items', { n: itemCount })
   const cartTotal = Math.round(cartLines.reduce((sum, line) => sum + line.amount, 0) * 100) / 100
   const finalTotal = Math.round(cartLines.reduce((sum, line) => sum + line.finalAmount, 0) * 100) / 100
   const discountAmount = Math.round((cartTotal - finalTotal) * 100) / 100
@@ -141,14 +142,14 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
 
   async function completeSale() {
     if (cartLines.length === 0) {
-      alert('Add at least one item to the sale.')
+      alert(t('Add at least one item to the sale.'))
       return
     }
 
     const selectedCustomer = customers.find(item => String(item.id) === saleCustomerId)
 
     if (paymentType === 'Credit' && !selectedCustomer) {
-      alert('Select a saved customer for a credit sale. You can add customers in the Customers tab.')
+      alert(t('Select a saved customer for a credit sale. You can add customers in the Customers tab.'))
       return
     }
 
@@ -156,7 +157,7 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
 
     if (missing.length > 0) {
       alert(
-        'Enter a sale price on the bill for: ' + missing.map(line => line.name).join(', ') + '.'
+        t('Enter a sale price on the bill for: {names}.', { names: missing.map(line => line.name).join(', ') })
       )
       return
     }
@@ -168,7 +169,7 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
       const product = productMap.get(line.productId)
 
       if (unitsOnBill(cart, product) > product.quantity) {
-        alert('Not enough stock for ' + line.name + '. Available: ' + product.quantity)
+        alert(t('Not enough stock for {name}. Available: {n}', { name: line.name, n: product.quantity }))
         setSaving(false)
         return
       }
@@ -195,7 +196,7 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
     })
 
     if (error) {
-      alert('The sale was not saved: ' + error.message)
+      alert(t('The sale was not saved:') + ' ' + error.message)
       await onSaleSaved()
       setSaving(false)
       return
@@ -232,7 +233,7 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
     setSaleType(DEFAULT_SALE_TYPE)
     setDiscountInput('')
     setSaving(false)
-    setToast('Sale ' + receiptNumber + ' saved')
+    setToast(t('Sale {number} saved', { number: receiptNumber }))
     setTimeout(() => setToast(''), 3000)
   }
 
@@ -253,7 +254,7 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
           <div className="pos-box pos-toolbar">
             <input
               type="search"
-              placeholder="Search products by name or category..."
+              placeholder={t('Search products by name or category...')}
               value={search}
               onChange={event => setSearch(event.target.value)}
             />
@@ -265,14 +266,14 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
                   className={saleType === type ? 'active ' + type : ''}
                   onClick={() => setSaleType(type)}
                 >
-                  {type === 'retail' ? 'Retail' : 'Wholesale'}
+                  {type === 'retail' ? t('Retail') : t('Wholesale')}
                 </button>
               ))}
             </div>
           </div>
 
           <div className="pos-grid">
-            {visibleProducts.length === 0 && <p>No products found.</p>}
+            {visibleProducts.length === 0 && <p>{t('No products found.')}</p>}
             {visibleProducts.map(product => {
               const packSize = packSizeOf(product)
               const left = product.quantity - unitsOnBill(cart, product) -
@@ -288,11 +289,11 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
     {product.category}
   </span>
 )}
-                    <span className={left <= lowStockLimit ? 'pos-stock low' : 'pos-stock'}>{left} left</span>
+                    <span className={left <= lowStockLimit ? 'pos-stock low' : 'pos-stock'}>{t('{n} left', { n: left })}</span>
                   </div>
                   <div>
                     <strong>{product.name}</strong>
-                    {packSize > 0 && left > 0 && <small>{packsText(left, packSize)} left</small>}
+                    {packSize > 0 && left > 0 && <small>{t('{n} left', { n: packsText(left, packSize) })}</small>}
                   </div>
                   {(packSize > 0 ? [true, false] : [false]).map(inPacks => {
                     const price = savedPriceOf(product, saleType, inPacks)
@@ -301,18 +302,18 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
                     return (
                       <div key={String(inPacks)} className="pos-card-bottom">
                         <div>
-                          {packSize > 0 && <small>{inPacks ? 'Pack of ' + packSize : 'One unit'}</small>}
-                          <div className="pos-price">{price == null ? 'No price' : money(price)}</div>
+                          {packSize > 0 && <small>{inPacks ? t('Pack of {size}', { size: packSize }) : t('One unit')}</small>}
+                          <div className="pos-price">{price == null ? t('No price') : money(price)}</div>
                           <small>
                             {otherPrice != null &&
-                              (otherType === 'retail' ? 'Retail: ' : 'Wholesale: ') + money(otherPrice)}
+                              t(otherType === 'retail' ? 'Retail' : 'Wholesale') + ': ' + money(otherPrice)}
                           </small>
                         </div>
                         <ActionButton kind="add" small
                           disabled={left < (inPacks ? packSize : 1) || saving || removing.includes(lineKey(product.id, inPacks))}
                           onClick={event => addToCart(event.currentTarget, product, inPacks)}
                         >
-                          {packSize === 0 ? 'Add' : inPacks ? 'Pack' : 'Unit'}
+                          {packSize === 0 ? t('Add') : inPacks ? t('Pack') : t('Unit')}
                         </ActionButton>
                       </div>
                     )
@@ -334,34 +335,34 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
                 className="active"
                 onClick={() => billRef.current.scrollIntoView({ block: 'start' })}
               >
-                View bill
+                {t('View bill')}
               </button>
             </div>
           )}
         </div>
 
-        <aside className="pos-receipt" ref={billRef} aria-label="Current bill">
+        <aside className="pos-receipt" ref={billRef} aria-label={t('Current bill')}>
           <div className="pos-receipt-head">
             <div className="pos-bill-title">
-              <h3>Current bill</h3>
+              <h3>{t('Current bill')}</h3>
               <span>{itemText}</span>
             </div>
             <div className="pos-selects">
               <select value={saleCustomerId} onChange={event => setSaleCustomerId(event.target.value)}>
-                <option value="">Walk-in customer</option>
+                <option value="">{t('Walk-in customer')}</option>
                 {customers.map(customer => (
                   <option key={customer.id} value={customer.id}>{customer.name}</option>
                 ))}
               </select>
               <select value={paymentType} onChange={event => setPaymentType(event.target.value)}>
-                <option value="Cash">Cash</option>
-                <option value="Credit">Credit</option>
+                <option value="Cash">{t('Cash')}</option>
+                <option value="Credit">{t('Credit')}</option>
               </select>
             </div>
             {saleCustomerId === '' && (
               <input
                 type="text"
-                placeholder="Customer Name (optional)"
+                placeholder={t('Customer Name (optional)')}
                 value={customerName}
                 onChange={event => setCustomerName(event.target.value)}
               />
@@ -370,53 +371,55 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
 
           <div className="pos-lines">
             {cartLines.length === 0 && (
-              <p className="pos-empty">No items yet. Press <b>+ Add</b> on a product to start the bill.</p>
+              <p className="pos-empty">{t('No items yet. Press + Add on a product to start the bill.')}</p>
             )}
             {cartLines.map(line => {
               const product = productMap.get(line.productId)
               const most = mostOf(cart, product, line.key, line.inPacks)
-              const itemName = line.name + (line.inPacks ? ' (pack of ' + line.packSize + ')' : '')
+              const itemName = line.inPacks
+                ? t('{name} (pack of {size})', { name: line.name, size: line.packSize })
+                : line.name
 
               return (
                 <div key={line.key} data-product={line.key} className={'pos-line ' + (removing.includes(line.key) ? 'cart-row-exit' : 'cart-row-enter')}>
                   <div className="pos-line-name">
                     <strong>{line.name}</strong>
-                    {line.inPacks && <small>Pack of {line.packSize} · {line.units} units</small>}
-                    {!line.inPacks && packSizeOf(product) > 0 && <small>Single units</small>}
+                    {line.inPacks && <small>{t('Pack of {size}', { size: line.packSize })} · {t('{n} units', { n: line.units })}</small>}
+                    {!line.inPacks && packSizeOf(product) > 0 && <small>{t('Single units')}</small>}
                     <label className="pos-line-price">
                       Rs.
                       <input
                         type="number"
-                        aria-label={'Sale price of ' + itemName}
+                        aria-label={t('Sale price of {name}', { name: itemName })}
                         min="0"
                         step="0.01"
-                        placeholder="Price"
+                        placeholder={t('Price')}
                         value={line.priceInput}
                         disabled={saving}
                         onChange={event => setLinePrice(line.key, event.target.value)}
                       />
                       × {line.quantity}
                     </label>
-                    {line.missingPrice && <small className="pos-red">Enter a sale price</small>}
+                    {line.missingPrice && <small className="pos-red">{t('Enter a sale price')}</small>}
                     {!line.missingPrice && line.savedPrice != null && line.unitPrice !== Number(line.savedPrice) && (
-                      <small>Usual price: {money(line.savedPrice)}</small>
+                      <small>{t('Usual price: {price}', { price: money(line.savedPrice) })}</small>
                     )}
-                    {line.isLoss && <small className="pos-red pos-loss">Below purchase price</small>}
+                    {line.isLoss && <small className="pos-red pos-loss">{t('Below purchase price')}</small>}
                   </div>
                   <div className="pos-qty">
-                    <button type="button" aria-label="Decrease" disabled={line.quantity <= 1} onClick={() => setLineQuantity(line, line.quantity - 1)}>−</button>
+                    <button type="button" aria-label={t('Decrease')} disabled={line.quantity <= 1} onClick={() => setLineQuantity(line, line.quantity - 1)}>−</button>
                     <input
                       type="number"
-                      aria-label="Quantity"
+                      aria-label={t('Quantity')}
                       min="1"
                       max={most}
                       value={line.quantity}
                       onChange={event => setLineQuantity(line, event.target.value)}
                     />
-                    <button type="button" aria-label="Increase" disabled={line.quantity >= most} onClick={() => setLineQuantity(line, line.quantity + 1)}>+</button>
+                    <button type="button" aria-label={t('Increase')} disabled={line.quantity >= most} onClick={() => setLineQuantity(line, line.quantity + 1)}>+</button>
                   </div>
                   <b className="pos-line-amount">{money(line.amount)}</b>
-                  <button type="button" className="pos-remove" aria-label="Remove" disabled={saving || countAdding(line.key) > 0 || removing.includes(line.key)} onClick={event => removeFromCart(event.currentTarget, line)}>×</button>
+                  <button type="button" className="pos-remove" aria-label={t('Remove')} disabled={saving || countAdding(line.key) > 0 || removing.includes(line.key)} onClick={event => removeFromCart(event.currentTarget, line)}>×</button>
                 </div>
               )
             })}
@@ -424,7 +427,7 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
 
           <div className="pos-summary">
             <div className="pos-discount">
-              <span>Discount %</span>
+              <span>{t('Discount %')}</span>
               {[0, 5, 10, 15].map(value => (
                 <button
                   key={value}
@@ -437,7 +440,7 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
               ))}
               <input
                 type="number"
-                aria-label="Discount percent"
+                aria-label={t('Discount percent')}
                 min="0"
                 max="100"
                 step="0.01"
@@ -449,7 +452,7 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
             <input
               type="range"
               className="discount-slider"
-              aria-label="Discount slider"
+              aria-label={t('Discount slider')}
               min="0"
               max="100"
               step="1"
@@ -457,17 +460,17 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
               onChange={event => setDiscountInput(event.target.value)}
             />
             <div className="pos-row pos-sums">
-              <span>Subtotal <b key={cartTotal} className="num-pop">{money(cartTotal)}</b></span>
-              <span className="pos-red">Discount <b key={discountAmount} className="num-pop">- {money(discountAmount)}</b></span>
+              <span>{t('Subtotal')} <b key={cartTotal} className="num-pop">{money(cartTotal)}</b></span>
+              <span className="pos-red">{t('Discount')} <b key={discountAmount} className="num-pop">- {money(discountAmount)}</b></span>
             </div>
-            <div className="pos-row pos-total"><span>Total</span><b key={finalTotal} className="num-pop">{money(finalTotal)}</b></div>
+            <div className="pos-row pos-total"><span>{t('Total')}</span><b key={finalTotal} className="num-pop">{money(finalTotal)}</b></div>
             <button
               type="button"
               className="pos-complete"
               onClick={completeSale}
               disabled={saving || isMoving || cartLines.length === 0}
             >
-              {saving ? 'Saving...' : 'Complete Sale & Print Receipt'}
+              {saving ? t('Saving...') : t('Complete Sale & Print Receipt')}
             </button>
           </div>
         </aside>

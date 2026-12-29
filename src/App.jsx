@@ -24,7 +24,10 @@ import StaffSettings from './StaffSettings'
 import AuthLayout from './AuthLayout'
 import Expenses from './Expenses'
 import ThemeToggle from './ThemeToggle'
+import LanguageToggle from './LanguageToggle'
 import { useTheme } from './theme'
+import { t, useLanguage } from './language'
+import './language.css'
 
 const NEW_CATEGORY = '__new__'
 const roundPrice = value => Math.round(Number(value) * 100) / 100
@@ -41,6 +44,7 @@ const ADJUSTMENTS = [
 
 function App() {
   const [theme, setTheme] = useTheme()
+  const [language, setLanguage] = useLanguage()
   const [activePage, setActivePage] = useState('Dashboard')
   const [shopSettings, setShopSettings] = useState(null)
 
@@ -175,7 +179,7 @@ function App() {
         if (isRecheck) return
 
         setRoleError(
-          'We could not verify your StockWise account permissions. Please sign out and try again.'
+          t('We could not verify your StockWise account permissions. Please sign out and try again.')
         )
         setRoleLoading(false)
         return
@@ -187,7 +191,7 @@ function App() {
       if (!data) {
         setUserRole(null)
         setRoleError(
-          'This account has not been assigned a StockWise role. Please contact the Administrator.'
+          t('This account has not been assigned a StockWise role. Please contact the Administrator.')
         )
         setRoleLoading(false)
         return
@@ -196,7 +200,7 @@ function App() {
       if (!data.is_active) {
         setUserRole(null)
         setRoleError(
-          'This StockWise account is inactive. Please contact the Administrator.'
+          t('This StockWise account is inactive. Please contact the Administrator.')
         )
         setRoleLoading(false)
         return
@@ -211,7 +215,7 @@ function App() {
       if (!allowedRoles.includes(data.role)) {
         setUserRole(null)
         setRoleError(
-          'This account has an unrecognized role. Please contact the Administrator.'
+          t('This account has an unrecognized role. Please contact the Administrator.')
         )
         setRoleLoading(false)
         return
@@ -241,7 +245,7 @@ function App() {
       const identifier = email.trim().toLowerCase()
 
       if (!identifier) {
-        setLoginError('Please enter your email address or username.')
+        setLoginError(t('Please enter your email address or username.'))
         return
       }
 
@@ -261,11 +265,11 @@ function App() {
       }
 
       if (error) {
-        setLoginError('Login failed: ' + error.message)
+        setLoginError(t('Login failed:') + ' ' + error.message)
       }
     } catch (error) {
       setLoginError(
-        error.message || 'An unexpected login error occurred.'
+        error.message || t('An unexpected login error occurred.')
       )
     } finally {
       setLoginLoading(false)
@@ -280,7 +284,7 @@ function App() {
 
     if (!email.trim()) {
       setLoginError(
-        'Enter your email address above first, then click Forgot password.'
+        t('Enter your email address above first, then click Forgot password.')
       )
       return
     }
@@ -298,7 +302,7 @@ function App() {
     }
 
     setLoginMessage(
-      'Password reset link sent. Check your email, including the spam folder.'
+      t('Password reset link sent. Check your email, including the spam folder.')
     )
   }
 
@@ -307,12 +311,12 @@ function App() {
     setResetMessage('')
 
     if (session && !isAdmin) {
-      setResetMessage('Only the Administrator can change passwords.')
+      setResetMessage(t('Only the Administrator can change passwords.'))
       return
     }
 
     if (newPassword.length < 6) {
-      setResetMessage('Password must be at least 6 characters.')
+      setResetMessage(t('Password must be at least 6 characters.'))
       return
     }
 
@@ -325,7 +329,7 @@ function App() {
       return
     }
 
-    setResetMessage('Password updated successfully! You can now sign in.')
+    setResetMessage(t('Password updated successfully! You can now sign in.'))
     setNewPassword('')
     setIsResettingPassword(false)
   }
@@ -399,7 +403,7 @@ function App() {
 
     if (error) {
       console.error('Error loading products:', error.message)
-      alert('Unable to load products: ' + error.message)
+      alert(t('Unable to load products:') + ' ' + error.message)
     } else {
       setProducts(data || [])
     }
@@ -411,7 +415,7 @@ function App() {
 
     if (error) {
       console.error('Error loading categories:', error.message)
-      alert('Unable to load categories: ' + error.message)
+      alert(t('Unable to load categories:') + ' ' + error.message)
     } else {
       setCategories(data || [])
     }
@@ -423,7 +427,7 @@ function App() {
 
     if (error) {
       console.error('Error loading stock movements:', error.message)
-      alert('Unable to load stock movements: ' + error.message)
+      alert(t('Unable to load stock movements:') + ' ' + error.message)
     } else {
       setStockMovements(data || [])
     }
@@ -434,7 +438,7 @@ function App() {
     const { data, error } = await fetchAll('customers', 'name', true)
 
     if (error) {
-      alert('Unable to load customers: ' + error.message)
+      alert(t('Unable to load customers:') + ' ' + error.message)
     } else {
       setCustomers(data || [])
     }
@@ -445,7 +449,7 @@ function App() {
     const { data, error } = await fetchAll('payments', 'created_at', false)
 
     if (error) {
-      alert('Unable to load payments: ' + error.message)
+      alert(t('Unable to load payments:') + ' ' + error.message)
     } else {
       setPayments(data || [])
     }
@@ -456,7 +460,7 @@ function App() {
     const { data, error } = await fetchAll('suppliers', 'name', true)
 
     if (error) {
-      alert('Unable to load suppliers: ' + error.message)
+      alert(t('Unable to load suppliers:') + ' ' + error.message)
     } else {
       setSuppliers(data || [])
     }
@@ -542,12 +546,12 @@ function App() {
   // Delete a product from Supabase
   async function deleteProduct(product) {
     if (!isAdmin) {
-      alert('Only the Administrator can delete products.')
+      alert(t('Only the Administrator can delete products.'))
       return
     }
 
     const confirmDelete = window.confirm(
-      `Are you sure you want to delete ${product.name}?`
+      t('Are you sure you want to delete {name}?', { name: product.name })
     )
 
     if (!confirmDelete) return
@@ -558,7 +562,7 @@ function App() {
       .eq('id', product.id)
 
     if (error) {
-      alert('Unable to delete product: ' + error.message)
+      alert(t('Unable to delete product:') + ' ' + error.message)
       return
     }
 
@@ -570,7 +574,7 @@ function App() {
     event.preventDefault()
 
     if (!canOperate) {
-      alert('You do not have permission to save products.')
+      alert(t('You do not have permission to save products.'))
       return
     }
 
@@ -581,7 +585,7 @@ function App() {
       categoryName = newProductCategory.trim()
 
       if (!categoryName) {
-        alert('Please enter the new category name.')
+        alert(t('Please enter the new category name.'))
         return
       }
 
@@ -597,7 +601,7 @@ function App() {
           .insert([{ name: categoryName }])
 
         if (categoryError) {
-          alert('Unable to save category: ' + categoryError.message)
+          alert(t('Unable to save category:') + ' ' + categoryError.message)
           return
         }
 
@@ -620,7 +624,7 @@ function App() {
     const unitsInPack = Number(packSize) || 0
 
     if (showCost && unitsInPack > 0 && exactCost !== null && !confirmPrices(
-      roundPrice(exactCost * unitsInPack), packPrice, packWholesalePrice, 'pack price'
+      roundPrice(exactCost * unitsInPack), packPrice, packWholesalePrice, true
     )) return
 
     const productData = {
@@ -668,7 +672,7 @@ function App() {
         })
 
         if (stockError) {
-          alert('The product details were saved, but the quantity was not changed: ' + stockError.message)
+          alert(t('The product details were saved, but the quantity was not changed:') + ' ' + stockError.message)
           await loadProducts()
           resetForm()
           return
@@ -683,7 +687,7 @@ function App() {
     }
 
     if (error) {
-      alert('Unable to save product: ' + error.message)
+      alert(t('Unable to save product:') + ' ' + error.message)
       return
     }
 
@@ -697,7 +701,7 @@ function App() {
     event.preventDefault()
 
     if (!canOperate) {
-      alert('You do not have permission to adjust stock.')
+      alert(t('You do not have permission to adjust stock.'))
       return
     }
 
@@ -708,7 +712,7 @@ function App() {
 
     if (!product || !adjustment || adjustmentQuantity === '' ||
         !Number.isInteger(amount) || amount < (isCount ? 0 : 1)) {
-      alert('Please select a product and a reason, and enter a valid whole number.')
+      alert(t('Please select a product and a reason, and enter a valid whole number.'))
       return
     }
 
@@ -726,7 +730,7 @@ function App() {
         .single()
 
       if (error) {
-        alert('Unable to check the current stock: ' + error.message)
+        alert(t('Unable to check the current stock:') + ' ' + error.message)
         setAdjusting(false)
         return
       }
@@ -734,7 +738,7 @@ function App() {
       const change = amount - data.quantity
 
       if (change === 0) {
-        alert('The stock is already ' + amount + '. Nothing needs to change.')
+        alert(t('The stock is already {n}. Nothing needs to change.', { n: amount }))
         await loadProducts()
         setAdjusting(false)
         return
@@ -756,7 +760,7 @@ function App() {
     })
 
     if (error) {
-      alert('The adjustment was not saved: ' + error.message)
+      alert(t('The adjustment was not saved:') + ' ' + error.message)
       await loadProducts()
       setAdjusting(false)
       return
@@ -775,14 +779,14 @@ function App() {
   // Add a new category
   async function addCategory() {
     if (!canOperate) {
-      alert('You do not have permission to add categories.')
+      alert(t('You do not have permission to add categories.'))
       return
     }
 
     const categoryName = newCategory.trim()
 
     if (!categoryName) {
-      alert('Please enter a category name.')
+      alert(t('Please enter a category name.'))
       return
     }
 
@@ -791,7 +795,7 @@ function App() {
     )
 
     if (alreadyExists) {
-      alert('This category already exists.')
+      alert(t('This category already exists.'))
       return
     }
 
@@ -800,7 +804,7 @@ function App() {
       .insert([{ name: categoryName }])
 
     if (error) {
-      alert('Unable to save category: ' + error.message)
+      alert(t('Unable to save category:') + ' ' + error.message)
       return
     }
 
@@ -824,7 +828,7 @@ function App() {
       .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
 
     if (selected.length === 0) {
-      alert('Tick at least one ' + type + ' row first.')
+      alert(t('Tick at least one {type} row first.', { type: t(type) }))
       return
     }
 
@@ -885,14 +889,14 @@ function App() {
   // Rename a category and update products using it
   async function saveCategory(item) {
     if (!canOperate) {
-      alert('You do not have permission to edit categories.')
+      alert(t('You do not have permission to edit categories.'))
       return
     }
 
     const newName = editingCategoryName.trim()
 
     if (!newName) {
-      alert('Please enter a category name.')
+      alert(t('Please enter a category name.'))
       return
     }
 
@@ -906,7 +910,7 @@ function App() {
     )
 
     if (alreadyExists) {
-      alert('This category already exists.')
+      alert(t('This category already exists.'))
       return
     }
 
@@ -916,7 +920,7 @@ function App() {
       .eq('id', item.id)
 
     if (error) {
-      alert('Unable to rename category: ' + error.message)
+      alert(t('Unable to rename category:') + ' ' + error.message)
       return
     }
 
@@ -926,7 +930,7 @@ function App() {
       .eq('category', item.name)
 
     if (productError) {
-      alert('Category renamed, but its products could not be updated: ' + productError.message)
+      alert(t('Category renamed, but its products could not be updated:') + ' ' + productError.message)
     }
 
     await loadCategories()
@@ -937,7 +941,7 @@ function App() {
   // Delete a category
   async function deleteCategory(item) {
     if (!isAdmin) {
-      alert('Only the Administrator can delete categories.')
+      alert(t('Only the Administrator can delete categories.'))
       return
     }
 
@@ -947,14 +951,15 @@ function App() {
 
     if (productsUsingCategory > 0) {
       alert(
-        `Cannot delete "${item.name}" because ${productsUsingCategory} product(s) use it. ` +
-        'Change those products to another category first.'
+        t('Cannot delete "{name}" because {n} product(s) use it. Change those products to another category first.', {
+          name: item.name, n: productsUsingCategory
+        })
       )
       return
     }
 
     const confirmDelete = window.confirm(
-      `Are you sure you want to delete the category "${item.name}"?`
+      t('Are you sure you want to delete the category "{name}"?', { name: item.name })
     )
 
     if (!confirmDelete) return
@@ -965,7 +970,7 @@ function App() {
       .eq('id', item.id)
 
     if (error) {
-      alert('Unable to delete category: ' + error.message)
+      alert(t('Unable to delete category:') + ' ' + error.message)
       return
     }
 
@@ -1022,25 +1027,25 @@ function App() {
     Expenses: operateLock
   }
 
-  const authTheme = { theme, onThemeChange: setTheme }
+  const authTheme = { theme, onThemeChange: setTheme, language, onLanguageChange: setLanguage }
 
   // Authentication loading screen
   if (authLoading) {
-    return <AuthLayout {...authTheme} title="One moment" text="Checking your login..." />
+    return <AuthLayout {...authTheme} title={t('One moment')} text={t('Checking your login...')} />
   }
 
   // Password reset screen. Only an Administrator may use the emailed link;
   // staff passwords are changed by the Administrator in Settings.
   if (isResettingPassword && session && roleLoading) {
-    return <AuthLayout {...authTheme} title="One moment" text="Checking your account permissions..." />
+    return <AuthLayout {...authTheme} title={t('One moment')} text={t('Checking your account permissions...')} />
   }
 
   if (isResettingPassword && session && !isAdmin) {
     return (
       <AuthLayout
         {...authTheme}
-        title="Password not changed"
-        text={roleError || 'Only the Administrator can change passwords. Please ask them to set a new one for you.'}
+        title={t('Password not changed')}
+        text={roleError || t('Only the Administrator can change passwords. Please ask them to set a new one for you.')}
       >
         <button
           type="button"
@@ -1049,7 +1054,7 @@ function App() {
             setIsResettingPassword(false)
           }}
         >
-          Sign out
+          {t('Sign out')}
         </button>
       </AuthLayout>
     )
@@ -1057,10 +1062,10 @@ function App() {
 
   if (isResettingPassword) {
     return (
-      <AuthLayout {...authTheme} title="Set a new password" text="Enter your new password below.">
+      <AuthLayout {...authTheme} title={t('Set a new password')} text={t('Enter your new password below.')}>
         <form onSubmit={handlePasswordReset}>
           <label>
-            New password
+            {t('New password')}
             <input
               type="password"
               value={newPassword}
@@ -1073,7 +1078,7 @@ function App() {
 
           {resetMessage && <p className="auth-error" role="alert">{resetMessage}</p>}
 
-          <button type="submit">Update password</button>
+          <button type="submit">{t('Update password')}</button>
         </form>
       </AuthLayout>
     )
@@ -1082,10 +1087,10 @@ function App() {
   // Login screen
   if (!session) {
     return (
-      <AuthLayout {...authTheme} title="Sign in" text="Use your email address or staff username.">
+      <AuthLayout {...authTheme} title={t('Sign in')} text={t('Use your email address or staff username.')}>
         <form onSubmit={handleLogin}>
           <label>
-            Email or username
+            {t('Email or username')}
             <input
               type="text"
               value={email}
@@ -1097,22 +1102,22 @@ function App() {
           </label>
 
           <label>
-            Password
+            {t('Password')}
             <span className="auth-password">
               <input
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={event => setPassword(event.target.value)}
                 autoComplete="current-password"
-                aria-label="Password"
+                aria-label={t('Password')}
                 required
               />
               <button
                 type="button"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={showPassword ? t('Hide password') : t('Show password')}
                 onClick={() => setShowPassword(current => !current)}
               >
-                {showPassword ? 'Hide' : 'Show'}
+                {showPassword ? t('Hide') : t('Show')}
               </button>
             </span>
           </label>
@@ -1121,12 +1126,12 @@ function App() {
           {loginMessage && <p className="auth-success" role="status">{loginMessage}</p>}
 
           <button type="submit" disabled={loginLoading}>
-            {loginLoading ? 'Signing in...' : 'Sign in'}
+            {loginLoading ? t('Signing in...') : t('Sign in')}
           </button>
 
           {email.includes('@') && (
             <button type="button" className="auth-link" onClick={handleForgotPassword}>
-              Forgot password?
+              {t('Forgot password?')}
             </button>
           )}
         </form>
@@ -1136,7 +1141,7 @@ function App() {
 
   // Wait for the role check before showing the application
   if (roleLoading) {
-    return <AuthLayout {...authTheme} title="One moment" text="Checking your account permissions..." />
+    return <AuthLayout {...authTheme} title={t('One moment')} text={t('Checking your account permissions...')} />
   }
 
   // Account has no valid active role
@@ -1144,10 +1149,10 @@ function App() {
     return (
       <AuthLayout
         {...authTheme}
-        title="Access restricted"
-        text={roleError || 'Your account does not have access to StockWise.'}
+        title={t('Access restricted')}
+        text={roleError || t('Your account does not have access to StockWise.')}
       >
-        <button type="button" onClick={handleLogout}>Sign out</button>
+        <button type="button" onClick={handleLogout}>{t('Sign out')}</button>
       </AuthLayout>
     )
   }
@@ -1176,27 +1181,28 @@ function App() {
       <main className="main-content">
         <header>
           <div>
-            <h1>{activePage}</h1>
+            <h1>{t(activePage)}</h1>
             <p>
-              {activePage === 'Dashboard' && 'Welcome to your inventory overview.'}
-              {activePage === 'Products' && 'Manage your products and inventory.'}
-              {activePage === 'Categories' && 'Manage your product categories.'}
-              {activePage === 'Reports' && 'Stock totals and sales reports.'}
-              {activePage === 'Sales' && 'Sell items to a customer and print the receipt.'}
-              {activePage === 'Sales History' && 'All invoices, with reprint.'}
-              {activePage === 'Returns' && 'Return or exchange items from a past sale.'}
-              {activePage === 'Customers' && 'Customer accounts, credit balances and payments.'}
-              {activePage === 'Purchases' && 'Record stock bought from suppliers.'}
-              {activePage === 'Expenses' && 'Rent, electricity, salaries and other shop bills.'}
-              {activePage === 'Stock Adjustments' && 'Correct stock and review every stock change.'}
-              {activePage === 'Settings' && (isAdmin ? 'Manage your shop settings and users.' : 'Choose your mouse trail.')}
+              {activePage === 'Dashboard' && t('Welcome to your inventory overview.')}
+              {activePage === 'Products' && t('Manage your products and inventory.')}
+              {activePage === 'Categories' && t('Manage your product categories.')}
+              {activePage === 'Reports' && t('Stock totals and sales reports.')}
+              {activePage === 'Sales' && t('Sell items to a customer and print the receipt.')}
+              {activePage === 'Sales History' && t('All invoices, with reprint.')}
+              {activePage === 'Returns' && t('Return or exchange items from a past sale.')}
+              {activePage === 'Customers' && t('Customer accounts, credit balances and payments.')}
+              {activePage === 'Purchases' && t('Record stock bought from suppliers.')}
+              {activePage === 'Expenses' && t('Rent, electricity, salaries and other shop bills.')}
+              {activePage === 'Stock Adjustments' && t('Correct stock and review every stock change.')}
+              {activePage === 'Settings' && (isAdmin ? t('Manage your shop settings and users.') : t('Choose your mouse trail.'))}
             </p>
             <small style={{ color: 'var(--muted)' }}>
-              Signed in as: {session?.user?.email} ({userRole.replace('_', ' ')})
+              {t('Signed in as:')} {session?.user?.email} ({t(userRole.replace('_', ' '))})
             </small>
           </div>
 
           <div className="header-actions">
+            <LanguageToggle language={language} onChange={setLanguage} />
             <ThemeToggle theme={theme} onChange={setTheme} />
 
             <LowStockAlerts
@@ -1215,7 +1221,7 @@ function App() {
             />
 
             <ActionButton kind="signOut" onClick={handleLogout}>
-              Sign Out
+              {t('Sign Out')}
             </ActionButton>
           </div>
         </header>
@@ -1243,14 +1249,14 @@ function App() {
             <>
               {canOperate && showForm && (
                 <section className="products form-section tab-panel-enter">
-                  <h2>{editingId !== null ? 'Edit Product' : 'Add New Product'}</h2>
+                  <h2>{editingId !== null ? t('Edit Product') : t('Add New Product')}</h2>
 
                   <form className="labelled-form" onSubmit={addProduct}>
                     <label>
-                      Product name
+                      {t('Product name')}
   <input
                         type="text"
-                        placeholder="Product Name"
+                        placeholder={t('Product Name')}
                         value={name}
                         onChange={event => setName(event.target.value)}
                         required
@@ -1258,13 +1264,13 @@ function App() {
                     </label>
 
                     <label>
-                      Category
+                      {t('Category')}
   <select
                         value={category}
                         onChange={event => setCategory(event.target.value)}
                         required
                       >
-                        <option value="">Select Category</option>
+                        <option value="">{t('Select Category')}</option>
   
                         {category && category !== NEW_CATEGORY &&
                           !categories.some(item => item.name === category) && (
@@ -1277,14 +1283,14 @@ function App() {
                           </option>
                         ))}
   
-                        <option value={NEW_CATEGORY}>+ New Category</option>
+                        <option value={NEW_CATEGORY}>{t('+ New Category')}</option>
                       </select>
                     </label>
 
                     {category === NEW_CATEGORY && (
                       <input
                         type="text"
-                        placeholder="New category name"
+                        placeholder={t('New category name')}
                         value={newProductCategory}
                         onChange={event => setNewProductCategory(event.target.value)}
                         required
@@ -1292,10 +1298,10 @@ function App() {
                     )}
 
                     <label>
-                      Quantity
+                      {t('Quantity')}
   <input
                         type="number"
-                        placeholder="Quantity"
+                        placeholder={t('Quantity')}
                         min="0"
                         value={quantity}
                         onChange={event => setQuantity(event.target.value)}
@@ -1303,7 +1309,7 @@ function App() {
                       />
                       {packSize !== '' && (
                         <small>
-                          Count single units, not packs
+                          {t('Count single units, not packs')}
                           {Number(packSize) >= 2 && Number(quantity) > 0 &&
                             ': ' + packsText(Number(quantity), Number(packSize))}
                         </small>
@@ -1312,10 +1318,10 @@ function App() {
 
                     {canUsePacks && (
                       <label>
-                        Units in one pack
+                        {t('Units in one pack')}
                         <input
                           type="number"
-                          placeholder="Empty if not sold in packs"
+                          placeholder={t('Empty if not sold in packs')}
                           min="2"
                           step="1"
                           value={packSize}
@@ -1326,10 +1332,10 @@ function App() {
 
                     {showCost && (
                       <label>
-                        {packSize !== '' ? 'Purchase price (one unit)' : 'Purchase price'}
+                        {packSize !== '' ? t('Purchase price (one unit)') : t('Purchase price')}
                         <input
                           type="number"
-                          placeholder="Rs. (what you pay for one)"
+                          placeholder={t('Rs. (what you pay for one)')}
                           min="0"
                           step="0.01"
                           value={purchasePrice}
@@ -1339,7 +1345,7 @@ function App() {
                     )}
 
                     <label>
-                      {packSize !== '' ? 'Sale price of one unit (retail)' : 'Sale price (retail)'}
+                      {packSize !== '' ? t('Sale price of one unit (retail)') : t('Sale price (retail)')}
   <input
                         type="number"
                         placeholder="Rs."
@@ -1352,10 +1358,10 @@ function App() {
                     </label>
 
                     <label>
-                      {packSize !== '' ? 'Sale price of one unit (wholesale)' : 'Sale price (wholesale)'}
+                      {packSize !== '' ? t('Sale price of one unit (wholesale)') : t('Sale price (wholesale)')}
   <input
                         type="number"
-                        placeholder="Rs. (optional)"
+                        placeholder={t('Rs. (optional)')}
                         min="0"
                         step="0.01"
                         value={wholesalePrice}
@@ -1368,10 +1374,10 @@ function App() {
                       ['Pack price (wholesale)', packWholesalePrice, setPackWholesalePrice]
                     ].map(([label, value, setValue]) => (
                       <label key={label}>
-                        {label}
+                        {t(label)}
                         <input
                           type="number"
-                          placeholder="Rs. (empty: units × unit price)"
+                          placeholder={t('Rs. (empty: units × unit price)')}
                           min="0"
                           step="0.01"
                           value={value}
@@ -1381,20 +1387,20 @@ function App() {
                     ))}
 
                     <label>
-                      Batch number
+                      {t('Batch number')}
   <input
                         type="text"
-                        placeholder="Batch No (optional)"
+                        placeholder={t('Batch No (optional)')}
                         value={batchNo}
                         onChange={event => setBatchNo(event.target.value)}
                       />
                     </label>
 
                     <label>
-                      Expiry date (optional)
+                      {t('Expiry date (optional)')}
   <input
                         type="date"
-                        title="Expiry date (optional)"
+                        title={t('Expiry date (optional)')}
                         value={expiryDate}
                         onChange={event => setExpiryDate(event.target.value)}
                         style={{ color: 'var(--ink)', background: 'var(--surface)' }}
@@ -1403,11 +1409,11 @@ function App() {
 
                     <div className="btn-row">
                       <ActionButton kind="save" type="submit">
-                        {editingId !== null ? 'Update Product' : 'Save Product'}
+                        {editingId !== null ? t('Update Product') : t('Save Product')}
                       </ActionButton>
 
                       <ActionButton kind="cancel" onClick={resetForm}>
-                        Cancel
+                        {t('Cancel')}
                       </ActionButton>
                     </div>
                   </form>
@@ -1416,7 +1422,7 @@ function App() {
 
               <section className="products">
                 <div className="list-head">
-                  <h2>Products Inventory</h2>
+                  <h2>{t('Products Inventory')}</h2>
                   {!showForm && (
                     <ActionButton kind="add" locked={operateLock}
                       onClick={() => {
@@ -1425,14 +1431,14 @@ function App() {
                         window.scrollTo(0, 0)
                       }}
                     >
-                      Add Product
+                      {t('Add Product')}
                     </ActionButton>
                   )}
                 </div>
 
                 <input
                   type="text"
-                  placeholder="Search by product name or category..."
+                  placeholder={t('Search by product name or category...')}
                   value={searchTerm}
                   onChange={event => setSearchTerm(event.target.value)}
                   className="search-input"
@@ -1459,7 +1465,7 @@ function App() {
                       className={statusFilter === value ? 'active' : ''}
                       onClick={() => setStatusFilter(value)}
                     >
-                      {label}
+                      {t(label)}
                     </button>
                   ))}
                 </div>
@@ -1468,16 +1474,16 @@ function App() {
                   <table>
                     <thead>
                       <tr>
-                        <th>Product</th>
-                        <th>Category</th>
-                        <th>Quantity</th>
-                        {showCost && <th>Purchase Price</th>}
-                        <th>Sale Price Retail</th>
-                        <th>Sale Price Wholesale</th>
-                        <th>Batch / Expiry</th>
-                        <th>Value</th>
-                        <th>Status</th>
-                        <th>Actions</th>
+                        <th>{t('Product')}</th>
+                        <th>{t('Category')}</th>
+                        <th>{t('Quantity')}</th>
+                        {showCost && <th>{t('Purchase Price')}</th>}
+                        <th>{t('Sale Price Retail')}</th>
+                        <th>{t('Sale Price Wholesale')}</th>
+                        <th>{t('Batch / Expiry')}</th>
+                        <th>{t('Value')}</th>
+                        <th>{t('Status')}</th>
+                        <th>{t('Actions')}</th>
                       </tr>
                     </thead>
 
@@ -1485,13 +1491,13 @@ function App() {
                       {products.length === 0 ? (
                         <tr>
                           <td colSpan={showCost ? 10 : 9}>
-                            No products added yet.
+                            {t('No products added yet.')}
                           </td>
                         </tr>
                       ) : filteredProducts.length === 0 ? (
                         <tr>
                           <td colSpan={showCost ? 10 : 9}>
-                            No matching products found.
+                            {t('No matching products found.')}
                           </td>
                         </tr>
                       ) : (
@@ -1516,7 +1522,7 @@ function App() {
                               Rs. {product.price.toLocaleString('en-PK')}
                               {packSizeOf(product) > 0 && product.pack_price != null && (
                                 <small className="pack-note">
-                                  Pack of {product.pack_size}: Rs. {Number(product.pack_price).toLocaleString('en-PK')}
+                                  {t('Pack of {size}', { size: product.pack_size })}: Rs. {Number(product.pack_price).toLocaleString('en-PK')}
                                 </small>
                               )}
                             </td>
@@ -1527,18 +1533,18 @@ function App() {
                                 : '-'}
                               {packSizeOf(product) > 0 && product.pack_wholesale_price != null && (
                                 <small className="pack-note">
-                                  Pack of {product.pack_size}: Rs. {Number(product.pack_wholesale_price).toLocaleString('en-PK')}
+                                  {t('Pack of {size}', { size: product.pack_size })}: Rs. {Number(product.pack_wholesale_price).toLocaleString('en-PK')}
                                 </small>
                               )}
                             </td>
 
                             <td>
-                              {product.batch_no ? 'Batch ' + product.batch_no : '-'}
+                              {product.batch_no ? t('Batch {batch}', { batch: product.batch_no }) : '-'}
 
                               {product.expiry_date && (
                                 <>
                                   <br />
-                                  {'Exp ' + new Date(product.expiry_date).toLocaleDateString('en-GB')}
+                                  {t('Exp {date}', { date: new Date(product.expiry_date).toLocaleDateString('en-GB') })}
                                 </>
                               )}
                             </td>
@@ -1560,22 +1566,22 @@ function App() {
                                   }
                                 >
                                   {product.quantity === 0
-                                    ? 'Out of Stock'
+                                    ? t('Out of Stock')
                                     : product.quantity <= LOW_STOCK_LIMIT
-                                      ? 'Low Stock'
-                                      : 'In Stock'}
+                                      ? t('Low Stock')
+                                      : t('In Stock')}
                                 </span>
 
                                 {expiryState(product, EXPIRY_DAYS) === 'expired' && (
                                   <span style={{ color: 'var(--red-ink)' }}>
                                     <span className="badge-expired-dot" />
-                                    Expired
+                                    {t('Expired')}
                                   </span>
                                 )}
 
                                 {expiryState(product, EXPIRY_DAYS) === 'soon' && (
                                   <span className="badge-soon-glow soon-badge">
-                                    Expiring soon
+                                    {t('Expiring soon')}
                                   </span>
                                 )}
                               </div>
@@ -1585,18 +1591,18 @@ function App() {
                               <div className="btn-row">
                                 <ActionButton kind="edit" small locked={operateLock}
                                   onClick={() => editProduct(product)}
-                                  aria-label={`Edit ${product.name}`}
-                                  title="Edit product"
+                                  aria-label={t('Edit') + ' ' + product.name}
+                                  title={t('Edit product')}
                                 >
-                                  Edit
+                                  {t('Edit')}
                                 </ActionButton>
 
                                 <ActionButton kind="delete" small locked={adminLock}
                                   onClick={() => deleteProduct(product)}
-                                  aria-label={`Delete ${product.name}`}
-                                  title="Delete product"
+                                  aria-label={t('Delete') + ' ' + product.name}
+                                  title={t('Delete product')}
                                 >
-                                  Delete
+                                  {t('Delete')}
                                 </ActionButton>
                               </div>
                             </td>
@@ -1612,15 +1618,14 @@ function App() {
 
           {activePage === 'Stock Adjustments' && (
             <section className="products form-section">
-              <h2>Stock Adjustments</h2>
+              <h2>{t('Stock Adjustments')}</h2>
               <p>
-                For damage, loss, own use and count corrections.
-                Use Sales for items you sell and Purchases for items you buy.
+                {t('For damage, loss, own use and count corrections. Use Sales for items you sell and Purchases for items you buy.')}
               </p>
 
               {canOperate && (
                 products.length === 0 ? (
-                  <p>Please add a product before adjusting stock.</p>
+                  <p>{t('Please add a product before adjusting stock.')}</p>
                 ) : (
                   <form onSubmit={recordAdjustment}>
                     <select
@@ -1628,33 +1633,33 @@ function App() {
                       onChange={event => setSelectedProduct(event.target.value)}
                       required
                     >
-                      <option value="">Select Product</option>
+                      <option value="">{t('Select Product')}</option>
 
                       {products.map(product => (
                         <option key={product.id} value={product.id}>
-                          {product.name} (Available: {stockText(product)})
+                          {t('{name} (Available: {stock})', { name: product.name, stock: stockText(product) })}
                         </option>
                       ))}
                     </select>
 
                     <select
-                      aria-label="Reason"
+                      aria-label={t('Reason')}
                       value={adjustmentReason}
                       onChange={event => setAdjustmentReason(event.target.value)}
                       required
                     >
-                      <option value="">Select Reason</option>
+                      <option value="">{t('Select Reason')}</option>
                       {ADJUSTMENTS.map(item => (
-                        <option key={item.reason} value={item.reason}>{item.label}</option>
+                        <option key={item.reason} value={item.reason}>{t(item.label)}</option>
                       ))}
                     </select>
 
                     <input
                       type="number"
                       placeholder={
-                        (adjustmentReason === COUNT_CORRECTION ? 'Quantity you counted' : 'Quantity') +
+                        t(adjustmentReason === COUNT_CORRECTION ? 'Quantity you counted' : 'Quantity') +
                         (packSizeOf(products.find(item => item.id === Number(selectedProduct))) > 0
-                          ? ' (single units, not packs)'
+                          ? ' ' + t('(single units, not packs)')
                           : '')
                       }
                       min={adjustmentReason === COUNT_CORRECTION ? '0' : '1'}
@@ -1666,13 +1671,13 @@ function App() {
 
                     <input
                       type="text"
-                      placeholder="Note (optional)"
+                      placeholder={t('Note (optional)')}
                       value={adjustmentNote}
                       onChange={event => setAdjustmentNote(event.target.value)}
                     />
 
                     <ActionButton kind="save" type="submit" disabled={adjusting}>
-                      {adjusting ? 'Saving...' : 'Save Adjustment'}
+                      {adjusting ? t('Saving...') : t('Save Adjustment')}
                     </ActionButton>
                   </form>
                 )
@@ -1680,12 +1685,12 @@ function App() {
 
               {!canOperate && (
                 <>
-                  <p>You have read-only access to stock movement history.</p>
-                  <ActionButton kind="save" locked={operateLock}>Save Adjustment</ActionButton>
+                  <p>{t('You have read-only access to stock movement history.')}</p>
+                  <ActionButton kind="save" locked={operateLock}>{t('Save Adjustment')}</ActionButton>
                 </>
               )}
 
-              <h3>Stock Movement History</h3>
+              <h3>{t('Stock Movement History')}</h3>
 
               <div
                 style={{
@@ -1699,14 +1704,14 @@ function App() {
                   onClick={() => printSelected('Stock Out')}
                   disabled={selectedSaleCount === 0}
                 >
-                  Print Sale Receipt ({selectedSaleCount})
+                  {t('Print Sale Receipt')} ({selectedSaleCount})
                 </ActionButton>
 
                 <ActionButton kind="print"
                   onClick={() => printSelected('Stock In')}
                   disabled={selectedStockInCount === 0}
                 >
-                  Print Stock In Receipt ({selectedStockInCount})
+                  {t('Print Stock In Receipt')} ({selectedStockInCount})
                 </ActionButton>
               </div>
 
@@ -1714,23 +1719,23 @@ function App() {
                 <table>
                   <thead>
                     <tr>
-                      <th>Receipt</th>
-                      <th>Date</th>
-                      <th>Product</th>
-                      <th>Movement</th>
-                      <th>Quantity</th>
-                      <th>Unit Price</th>
-                      <th>Sale Type</th>
-                      <th>Customer</th>
-                      <th>Recorded By</th>
-                      <th>Reason</th>
+                      <th>{t('Receipt')}</th>
+                      <th>{t('Date')}</th>
+                      <th>{t('Product')}</th>
+                      <th>{t('Movement')}</th>
+                      <th>{t('Quantity')}</th>
+                      <th>{t('Unit Price')}</th>
+                      <th>{t('Sale Type')}</th>
+                      <th>{t('Customer')}</th>
+                      <th>{t('Recorded By')}</th>
+                      <th>{t('Reason')}</th>
                     </tr>
                   </thead>
 
                   <tbody>
                     {stockMovements.length === 0 ? (
                       <tr>
-                        <td colSpan="10">No stock movements recorded yet.</td>
+                        <td colSpan="10">{t('No stock movements recorded yet.')}</td>
                       </tr>
                     ) : (
                       stockMovements.map(movement => (
@@ -1750,13 +1755,13 @@ function App() {
 
                           <td>
                             {products.find(product => product.id === movement.product_id)?.name
-                              ?? 'Deleted product'}
+                              ?? t('Deleted product')}
                           </td>
 
                           <td>
-                            {movement.type}
+                            {t(movement.type)}
                             {movement.type === 'Stock Out' && movement.sale_type
-                              ? ' (' + movement.sale_type + ')'
+                              ? ' (' + t(movement.sale_type) + ')'
                               : ''}
                           </td>
 
@@ -1768,14 +1773,14 @@ function App() {
                               : '-'}
                           </td>
 
-                          <td>{movement.sale_type || '-'}</td>
+                          <td>{movement.sale_type ? t(movement.sale_type) : '-'}</td>
                           <td>{movement.customer_name || '-'}</td>
                           <td>
                             {movement.recorded_by
                               ? movement.recorded_by.split('@')[0]
                               : '-'}
                           </td>
-                          <td>{movement.reason}</td>
+                          <td>{t(movement.reason || '')}</td>
                         </tr>
                       ))
                     )}
@@ -1787,7 +1792,7 @@ function App() {
 
           {activePage === 'Categories' && (
             <section className="products form-section">
-              <h2>Categories Management</h2>
+              <h2>{t('Categories Management')}</h2>
 
               {canOperate ? (
                 <form
@@ -1798,27 +1803,27 @@ function App() {
                 >
                   <input
                     type="text"
-                    placeholder="Enter category name"
+                    placeholder={t('Enter category name')}
                     value={newCategory}
                     onChange={event => setNewCategory(event.target.value)}
                     required
                   />
 
-                  <ActionButton kind="add" type="submit">Add Category</ActionButton>
+                  <ActionButton kind="add" type="submit">{t('Add Category')}</ActionButton>
                 </form>
               ) : (
-                <ActionButton kind="add" locked={operateLock}>Add Category</ActionButton>
+                <ActionButton kind="add" locked={operateLock}>{t('Add Category')}</ActionButton>
               )}
 
-              <h3>Available Categories</h3>
+              <h3>{t('Available Categories')}</h3>
 
               <div className="table-box">
                 <table>
                   <thead>
                     <tr>
-                      <th>Category Name</th>
-                      <th>Products</th>
-                      <th>Actions</th>
+                      <th>{t('Category Name')}</th>
+                      <th>{t('Products')}</th>
+                      <th>{t('Actions')}</th>
                     </tr>
                   </thead>
 
@@ -1826,7 +1831,7 @@ function App() {
                     {categories.length === 0 ? (
                       <tr>
                         <td colSpan="3">
-                          No categories added yet.
+                          {t('No categories added yet.')}
                         </td>
                       </tr>
                     ) : (
@@ -1862,13 +1867,13 @@ function App() {
                                 <ActionButton kind="save" small
                                   onClick={() => saveCategory(item)}
                                 >
-                                  Save
+                                  {t('Save')}
                                 </ActionButton>
 
                                 <ActionButton kind="cancel" small
                                   onClick={cancelEditCategory}
                                 >
-                                  Cancel
+                                  {t('Cancel')}
                                 </ActionButton>
                               </div>
                             ) : (
@@ -1876,13 +1881,13 @@ function App() {
                                 <ActionButton kind="edit" small locked={operateLock}
                                   onClick={() => startEditCategory(item)}
                                 >
-                                  Edit
+                                  {t('Edit')}
                                 </ActionButton>
 
                                 <ActionButton kind="delete" small locked={adminLock}
                                   onClick={() => deleteCategory(item)}
                                 >
-                                  Delete
+                                  {t('Delete')}
                                 </ActionButton>
                               </div>
                             )}

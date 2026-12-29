@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { Boxes, Lock } from 'lucide-react'
 import { MenuIcon } from './icons'
+import { t } from './language'
 import './sidebar.css'
 import './locked.css'
 
@@ -57,7 +58,7 @@ function Sidebar({ items, locks, active, onSelect }) {
           <p
             key={item}
             className={active === item ? 'active' : locks[item] ? 'locked-page' : ''}
-            title={locks[item] || undefined}
+            title={locks[item] ? t(locks[item]) : undefined}
             aria-disabled={locks[item] ? true : undefined}
             data-move={MOVES[item] || 'swing'}
             style={{ '--i': index }}
@@ -66,7 +67,7 @@ function Sidebar({ items, locks, active, onSelect }) {
             }}
           >
             <MenuIcon name={item} />
-            {item}
+            {t(item)}
             {locks[item] && <Lock className="page-lock" aria-hidden="true" />}
           </p>
         ))}

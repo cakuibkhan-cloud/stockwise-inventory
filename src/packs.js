@@ -1,3 +1,5 @@
+import { t } from './language'
+
 // Stock is always counted in single units. A product with a pack size can also
 // be bought and sold by the pack; a pack is then changed into units.
 
@@ -11,7 +13,9 @@ export function hasPacks(products) {
 // Units in one pack, or 0 when the product is not sold in packs
 export const packSizeOf = product => Number(product?.pack_size) || 0
 
-const plural = (count, word) => count + ' ' + word + (count === 1 ? '' : 's')
+// "1 unit" or "5 units". translate is t, or fill for English on printed papers.
+const plural = (count, word, translate = t) =>
+  count === 1 ? translate('1 ' + word) : translate('{n} ' + word + 's', { n: count })
 
 // 43 units in packs of 10: "4 packs + 3 units"
 export function packsText(units, packSize) {
@@ -38,11 +42,14 @@ export function movementPack(movement) {
 }
 
 // Quantity of a saved movement: "20", or "2 packs of 10"
-export function movementQuantity(movement) {
+export function movementQuantity(movement, translate = t) {
   const packSize = movementPack(movement)
-  return packSize > 0
-    ? plural(movement.quantity / packSize, 'pack') + ' of ' + packSize
-    : String(movement.quantity)
+  if (packSize === 0) return String(movement.quantity)
+
+  const packs = movement.quantity / packSize
+  return packs === 1
+    ? translate('1 pack of {size}', { size: packSize })
+    : translate('{n} packs of {size}', { n: packs, size: packSize })
 }
 
 // One line of a receipt. units and unitPrice are per single unit; with a pack

@@ -3,6 +3,7 @@ import ActionButton from './ActionButton'
 import { supabase } from './supabase'
 import { EXPENSE_CATEGORIES, expensesByCategory, expensesIn, totalOf } from './expenseData'
 import { formatDate } from './stockTotalsData'
+import { t } from './language'
 import './expensesPage.css'
 
 const RANGES = ['Today', 'This week', 'This month', 'Last month', 'All time']
@@ -26,11 +27,11 @@ function Expenses({ expenses, loadError, deleteLock, onSaved }) {
   if (loadError) {
     return (
       <section className="products">
-        <h2>Shop Expenses</h2>
+        <h2>{t('Shop Expenses')}</h2>
         <p className="exp-problem" role="alert">
           {['PGRST205', '42P01'].includes(loadError.code)
-            ? 'Expenses are not set up in the database yet. Run src/expenses.sql in the Supabase SQL Editor, then refresh this page.'
-            : 'Unable to load expenses: ' + loadError.message}
+            ? t('Expenses are not set up in the database yet. Run src/expenses.sql in the Supabase SQL Editor, then refresh this page.')
+            : t('Unable to load expenses:') + ' ' + loadError.message}
         </p>
       </section>
     )
@@ -51,7 +52,7 @@ function Expenses({ expenses, loadError, deleteLock, onSaved }) {
     const value = Number(amount)
 
     if (!Number.isFinite(value) || value <= 0) {
-      setMessage({ failed: true, text: 'Please enter an amount above 0.' })
+      setMessage({ failed: true, text: t('Please enter an amount above 0.') })
       return
     }
 
@@ -68,9 +69,9 @@ function Expenses({ expenses, loadError, deleteLock, onSaved }) {
     }])
 
     if (error) {
-      setMessage({ failed: true, text: 'The expense was not saved: ' + error.message })
+      setMessage({ failed: true, text: t('The expense was not saved:') + ' ' + error.message })
     } else {
-      setMessage({ text: `${category} expense of ${money(value)} saved.` })
+      setMessage({ text: t('{category} expense of {amount} saved.', { category: t(category), amount: money(value) }) })
       setCategory('')
       setAmount('')
       setDetails('')
@@ -83,7 +84,9 @@ function Expenses({ expenses, loadError, deleteLock, onSaved }) {
 
   async function deleteExpense(expense) {
     const sure = window.confirm(
-      `Delete the ${expense.category} expense of ${money(expense.amount)} (${formatDate(expense.expense_date)})? This cannot be undone.`
+      t('Delete the {category} expense of {amount} ({date})? This cannot be undone.', {
+        category: t(expense.category), amount: money(expense.amount), date: formatDate(expense.expense_date)
+      })
     )
     if (!sure) return
 
@@ -93,10 +96,10 @@ function Expenses({ expenses, loadError, deleteLock, onSaved }) {
     if (error || data.length === 0) {
       setMessage({
         failed: true,
-        text: 'The expense was not deleted: ' + (error ? error.message : 'it is already gone, or you do not have permission.')
+        text: t('The expense was not deleted:') + ' ' + (error ? error.message : t('it is already gone, or you do not have permission.'))
       })
     } else {
-      setMessage({ text: 'Expense deleted.' })
+      setMessage({ text: t('Expense deleted.') })
     }
 
     await onSaved()
@@ -107,59 +110,59 @@ function Expenses({ expenses, loadError, deleteLock, onSaved }) {
       <dl className="exp-totals">
         {['Today', 'This month', 'Last month'].map(name => (
           <div key={name}>
-            <dt>{name}</dt>
+            <dt>{t(name)}</dt>
             <dd>{money(totalOf(expensesIn(expenses, name)))}</dd>
           </div>
         ))}
       </dl>
 
       <section className="products">
-        <h2>Add an Expense</h2>
+        <h2>{t('Add an Expense')}</h2>
 
         <form className="exp-form" onSubmit={saveExpense}>
           <label>
-            Category
+            {t('Category')}
             <select value={category} onChange={event => setCategory(event.target.value)} required>
-              <option value="">Select a category</option>
-              {categories.map(name => <option key={name}>{name}</option>)}
+              <option value="">{t('Select a category')}</option>
+              {categories.map(name => <option key={name} value={name}>{t(name)}</option>)}
             </select>
           </label>
           <label>
-            Amount (Rs.)
+            {t('Amount (Rs.)')}
             <input
               type="number" inputMode="decimal" min="0.01" step="0.01" required
               value={amount} onChange={event => setAmount(event.target.value)}
             />
           </label>
           <label>
-            Date
+            {t('Date')}
             <input
               type="date" max={todayKey()} required
               value={date} onChange={event => setDate(event.target.value)}
             />
           </label>
           <label>
-            Paid by
+            {t('Paid by')}
             <select value={paidBy} onChange={event => setPaidBy(event.target.value)}>
-              <option>Cash</option>
-              <option>Bank</option>
+              <option value="Cash">{t('Cash')}</option>
+              <option value="Bank">{t('Bank')}</option>
             </select>
           </label>
           <label>
-            Details (optional)
+            {t('Details (optional)')}
             <input
               type="text" maxLength="200"
               value={details} onChange={event => setDetails(event.target.value)}
             />
           </label>
           <label>
-            Bill no. (optional)
+            {t('Bill no. (optional)')}
             <input
               type="text" maxLength="60"
               value={billNo} onChange={event => setBillNo(event.target.value)}
             />
           </label>
-          <ActionButton kind="save" type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Expense'}</ActionButton>
+          <ActionButton kind="save" type="submit" disabled={saving}>{saving ? t('Saving...') : t('Save Expense')}</ActionButton>
         </form>
 
         {message && (
@@ -171,27 +174,27 @@ function Expenses({ expenses, loadError, deleteLock, onSaved }) {
 
       <section className="products">
         <div className="exp-head">
-          <h2>Expenses</h2>
+          <h2>{t('Expenses')}</h2>
           <label>
-            Dates
+            {t('Dates')}
             <select value={range} onChange={event => setRange(event.target.value)}>
-              {RANGES.map(name => <option key={name}>{name}</option>)}
+              {RANGES.map(name => <option key={name} value={name}>{t(name)}</option>)}
             </select>
           </label>
           <label>
-            Category
+            {t('Category')}
             <select value={shownCategory} onChange={event => setShownCategory(event.target.value)}>
-              <option value="">All Categories</option>
-              {categories.map(name => <option key={name}>{name}</option>)}
+              <option value="">{t('All Categories')}</option>
+              {categories.map(name => <option key={name} value={name}>{t(name)}</option>)}
             </select>
           </label>
         </div>
 
         {groups.length > 0 && !shownCategory && (
-          <ul className="exp-groups" aria-label="Total for each category">
+          <ul className="exp-groups" aria-label={t('Total for each category')}>
             {groups.map(([name, total]) => (
               <li key={name}>
-                <span>{name}</span>
+                <span>{t(name)}</span>
                 <span className="exp-bar"><i style={{ width: (total / groups[0][1]) * 100 + '%' }} /></span>
                 <b>{money(total)}</b>
               </li>
@@ -203,39 +206,39 @@ function Expenses({ expenses, loadError, deleteLock, onSaved }) {
           <table>
             <thead>
               <tr>
-                <th>Date</th>
-                <th>Category</th>
-                <th>Amount</th>
-                <th>Details</th>
-                <th>Bill No.</th>
-                <th>Paid By</th>
-                <th>Added By</th>
-                <th>Actions</th>
+                <th>{t('Date')}</th>
+                <th>{t('Category')}</th>
+                <th>{t('Amount')}</th>
+                <th>{t('Details')}</th>
+                <th>{t('Bill No.')}</th>
+                <th>{t('Paid By')}</th>
+                <th>{t('Added By')}</th>
+                <th>{t('Actions')}</th>
               </tr>
             </thead>
             <tbody>
               {shown.length === 0 ? (
-                <tr><td colSpan="8">No expenses for this choice.</td></tr>
+                <tr><td colSpan="8">{t('No expenses for this choice.')}</td></tr>
               ) : (
                 <>
                   {shown.map(expense => (
                     <tr key={expense.id}>
                       <td>{formatDate(expense.expense_date)}</td>
-                      <td>{expense.category}</td>
+                      <td>{t(expense.category)}</td>
                       <td>{money(expense.amount)}</td>
                       <td>{expense.details || '-'}</td>
                       <td>{expense.bill_no || '-'}</td>
-                      <td>{expense.paid_by}</td>
+                      <td>{t(expense.paid_by)}</td>
                       <td>{expense.recorded_by ? expense.recorded_by.split('@')[0] : '-'}</td>
                       <td>
                         <ActionButton kind="delete" small locked={deleteLock} onClick={() => deleteExpense(expense)}>
-                          Delete
+                          {t('Delete')}
                         </ActionButton>
                       </td>
                     </tr>
                   ))}
                   <tr className="exp-total">
-                    <td colSpan="2">Total</td>
+                    <td colSpan="2">{t('Total')}</td>
                     <td>{money(totalOf(shown))}</td>
                     <td colSpan="5"></td>
                   </tr>

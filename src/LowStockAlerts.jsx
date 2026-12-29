@@ -3,13 +3,14 @@ import Locked from './Locked'
 import { VIEW_ONLY } from './lockReasons'
 import { Bell, X } from 'lucide-react'
 import { listProblems } from './stockStatus'
+import { t } from './language'
 import './alerts.css'
 
 const FILTERS = [
   { value: 'all', label: 'All', match: () => true },
   { value: 'out', label: 'Out', match: item => item.product.quantity <= 0 },
   { value: 'low', label: 'Low', match: (item, limit) => item.product.quantity > 0 && item.product.quantity <= limit },
-  { value: 'expiry', label: 'Expiry', match: item => ['Expired', 'Expiring'].includes(item.status) }
+  { value: 'expiry', label: 'Expiry', match: item => item.isExpiry }
 ]
 
 function LowStockAlerts({ products, limit, expiryDays = 90, onRestock, onSeeAll }) {
@@ -71,8 +72,8 @@ function LowStockAlerts({ products, limit, expiryDays = 90, onRestock, onSeeAll 
         const newToasts = newAlerts.map(product => ({
           id: Date.now() + '-' + product.id,
           text: product.quantity === 0
-            ? product.name + ' is out of stock'
-            : product.name + ' is running low: only ' + product.quantity + ' left'
+            ? t('{name} is out of stock', { name: product.name })
+            : t('{name} is running low: only {n} left', { name: product.name, n: product.quantity })
         }))
 
         setToasts(existing => [...existing, ...newToasts])
@@ -95,9 +96,9 @@ function LowStockAlerts({ products, limit, expiryDays = 90, onRestock, onSeeAll 
           type="button"
           ref={bellRef}
           className={'alerts-bell' + (open ? ' open' : '')}
-          aria-label={`Stock alerts: ${alerts.length}`}
+          aria-label={t('Stock alerts') + ': ' + alerts.length}
           aria-expanded={open}
-          title="Stock alerts"
+          title={t('Stock alerts')}
           onClick={() => setOpen(current => !current)}
         >
           <Bell aria-hidden="true" />
@@ -107,23 +108,23 @@ function LowStockAlerts({ products, limit, expiryDays = 90, onRestock, onSeeAll 
         </button>
 
         {open && (
-          <div className="alerts-panel" role="dialog" aria-label="Stock alerts">
+          <div className="alerts-panel" role="dialog" aria-label={t('Stock alerts')}>
             <div className="alerts-head">
               <div>
-                <strong>Stock alerts</strong>
+                <strong>{t('Stock alerts')}</strong>
                 <small>
                   {alerts.length === 0
-                    ? 'Nothing needs attention'
-                    : alerts.length + (alerts.length === 1 ? ' product needs' : ' products need') + ' attention'}
+                    ? t('Nothing needs attention')
+                    : alerts.length === 1 ? t('1 product needs attention') : t('{n} products need attention', { n: alerts.length })}
                 </small>
               </div>
-              <button type="button" aria-label="Close alerts" onClick={() => setOpen(false)}>
+              <button type="button" aria-label={t('Close alerts')} onClick={() => setOpen(false)}>
                 <X aria-hidden="true" />
               </button>
             </div>
 
             {alerts.length > 0 && (
-              <div className="alerts-filters" role="group" aria-label="Show">
+              <div className="alerts-filters" role="group" aria-label={t('Show')}>
                 {FILTERS.map(item => (
                   <button
                     key={item.value}
@@ -131,7 +132,7 @@ function LowStockAlerts({ products, limit, expiryDays = 90, onRestock, onSeeAll 
                     aria-pressed={filter === item.value}
                     onClick={() => setFilter(item.value)}
                   >
-                    {item.label} {alerts.filter(alert => item.match(alert, limit)).length}
+                    {t(item.label)} {alerts.filter(alert => item.match(alert, limit)).length}
                   </button>
                 ))}
               </div>
@@ -140,7 +141,7 @@ function LowStockAlerts({ products, limit, expiryDays = 90, onRestock, onSeeAll 
             <ul>
               {visible.length === 0 && (
                 <li className="alerts-empty">
-                  {alerts.length === 0 ? 'All products are in stock and in date.' : 'No alerts of this kind.'}
+                  {alerts.length === 0 ? t('All products are in stock and in date.') : t('No alerts of this kind.')}
                 </li>
               )}
 
@@ -150,8 +151,8 @@ function LowStockAlerts({ products, limit, expiryDays = 90, onRestock, onSeeAll 
                     <strong>{item.product.name}</strong>
                     <small>
                       {item.text}
-                      {item.product.batch_no && ['Expired', 'Expiring'].includes(item.status)
-                        ? ', batch ' + item.product.batch_no
+                      {item.product.batch_no && item.isExpiry
+                        ? ', ' + t('batch {batch}', { batch: item.product.batch_no })
                         : ''}
                     </small>
                   </div>
@@ -159,17 +160,17 @@ function LowStockAlerts({ products, limit, expiryDays = 90, onRestock, onSeeAll 
                   {item.product.quantity <= limit && (onRestock ? (
                     <button
                       type="button"
-                      aria-label={'Restock ' + item.product.name}
+                      aria-label={t('Restock') + ' ' + item.product.name}
                       onClick={() => {
                         setOpen(false)
                         onRestock(item.product)
                       }}
                     >
-                      Restock
+                      {t('Restock')}
                     </button>
                   ) : (
                     <Locked reason={VIEW_ONLY}>
-                      <button type="button" aria-label={'Restock ' + item.product.name} disabled>Restock</button>
+                      <button type="button" aria-label={t('Restock') + ' ' + item.product.name} disabled>{t('Restock')}</button>
                     </Locked>
                   ))}
                 </li>
@@ -184,7 +185,7 @@ function LowStockAlerts({ products, limit, expiryDays = 90, onRestock, onSeeAll 
                 onSeeAll()
               }}
             >
-              See all products
+              {t('See all products')}
             </button>
           </div>
         )}

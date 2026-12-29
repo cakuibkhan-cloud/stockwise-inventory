@@ -6,6 +6,7 @@ import { movementPack, receiptLine } from './packs'
 import {
   ALL_DATES, QUICK_DATES, datesOf, groupByInvoice, invoiceFigures, isInDates, sumInvoices
 } from './salesHistoryData'
+import { t } from './language'
 import './salesHistory.css'
 
 const PAGE_SIZE = 300
@@ -31,7 +32,7 @@ function SalesHistory({ products, stockMovements, showProfit, onRefresh }) {
     ])
 
     if (error) {
-      alert('Unable to load invoices: ' + error.message)
+      alert(t('Unable to load invoices:') + ' ' + error.message)
     } else {
       setInvoices(data)
     }
@@ -117,10 +118,10 @@ function SalesHistory({ products, stockMovements, showProfit, onRefresh }) {
 
   return (
     <section className="products sales-history stock-totals">
-      <h2>Sales History</h2>
+      <h2>{t('Sales History')}</h2>
 
       <div className="sh-dates">
-        <div className="page-tabs" role="group" aria-label="Dates">
+        <div className="page-tabs" role="group" aria-label={t('Dates')}>
           {QUICK_DATES.map(name => {
             const range = datesOf(name)
 
@@ -131,13 +132,13 @@ function SalesHistory({ products, stockMovements, showProfit, onRefresh }) {
                 aria-pressed={range.from === dates.from && range.to === dates.to}
                 onClick={() => changeDates(range)}
               >
-                {name}
+                {t(name)}
               </button>
             )
           })}
         </div>
         <label>
-          From
+          {t('From')}
           <input
             type="date"
             value={dates.from}
@@ -145,7 +146,7 @@ function SalesHistory({ products, stockMovements, showProfit, onRefresh }) {
           />
         </label>
         <label>
-          To
+          {t('To')}
           <input
             type="date"
             value={dates.to}
@@ -156,7 +157,7 @@ function SalesHistory({ products, stockMovements, showProfit, onRefresh }) {
 
       <input
         type="text"
-        placeholder="Search by invoice number or customer"
+        placeholder={t('Search by invoice number or customer')}
         value={search}
         onChange={event => setSearch(event.target.value)}
         className="search-input"
@@ -164,58 +165,64 @@ function SalesHistory({ products, stockMovements, showProfit, onRefresh }) {
 
       <dl className={showProfit ? 'st-main' : 'st-main st-three'}>
         <div>
-          <dt>Sales{!loading && ` (${matches.length} ${matches.length === 1 ? 'invoice' : 'invoices'})`}</dt>
+          <dt>
+            {loading
+              ? t('Sales')
+              : matches.length === 1
+                ? t('Sales (1 invoice)')
+                : t('Sales ({n} invoices)', { n: matches.length })}
+          </dt>
           <dd>{total(totals.sales)}</dd>
         </div>
         <div>
-          <dt>Returned</dt>
+          <dt>{t('Returned')}</dt>
           <dd>{total(totals.returned)}</dd>
         </div>
         <div className={showProfit ? undefined : 'st-value'}>
-          <dt>Net sales</dt>
+          <dt>{t('Net sales')}</dt>
           <dd>{total(totals.net)}</dd>
         </div>
         {showProfit && (
           <div className="st-value">
-            <dt>Profit before expenses</dt>
+            <dt>{t('Profit before expenses')}</dt>
             <dd>{total(totals.profit)}</dd>
           </div>
         )}
       </dl>
 
       <p className="st-note">
-        Returns and exchanges are counted with the invoice they belong to, also when they were made later.
+        {t('Returns and exchanges are counted with the invoice they belong to, also when they were made later.')}
         {showProfit && !loading && totals.incomplete > 0 &&
-          ` The profit is not complete: ${totals.incomplete} ${totals.incomplete === 1 ? 'invoice has' : 'invoices have'} items with no known purchase price, and those items are left out of it.`}
+          ' ' + t('The profit is not complete. Invoices with items that have no known purchase price: {n}. Those items are left out of it.', { n: totals.incomplete })}
       </p>
 
       <div className="table-box">
         <table>
           <thead>
             <tr>
-              <th>Invoice</th>
-              <th>Date</th>
-              <th>Type</th>
-              <th>Customer</th>
-              <th>Items</th>
-              <th>Discount</th>
-              <th>Amount</th>
-              <th>Returned</th>
-              {showProfit && <th>Profit</th>}
-              <th>Payment</th>
-              <th>Action</th>
+              <th>{t('Invoice')}</th>
+              <th>{t('Date')}</th>
+              <th>{t('Type')}</th>
+              <th>{t('Customer')}</th>
+              <th>{t('Items')}</th>
+              <th>{t('Discount')}</th>
+              <th>{t('Amount')}</th>
+              <th>{t('Returned')}</th>
+              {showProfit && <th>{t('Profit')}</th>}
+              <th>{t('Payment')}</th>
+              <th>{t('Action')}</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={columnCount}>Loading...</td></tr>
+              <tr><td colSpan={columnCount}>{t('Loading...')}</td></tr>
             ) : visible.length === 0 ? (
               <tr>
                 <td colSpan={columnCount} className="sh-empty">
-                  {wrongDates ? 'The From date is after the To date.' : 'No invoices found.'}
+                  {wrongDates ? t('The From date is after the To date.') : t('No invoices found.')}
                   {(dates.from || dates.to) && (
                     <button type="button" onClick={() => changeDates(datesOf(ALL_DATES))}>
-                      Look in all dates
+                      {t('Look in all dates')}
                     </button>
                   )}
                 </td>
@@ -225,8 +232,8 @@ function SalesHistory({ products, stockMovements, showProfit, onRefresh }) {
                 <tr key={invoice.id}>
                   <td><strong>{invoiceNumber(invoice)}</strong></td>
                   <td>{new Date(invoice.created_at).toLocaleString('en-GB')}</td>
-                  <td><span className={`sale-badge ${invoice.sale_type === 'wholesale' ? 'wholesale' : 'retail'}`}>{invoice.sale_type === 'wholesale' ? 'Wholesale' : 'Retail'}</span></td>
-                  <td>{invoice.customer_name || 'Walk-in'}</td>
+                  <td><span className={`sale-badge ${invoice.sale_type === 'wholesale' ? 'wholesale' : 'retail'}`}>{invoice.sale_type === 'wholesale' ? t('Wholesale') : t('Retail')}</span></td>
+                  <td>{invoice.customer_name || t('Walk-in')}</td>
                   <td>{linesOf(invoice).length}</td>
                   <td>
                     {Number(invoice.discount_percent) > 0
@@ -235,7 +242,7 @@ function SalesHistory({ products, stockMovements, showProfit, onRefresh }) {
                   </td>
                   <td>
                     {money(amount)}
-                    {exchanged > 0 && <small>+ {money(exchanged)} exchange</small>}
+                    {exchanged > 0 && <small>+ {t('{amount} exchange', { amount: money(exchanged) })}</small>}
                   </td>
                   <td>
                     {returned > 0
@@ -244,14 +251,14 @@ function SalesHistory({ products, stockMovements, showProfit, onRefresh }) {
                   </td>
                   {showProfit && (
                     <td className={profitKnown !== 'none' && profit < 0 ? 'sh-profit sh-loss' : 'sh-profit'}>
-                      {profitKnown === 'none' ? 'Not known' : money(profit)}
-                      {profitKnown === 'part' && <small>Some items not known</small>}
+                      {profitKnown === 'none' ? t('Not known') : money(profit)}
+                      {profitKnown === 'part' && <small>{t('Some items not known')}</small>}
                     </td>
                   )}
-                  <td>{invoice.payment_type}</td>
+                  <td>{t(invoice.payment_type)}</td>
                   <td>
                     <ActionButton kind="print" small onClick={() => printInvoice(invoice)}>
-                      Print
+                      {t('Print')}
                     </ActionButton>
                   </td>
                 </tr>
@@ -263,8 +270,8 @@ function SalesHistory({ products, stockMovements, showProfit, onRefresh }) {
 
       {matches.length > visible.length && (
         <p className="sh-more">
-          Showing the newest {visible.length} of {matches.length} invoices. The totals count all of them.
-          <button type="button" onClick={() => setShownCount(count => count + PAGE_SIZE)}>Show more</button>
+          {t('Showing the newest {n} of {total} invoices. The totals count all of them.', { n: visible.length, total: matches.length })}
+          <button type="button" onClick={() => setShownCount(count => count + PAGE_SIZE)}>{t('Show more')}</button>
         </p>
       )}
     </section>

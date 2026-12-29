@@ -4,6 +4,7 @@ import { VIEW_ONLY } from './lockReasons'
 import { movementPack, movementQuantity, packSizeOf, stockText } from './packs'
 import { confirmPrices } from './productCost'
 import { supabase } from './supabase'
+import { t } from './language'
 
 const round = value => Math.round(value * 100) / 100
 
@@ -55,12 +56,12 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
     const nameValue = supplierName.trim()
 
     if (!nameValue) {
-      alert('Please enter the supplier name.')
+      alert(t('Please enter the supplier name.'))
       return
     }
 
     if (suppliers.some(supplier => supplier.name.toLowerCase() === nameValue.toLowerCase())) {
-      alert('This supplier already exists.')
+      alert(t('This supplier already exists.'))
       return
     }
 
@@ -69,7 +70,7 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
       .insert([{ name: nameValue, phone: supplierPhone.trim() || null }])
 
     if (error) {
-      alert('Unable to save supplier: ' + error.message)
+      alert(t('Unable to save supplier:') + ' ' + error.message)
       return
     }
 
@@ -101,7 +102,7 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
     const cost = Number(unitCost)
 
     if (!supplierId || !product || !Number.isInteger(amount) || amount <= 0 || !Number.isFinite(cost) || cost < 0) {
-      alert('Please select a supplier and a product, and enter a valid quantity and cost.')
+      alert(t('Please select a supplier and a product, and enter a valid quantity and cost.'))
       return
     }
 
@@ -110,7 +111,7 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
 
     if (!confirmPrices(costOfUnit, salePrice, wholesalePrice)) return
     if (packSize > 0 && !confirmPrices(
-      inPacks ? cost : round(cost * packSize), packPrice, packWholesalePrice, 'pack price'
+      inPacks ? cost : round(cost * packSize), packPrice, packWholesalePrice, true
     )) return
 
     setSaving(true)
@@ -136,7 +137,7 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
         })
 
     if (error) {
-      alert('The purchase was not saved: ' + error.message)
+      alert(t('The purchase was not saved:') + ' ' + error.message)
       setSaving(false)
       return
     }
@@ -159,7 +160,7 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
         .eq('id', product.id)
 
       if (priceError) {
-        alert('The purchase was saved, but the sale prices were not changed: ' + priceError.message)
+        alert(t('The purchase was saved, but the sale prices were not changed:') + ' ' + priceError.message)
       }
     }
 
@@ -172,33 +173,33 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
 
   return (
     <section className="products form-section">
-      <h2>Purchases from Suppliers</h2>
+      <h2>{t('Purchases from Suppliers')}</h2>
 
       {canOperate ? (<>
-      <h3>Add a supplier</h3>
+      <h3>{t('Add a supplier')}</h3>
       <form onSubmit={addSupplier}>
         <input
           type="text"
-          placeholder="Supplier name"
+          placeholder={t('Supplier name')}
           value={supplierName}
           onChange={event => setSupplierName(event.target.value)}
           required
         />
         <input
           type="text"
-          placeholder="Phone (optional)"
+          placeholder={t('Phone (optional)')}
           value={supplierPhone}
           onChange={event => setSupplierPhone(event.target.value)}
         />
-        <ActionButton kind="add" type="submit">Add Supplier</ActionButton>
+        <ActionButton kind="add" type="submit">{t('Add Supplier')}</ActionButton>
       </form>
 
-      <h3>Record a purchase</h3>
+      <h3>{t('Record a purchase')}</h3>
       <form className="labelled-form" onSubmit={recordPurchase}>
         <label>
-          Supplier
+          {t('Supplier')}
   <select value={supplierId} onChange={event => setSupplierId(event.target.value)} required>
-            <option value="">Select Supplier</option>
+            <option value="">{t('Select Supplier')}</option>
             {suppliers.map(supplier => (
               <option key={supplier.id} value={supplier.id}>{supplier.name}</option>
             ))}
@@ -206,12 +207,12 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
         </label>
 
         <label>
-          Product
+          {t('Product')}
   <select value={productId} onChange={event => chooseProduct(event.target.value)} required>
-            <option value="">Select Product</option>
+            <option value="">{t('Select Product')}</option>
             {products.map(product => (
               <option key={product.id} value={product.id}>
-                {product.name} (In stock: {stockText(product)})
+                {t('{name} (In stock: {stock})', { name: product.name, stock: stockText(product) })}
               </option>
             ))}
           </select>
@@ -219,7 +220,7 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
 
         {packSize > 0 && (
           <label>
-            Bought as
+            {t('Bought as')}
             <select
               value={inPacks ? 'packs' : 'units'}
               onChange={event => {
@@ -228,28 +229,28 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
                 setUnitCost(costOf(productMap.get(Number(productId)), bySize))
               }}
             >
-              <option value="packs">Packs of {packSize}</option>
-              <option value="units">Single units</option>
+              <option value="packs">{t('Packs of {size}', { size: packSize })}</option>
+              <option value="units">{t('Single units')}</option>
             </select>
           </label>
         )}
 
         <label>
-          {inPacks ? 'Packs received' : 'Quantity received'}
+          {inPacks ? t('Packs received') : t('Quantity received')}
   <input
             type="number"
-            placeholder={inPacks ? 'Number of packs' : 'Quantity received'}
+            placeholder={inPacks ? t('Number of packs') : t('Quantity received')}
             min="1"
             step="1"
             value={quantity}
             onChange={event => setQuantity(event.target.value)}
             required
           />
-          {inPacks && Number(quantity) > 0 && <small>= {Number(quantity) * packSize} units</small>}
+          {inPacks && Number(quantity) > 0 && <small>= {t('{n} units', { n: Number(quantity) * packSize })}</small>}
         </label>
 
         <label>
-          {inPacks ? 'Purchase price per pack' : 'Purchase price per unit'}
+          {inPacks ? t('Purchase price per pack') : t('Purchase price per unit')}
           <input
             type="number"
             placeholder="Rs."
@@ -259,13 +260,13 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
             onChange={event => setUnitCost(event.target.value)}
             required
           />
-          {inPacks && Number(unitCost) > 0 && <small>= {money(Number(unitCost) / packSize)} for one unit</small>}
+          {inPacks && Number(unitCost) > 0 && <small>= {t('{price} for one unit', { price: money(Number(unitCost) / packSize) })}</small>}
         </label>
 
         {productId && (
           <>
             <label>
-              {packSize > 0 ? 'Sale price of one unit (retail)' : 'Sale price (retail)'}
+              {packSize > 0 ? t('Sale price of one unit (retail)') : t('Sale price (retail)')}
               <input
                 type="number"
                 placeholder="Rs."
@@ -278,7 +279,7 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
             </label>
 
             <label>
-              {packSize > 0 ? 'Sale price of one unit (wholesale, optional)' : 'Sale price (wholesale, optional)'}
+              {packSize > 0 ? t('Sale price of one unit (wholesale, optional)') : t('Sale price (wholesale, optional)')}
               <input
                 type="number"
                 placeholder="Rs."
@@ -294,10 +295,10 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
               ['Pack price (wholesale, optional)', packWholesalePrice, setPackWholesalePrice]
             ].map(([label, value, setValue]) => (
               <label key={label}>
-                {label}
+                {t(label)}
                 <input
                   type="number"
-                  placeholder="Rs. (empty: units × unit price)"
+                  placeholder={t('Rs. (empty: units × unit price)')}
                   min="0"
                   step="0.01"
                   value={value}
@@ -309,40 +310,40 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
         )}
 
         <label>
-          Supplier invoice no.
+          {t('Supplier invoice no.')}
   <input
             type="text"
-            placeholder="Supplier invoice no. (optional)"
+            placeholder={t('Supplier invoice no. (optional)')}
             value={reference}
             onChange={event => setReference(event.target.value)}
           />
         </label>
 
         <ActionButton kind="save" type="submit" disabled={saving}>
-          {saving ? 'Saving...' : 'Record Purchase'}
+          {saving ? t('Saving...') : t('Record Purchase')}
         </ActionButton>
       </form>
 
       </>) : (
         <div className="btn-row">
-          <ActionButton kind="add" locked={VIEW_ONLY}>Add Supplier</ActionButton>
-          <ActionButton kind="save" locked={VIEW_ONLY}>Record Purchase</ActionButton>
+          <ActionButton kind="add" locked={VIEW_ONLY}>{t('Add Supplier')}</ActionButton>
+          <ActionButton kind="save" locked={VIEW_ONLY}>{t('Record Purchase')}</ActionButton>
         </div>
       )}
 
-      <h3>Suppliers</h3>
+      <h3>{t('Suppliers')}</h3>
       <div className="table-box">
         <table>
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Phone</th>
-              <th>Total Purchased</th>
+              <th>{t('Name')}</th>
+              <th>{t('Phone')}</th>
+              <th>{t('Total Purchased')}</th>
             </tr>
           </thead>
           <tbody>
             {suppliers.length === 0 ? (
-              <tr><td colSpan="3">No suppliers added yet.</td></tr>
+              <tr><td colSpan="3">{t('No suppliers added yet.')}</td></tr>
             ) : (
               suppliers.map(supplier => (
                 <tr key={supplier.id}>
@@ -356,29 +357,29 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
         </table>
       </div>
 
-      <h3>Purchase history</h3>
+      <h3>{t('Purchase history')}</h3>
       <div className="table-box">
         <table>
           <thead>
             <tr>
-              <th>Date</th>
-              <th>Supplier</th>
-              <th>Product</th>
-              <th>Quantity</th>
-              <th>Purchase Price</th>
-              <th>Total</th>
-              <th>Reference</th>
+              <th>{t('Date')}</th>
+              <th>{t('Supplier')}</th>
+              <th>{t('Product')}</th>
+              <th>{t('Quantity')}</th>
+              <th>{t('Purchase Price')}</th>
+              <th>{t('Total')}</th>
+              <th>{t('Reference')}</th>
             </tr>
           </thead>
           <tbody>
             {purchases.length === 0 ? (
-              <tr><td colSpan="7">No purchases recorded yet.</td></tr>
+              <tr><td colSpan="7">{t('No purchases recorded yet.')}</td></tr>
             ) : (
               purchases.map(movement => (
                 <tr key={movement.id} className={oldIds.has(movement.id) ? undefined : 'cart-row-enter'}>
                   <td>{new Date(movement.created_at).toLocaleDateString('en-GB')}</td>
                   <td>{supplierMap.get(movement.supplier_id)?.name ?? '-'}</td>
-                  <td>{productMap.get(movement.product_id)?.name ?? 'Deleted product'}</td>
+                  <td>{productMap.get(movement.product_id)?.name ?? t('Deleted product')}</td>
                   <td>{movementQuantity(movement)}</td>
                   <td>{money(Number(movement.unit_cost ?? 0) * (movementPack(movement) || 1))}</td>
                   <td>{money(movement.quantity * Number(movement.unit_cost ?? 0))}</td>

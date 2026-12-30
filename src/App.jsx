@@ -1579,14 +1579,14 @@ function App() {
                                 </span>
 
                                 {expiryState(product, EXPIRY_DAYS) === 'expired' && (
-                                  <span style={{ color: 'var(--red-ink)' }}>
+                                  <span className="badge badge-red">
                                     <span className="badge-expired-dot" />
                                     {t('Expired')}
                                   </span>
                                 )}
 
                                 {expiryState(product, EXPIRY_DAYS) === 'soon' && (
-                                  <span className="badge-soon-glow soon-badge">
+                                  <span className="badge badge-amber badge-soon-glow">
                                     {t('Expiring soon')}
                                   </span>
                                 )}

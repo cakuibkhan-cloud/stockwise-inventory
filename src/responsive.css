@@ -184,10 +184,13 @@ header h1 {
     grid-template-columns: 1fr;
   }
 }
+
+/* The badges of a product: the same width in every row, so that they line up */
 .status-stack {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: stretch;
+  display: grid;
+  width: 100%;
+  min-width: max-content;
+  max-width: 120px;
   gap: 6px;
 }
 

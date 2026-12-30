@@ -3,6 +3,7 @@ import ExportMenu from './ExportMenu'
 import SalesExpenses from './SalesExpenses'
 import { expenseSections } from './expenseData'
 import StockTotals from './StockTotals'
+import TableBox from './TableBox'
 import { stockSections } from './stockTotalsData'
 import {
   PAGE_FILTERS, formatPeriodLabel, getDates, groupByPeriod, groupByProduct,
@@ -287,7 +288,7 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
         </div>
       </div>
 
-      <div className="table-box">
+      <TableBox>
         <table>
           <thead>
             {reportView === 'Period' ? (
@@ -373,7 +374,7 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
             )}
           </tbody>
         </table>
-      </div>
+      </TableBox>
 
       {showProfit && totals.unknownSales !== 0 && (
         <p className="st-note">

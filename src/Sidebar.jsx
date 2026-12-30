@@ -20,6 +20,7 @@ const MOVES = {
 function Sidebar({ items, locks, active, onSelect }) {
   const navRef = useRef(null)
   const markerRef = useRef(null)
+  const menuRef = useRef(null)
 
   // Puts the blue marker behind the selected item. It slides there through CSS.
   useLayoutEffect(() => {
@@ -48,8 +49,17 @@ function Sidebar({ items, locks, active, onSelect }) {
     return () => observer.disconnect()
   }, [active, items.length])
 
+  // The headings of a long table stop below a menu at the top (App.css)
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--menu-height', menuRef.current.offsetHeight + 'px')
+    })
+    observer.observe(menuRef.current)
+    return () => observer.disconnect()
+  }, [])
+
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" ref={menuRef}>
       <h2><span className="side-logo"><Boxes aria-hidden="true" /></span>StockWise</h2>
 
       <nav ref={navRef}>

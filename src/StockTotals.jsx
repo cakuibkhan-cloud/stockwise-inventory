@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import TableBox from './TableBox'
 import { buildStockTotals, formatDate, retailValue, totalsByCategory } from './stockTotalsData'
 import './reportTotals.css'
 
@@ -115,7 +116,7 @@ function StockTotals({ products, lowStockLimit, expiryDays, category, onCategory
         </p>
       )}
 
-      <div className="st-table table-box">
+      <TableBox className="st-table">
         <table>
           <thead>
             {open ? (
@@ -187,7 +188,7 @@ function StockTotals({ products, lowStockLimit, expiryDays, category, onCategory
             ))}
           </tbody>
         </table>
-      </div>
+      </TableBox>
     </section>
   )
 }

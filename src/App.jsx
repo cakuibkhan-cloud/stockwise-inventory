@@ -498,6 +498,11 @@ function App() {
     }
   }, [session, userRole, roleLoading, version])
 
+  // A page starts at its top, also when the last one was scrolled down
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [activePage])
+
   // Load business data only after the user's role is verified
   useEffect(() => {
     if (!session || !userRole || roleLoading) {

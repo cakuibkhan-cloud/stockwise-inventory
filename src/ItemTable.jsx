@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { useItemView } from './itemView'
+import TableBox from './TableBox'
 import ViewToggle from './ViewToggle'
 
 // A table that can also be shown as cards. In cards every value needs its
@@ -25,9 +26,9 @@ function ItemTable({ page, className = '', children }) {
   return (
     <>
       <ViewToggle view={view} onChange={setView} />
-      <div ref={boxRef} className={`table-box ${className} ${view === 'cards' ? 'item-cards' : ''}`}>
+      <TableBox ref={boxRef} className={`${className} ${view === 'cards' ? 'item-cards' : ''}`}>
         {children}
-      </div>
+      </TableBox>
     </>
   )
 }

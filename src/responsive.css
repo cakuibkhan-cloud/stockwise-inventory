@@ -25,7 +25,7 @@ header h1 {
 }
 
 /* ---------- PC and large screens ---------- */
-@media (min-width: 901px) {
+@media (min-width: 769px) {
   .sidebar {
     position: sticky;
     top: 0;

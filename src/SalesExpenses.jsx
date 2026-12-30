@@ -1,3 +1,4 @@
+import TableBox from './TableBox'
 import { expensesByCategory, salesAndExpenses, totalOf } from './expenseData'
 
 const RANGES = ['Today', 'This week', 'This month', 'Last month', 'All time']
@@ -58,7 +59,7 @@ function SalesExpenses({ stockMovements, expenses, range, onRangeChange, showPro
         </p>
       )}
 
-      <div className="st-table table-box">
+      <TableBox className="st-table">
         <table>
           <thead>
             <tr>
@@ -85,7 +86,7 @@ function SalesExpenses({ stockMovements, expenses, range, onRangeChange, showPro
             )}
           </tbody>
         </table>
-      </div>
+      </TableBox>
     </section>
   )
 }

@@ -7,6 +7,7 @@ import { save } from './offline'
 import { printStatementDocument } from './receipt'
 import { fill, t } from './language'
 import { useItemView } from './itemView'
+import TableBox from './TableBox'
 import ViewToggle from './ViewToggle'
 import { openWhatsApp, reminderText } from './whatsapp'
 
@@ -309,7 +310,7 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
       {customers.length > 0 && <ViewToggle view={view} onChange={setView} />}
 
       {customers.length > 0 && view === 'list' && (
-        <div className="table-box product-table">
+        <TableBox className="product-table">
           <table>
             <thead>
               <tr>
@@ -336,7 +337,7 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
               })}
             </tbody>
           </table>
-        </div>
+        </TableBox>
       )}
 
       {view === 'cards' && <div className="customer-grid">
@@ -510,7 +511,7 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
               {t('Customer:')} <strong>{ledgerFor.name}</strong>
             </p>
 
-            <div className="table-box">
+            <TableBox>
               <table>
                 <thead>
                   <tr>
@@ -539,7 +540,7 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
                   )}
                 </tbody>
               </table>
-            </div>
+            </TableBox>
 
             <h3 style={{ marginTop: '20px' }}>
               {t('Current Balance:')} {money(balances[ledgerFor.id] || 0)}

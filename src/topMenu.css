@@ -39,10 +39,6 @@
 
   :root[data-menu='top'] .app > .main-content { width: 100%; padding: 22px 28px; }
   :root[data-menu='top'] .app .main-content > header { margin-bottom: 22px; }
-
-  /* What stays in view while scrolling now stays below the menu. :where keeps
-     this weaker than the rules for cards and pop-ups. */
-  :where(:root[data-menu='top']) .table-box { max-height: max(320px, calc(100vh - 110px)); }
 }
 @media (min-width: 769px) and (max-width: 1150px) {
   :root[data-menu='top'] .app > .sidebar { gap: 12px; padding: 6px 14px; }

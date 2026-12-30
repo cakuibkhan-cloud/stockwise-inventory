@@ -43,13 +43,13 @@
   .sidebar nav p[data-move='swing']:hover .menu-icon { animation: sideSwing 600ms ease; }
 }
 
-@media (min-width: 901px) {
+@media (min-width: 769px) {
   /* Rows get lower on small screens, so the whole menu fits without scrolling */
   .sidebar { padding: 24px 16px 16px; }
   .sidebar h2 { margin: 0 0 24px 8px; }
   .sidebar nav p { margin-bottom: 4px; padding: clamp(7px, 1.35vh, 13px) 14px; border-radius: 10px; font-size: 15px; line-height: 22px; }
 }
-@media (min-width: 901px) and (hover: hover) {
+@media (min-width: 769px) and (hover: hover) {
   .sidebar nav p { transition: color 200ms ease, background-color 200ms ease, padding-left 220ms ease; }
   .sidebar nav p:not(.active):hover { padding-left: 20px; }
 }

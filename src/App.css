@@ -103,7 +103,6 @@ button:hover {
   background: var(--surface);
   padding: 25px;
   border-radius: 12px;
-  overflow-x: auto;
 }
 
 .products h2 {
@@ -324,19 +323,27 @@ header h1 {
 }
 .list-head h2 { margin: 0; }
 
-/* Long tables scroll inside their own box, so the headings stay in sight */
-.table-box {
-  max-height: max(320px, calc(100vh - 60px));
+/* The height of a menu at the top; the headings of a table stop below it */
+:root { --menu-space: 0px; }
+:root[data-menu='top'] { --menu-space: var(--menu-height, 70px); }
+
+/* The headings scroll with the page and then stay in sight. "clip" keeps the
+   round corners; with "hidden" or "auto" the headings would not stay. */
+.table-box { overflow: visible; overflow: clip; border-radius: 10px; }
+.table-box thead th { position: sticky; top: var(--menu-space); z-index: 2; }
+
+/* A table that is too wide (TableBox.jsx) scrolls in its own box. The box is low
+   enough that its headings never go behind the menu at the end of the page. */
+.table-box[data-wide], .modal-panel .table-box {
+  max-height: max(300px, calc(100vh - var(--menu-space) - 130px));
   overflow: auto;
-  border-radius: 10px;
 }
-.table-box thead th { position: sticky; top: 0; z-index: 2; }
+.table-box[data-wide] thead th, .modal-panel .table-box thead th { top: 0; }
 .animate-in .table-box table th:is(:first-child, :last-child) { border-radius: 0; }
 .modal-panel .table-box { max-height: 60vh; }
 
 @media (max-width: 768px) {
-  /* Leaves room for the menu bar at the top */
-  .table-box { max-height: max(300px, calc(100svh - 130px)); }
+  :root { --menu-space: var(--menu-height, 99px); }
 }
 
 /* Tabs inside a page (Reports and Settings) */
@@ -357,6 +364,7 @@ header h1 {
 
 /* Ten columns next to the side menu */
 @media (min-width: 901px) and (max-width: 1500px) {
+  .animate-in .table-box th, .animate-in .table-box td { padding-left: 10px; padding-right: 10px; }
   .animate-in .product-table th, .animate-in .product-table td { padding-left: 8px; padding-right: 8px; }
   .animate-in .product-table th { font-size: 11px; letter-spacing: 0; }
   .product-table .btn-row { gap: 6px; }

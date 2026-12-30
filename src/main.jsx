@@ -2,6 +2,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './theme.css'
 import './index.css'
+import './background.css'
+import './background'
 import App from './App.jsx'
 import MouseTrail from './MouseTrail.jsx'
 

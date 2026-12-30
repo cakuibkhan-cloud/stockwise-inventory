@@ -1,0 +1,86 @@
+/* The background of the app, chosen in Settings, Appearance (background.js).
+   Each one is also the small example on its own button there. Texts stand
+   directly on it, so the light ones must stay light and the dark ones dark. */
+:root, .bg-standard { --backdrop: var(--page); }
+
+:root[data-background='sky'], .bg-sky { --backdrop: linear-gradient(135deg, #d8effe, #f2faff 45%, #e2edfe); }
+:root[data-background='mint'], .bg-mint { --backdrop: linear-gradient(135deg, #c9f7e1, #f0fdf6 45%, #cdf5ee); }
+:root[data-background='lavender'], .bg-lavender { --backdrop: linear-gradient(135deg, #ede8ff, #fbf9ff 45%, #e7ebff); }
+:root[data-background='peach'], .bg-peach { --backdrop: linear-gradient(135deg, #ffe8d4, #fff9f2 45%, #ffe6e9); }
+:root[data-background='sand'], .bg-sand { --backdrop: linear-gradient(135deg, #f6ecdc, #fcf9f3 45%, #f4ebdb); }
+:root[data-background='aurora'], .bg-aurora {
+  --backdrop:
+    radial-gradient(ellipse at 10% 0%, #d5f1fc, transparent 55%),
+    radial-gradient(ellipse at 95% 10%, #ebe5fe, transparent 50%),
+    radial-gradient(ellipse at 85% 100%, #ffe5ed, transparent 55%),
+    radial-gradient(ellipse at 15% 100%, #d3f7e7, transparent 55%),
+    #f6f8fc;
+}
+:root[data-background='dots'], .bg-dots {
+  --backdrop: radial-gradient(circle, #e4eaf5 1.8px, transparent 2.3px) 0 0 / 20px 20px, #fafbfd;
+}
+
+:root[data-theme='dark'][data-background='sky'], :root[data-theme='dark'] .bg-sky { --backdrop: linear-gradient(135deg, #0c3350, #0f1b30 45%, #15305e); }
+:root[data-theme='dark'][data-background='mint'], :root[data-theme='dark'] .bg-mint { --backdrop: linear-gradient(135deg, #0b3f35, #0d2024 45%, #0c3a40); }
+:root[data-theme='dark'][data-background='lavender'], :root[data-theme='dark'] .bg-lavender { --backdrop: linear-gradient(135deg, #33246a, #17152f 45%, #232a63); }
+:root[data-theme='dark'][data-background='peach'], :root[data-theme='dark'] .bg-peach { --backdrop: linear-gradient(135deg, #4a2a1a, #21171b 45%, #471f2c); }
+:root[data-theme='dark'][data-background='sand'], :root[data-theme='dark'] .bg-sand { --backdrop: linear-gradient(135deg, #3b3122, #1d1a17 45%, #372d20); }
+:root[data-theme='dark'][data-background='aurora'], :root[data-theme='dark'] .bg-aurora {
+  --backdrop:
+    radial-gradient(ellipse at 10% 0%, #0c4259, transparent 55%),
+    radial-gradient(ellipse at 95% 10%, #382872, transparent 50%),
+    radial-gradient(ellipse at 85% 100%, #55203c, transparent 55%),
+    radial-gradient(ellipse at 15% 100%, #0b4236, transparent 55%),
+    #0f172a;
+}
+:root[data-theme='dark'][data-background='dots'], :root[data-theme='dark'] .bg-dots {
+  --backdrop: radial-gradient(circle, #2c3b57 1.4px, transparent 1.9px) 0 0 / 22px 22px, #0f172a;
+}
+
+/* An own picture, a little softer so that it does not distract */
+:root[data-background='picture'], .bg-picture { --backdrop: linear-gradient(rgb(244 246 249 / 0.3), rgb(244 246 249 / 0.3)), var(--picture, none) center / cover no-repeat; }
+:root[data-theme='dark'][data-background='picture'], :root[data-theme='dark'] .bg-picture { --backdrop: linear-gradient(rgb(15 23 42 / 0.5), rgb(15 23 42 / 0.5)), var(--picture, none) center / cover no-repeat; }
+
+/* Stays in place while the page scrolls */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--backdrop);
+  pointer-events: none;
+}
+
+/* A picture can have any colour, so texts get a plain surface behind them */
+:root[data-background='picture'] .main-content > header,
+:root[data-background='picture'] .auth-card {
+  padding: 18px 22px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+:root[data-background='picture'] .auth-card { max-width: 430px; padding: 28px; }
+
+/* The choices in Settings */
+.settings-box + .settings-box { margin-top: 18px; }
+.background-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
+.settings-box .background-options button {
+  display: grid;
+  gap: 8px;
+  padding: 7px 7px 10px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.settings-box .background-options button:hover:not(:disabled) { border-color: var(--line-strong); background: var(--surface-3); }
+.settings-box .background-options button[aria-pressed='true'] { border-color: #2563eb; color: var(--link); }
+.background-example {
+  display: grid;
+  place-items: center;
+  height: 64px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--backdrop);
+}
+.background-example svg { width: 24px; height: 24px; color: var(--muted); }
+.background-picture-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }

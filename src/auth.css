@@ -3,7 +3,6 @@
   min-height: 100svh;
   display: grid;
   grid-template-columns: minmax(300px, 2fr) 3fr;
-  background: var(--page);
 }
 
 .auth-brand {

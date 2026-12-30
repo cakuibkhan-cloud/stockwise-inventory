@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react'
 import ActionButton from './ActionButton'
+import BackgroundSettings from './BackgroundSettings'
 import { supabase } from './supabase'
 import { loadShopSettings, useOffline } from './offline'
 import MouseTrailSettings from './MouseTrailSettings'
@@ -543,6 +544,8 @@ function Settings({ userEmail, onSettingsSaved, theme, onThemeChange, menuPositi
           ))}
         </div>
       </div>}
+
+      {tab === 'appearance' && <BackgroundSettings />}
 
       {tab === 'trail' && <MouseTrailSettings />}
 

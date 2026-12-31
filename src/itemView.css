@@ -64,7 +64,18 @@
 .item-cards td:first-child:not(:has([type='checkbox']))::before, .item-cards td:has(.btn)::before { display: none; }
 .animate-in .item-cards.item-cards table tbody tr td:has(.btn) { align-self: end; padding-top: 12px; border-top: 1px solid var(--line); }
 .item-cards td .btn-row { flex-wrap: wrap; }
-.animate-in .item-cards.item-cards table tbody tr td:empty { display: none; }
+.animate-in .item-cards.item-cards table tbody tr td:empty:not(:first-child) { display: none; }
+
+/* The values and the buttons of cards next to each other are at the same height.
+   Every card has 8 lines, more than any table needs, with the buttons on the
+   last one. Lines without a value take no space, so the space between the
+   lines has to come from the values and not from a gap. */
+@supports (grid-template-rows: subgrid) {
+  .item-cards tbody { row-gap: 0; margin-bottom: -14px; }
+  .item-cards tbody tr { grid-row: span 8; grid-template-rows: subgrid; row-gap: 0; margin-bottom: 14px; }
+  .item-cards td:not(:first-child) { margin-top: 12px; }
+  .item-cards td:has(.btn) { grid-row: -2 / -1; }
+}
 
 /* A message or a total is one wide card */
 .item-cards tbody tr:has(td[colspan]) { grid-column: 1 / -1; }

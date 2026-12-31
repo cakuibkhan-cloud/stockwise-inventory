@@ -1564,14 +1564,14 @@ function App() {
                                 <span
                                   className={
                                     'badge ' +
-                                    (product.quantity === 0
+                                    (product.quantity <= 0
                                       ? 'badge-grey'
                                       : product.quantity <= LOW_STOCK_LIMIT
                                         ? 'badge-amber'
                                         : 'badge-green')
                                   }
                                 >
-                                  {product.quantity === 0
+                                  {product.quantity <= 0
                                     ? t('Out of Stock')
                                     : product.quantity <= LOW_STOCK_LIMIT
                                       ? t('Low Stock')

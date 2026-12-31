@@ -63,7 +63,7 @@ function LowStockAlerts({ products, limit, expiryDays = 90, onRestock, onSeeAll 
         if (before === undefined) return false
 
         const becameLow = before > limit && product.quantity <= limit
-        const becameEmpty = before > 0 && product.quantity === 0
+        const becameEmpty = before > 0 && product.quantity <= 0
 
         return becameLow || becameEmpty
       })
@@ -71,7 +71,7 @@ function LowStockAlerts({ products, limit, expiryDays = 90, onRestock, onSeeAll 
       if (newAlerts.length > 0) {
         const newToasts = newAlerts.map(product => ({
           id: Date.now() + '-' + product.id,
-          text: product.quantity === 0
+          text: product.quantity <= 0
             ? t('{name} is out of stock', { name: product.name })
             : t('{name} is running low: only {n} left', { name: product.name, n: product.quantity })
         }))

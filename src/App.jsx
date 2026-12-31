@@ -362,8 +362,8 @@ function App() {
   // Product inventory
   const [products, setProducts] = useState([])
 
-  // Staff who enter purchases see purchase prices; only the Administrator sees profit
-  const showCost = canOperate && hasPurchasePrice(products)
+  // Every role sees purchase prices, also a Viewer; only the Administrator sees profit
+  const showCost = hasPurchasePrice(products)
   const showProfit = isAdmin && hasPurchasePrice(products)
 
   // Packs can be used after pack_sizes.sql was run

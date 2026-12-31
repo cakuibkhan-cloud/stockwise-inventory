@@ -3,6 +3,7 @@ import { useState } from 'react'
 import ActionButton from './ActionButton'
 import { VIEW_ONLY } from './lockReasons'
 import { movementPack, movementQuantity } from './packs'
+import { money } from './money'
 import { save } from './offline'
 import { printStatementDocument } from './receipt'
 import { fill, t } from './language'
@@ -29,7 +30,6 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
   const [view, setView] = useItemView('customers', 'cards')
 
   const productMap = new Map(products.map(product => [product.id, product]))
-  const money = value => 'Rs. ' + Number(value).toLocaleString('en-PK', { maximumFractionDigits: 2 })
 
   const balances = {}
   customers.forEach(customer => {
@@ -304,13 +304,15 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
         <ActionButton kind="add" type="submit">{t('Add Customer')}</ActionButton>
       </form> : <ActionButton kind="add" locked={VIEW_ONLY}>{t('Add Customer')}</ActionButton>}
 
-      <h3>{t('Customers')}</h3>
+      <div className="item-head">
+        <h3>{t('Customers')}</h3>
+        {customers.length > 0 && <ViewToggle view={view} onChange={setView} />}
+      </div>
 
       {customers.length === 0 && <p>{t('No customers added yet.')}</p>}
-      {customers.length > 0 && <ViewToggle view={view} onChange={setView} />}
 
       {customers.length > 0 && view === 'list' && (
-        <TableBox className="product-table">
+        <TableBox className="many-columns">
           <table>
             <thead>
               <tr>
@@ -328,7 +330,7 @@ function Customers({ customers, payments, stockMovements, products, onSaved, use
                 return (
                   <tr key={customer.id}>
                     <td>{customer.name}</td>
-                    <td>{customer.phone || '-'}</td>
+                    <td className="one-line">{customer.phone || '-'}</td>
                     <td><strong>{money(balance)}</strong></td>
                     <td><span className={'badge badge-' + color}>{t('{n}% of limit', { n: used })}</span></td>
                     <td><div className="btn-row">{actionsOf(customer)}</div></td>

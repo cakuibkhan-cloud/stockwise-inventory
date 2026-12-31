@@ -1,11 +1,8 @@
 import TableBox from './TableBox'
 import { expensesByCategory, salesAndExpenses, totalOf } from './expenseData'
+import { signedMoney as money } from './money'
 
 const RANGES = ['Today', 'This week', 'This month', 'Last month', 'All time']
-
-const money = value =>
-  (value < 0 ? '− ' : '') + 'Rs. ' +
-  Math.abs(Number(value)).toLocaleString('en-PK', { maximumFractionDigits: 2 })
 
 // Net sales next to the shop's expenses (on the Reports page)
 function SalesExpenses({ stockMovements, expenses, range, onRangeChange, showProfit }) {

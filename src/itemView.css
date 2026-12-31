@@ -1,5 +1,14 @@
+/* What is above a table, with the List / Cards buttons on the right */
+.item-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 12px; }
+.table-box + .item-head, .form-section form + .item-head,
+.form-section .locked + .item-head, .form-section .btn-row + .item-head { margin-top: 26px; }
+.form-section > :is(p, h3) + .item-head { margin-top: 16px; }
+.animate-in .item-head > :is(p, .filter-pills, .search-input) { margin: 0; }
+.item-head > p { flex: 1 1 300px; }
+.item-head > .filter-pills { flex: 0 1 520px; }
+
 /* List / Cards buttons */
-.view-toggle { display: flex; gap: 4px; width: fit-content; margin: 0 0 12px auto; padding: 4px; border-radius: 10px; background: var(--track); }
+.view-toggle { display: flex; flex: none; gap: 4px; width: fit-content; margin-left: auto; padding: 4px; border-radius: 10px; background: var(--track); }
 .view-toggle.view-toggle button {
   display: inline-flex;
   align-items: center;
@@ -17,10 +26,13 @@
 .view-toggle.view-toggle button:hover { background: var(--surface-3); }
 .view-toggle.view-toggle button[aria-pressed='true'] { background: #2563eb; color: #ffffff; }
 .view-toggle svg { flex: none; width: 16px; height: 16px; }
+/* On a phone only the icons, so that they fit next to a heading */
+@media (max-width: 600px) {
+  .item-head .view-toggle span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 
 /* ===== A table shown as cards (ItemTable.jsx) ===== */
 .item-cards.table-box { max-height: none; overflow: visible; border-radius: 0; }
-.item-cards + h3 { margin-top: 22px; }
 .item-cards table { display: block; min-width: 0; }
 .item-cards thead { display: none; }
 .item-cards tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 14px; }
@@ -65,8 +77,8 @@
 .pos .pos-list .pos-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 330px); align-items: center; gap: 4px 14px; padding: 10px 14px; border-radius: 10px; }
 .pos .pos-list .pos-card:hover { transform: none; }
 .pos .pos-list .pos-card-name { order: -1; }
-.pos .pos-list .pos-card-top { justify-content: start; }
-.pos .pos-list .pos-stock { margin-left: 0; white-space: nowrap; }
+.pos .pos-list .pos-card-top { flex-wrap: wrap; justify-content: start; }
+.pos .pos-list .pos-stock { margin-left: 0; }
 .pos .pos-list .pos-prices { display: grid; gap: 6px; grid-column: 2; grid-row: 1 / 3; }
 .pos .pos-list .pos-card-bottom { margin: 0; padding: 0; border: 0; }
 .pos .pos-list .pos-card-bottom > div { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }

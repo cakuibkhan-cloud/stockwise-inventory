@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import ActionButton from './ActionButton'
 import ViewToggle from './ViewToggle'
 import { useItemView } from './itemView'
+import { money } from './money'
 import { currentId, invoiceNumber, save } from './offline'
 import { printDocument } from './receipt'
 import { flyFromBill, flyToBill } from './flyToBill'
@@ -261,8 +262,6 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
     product.quantity > 0 &&
     (product.name + ' ' + (product.category || '')).toLowerCase().includes(term)
   )
-  const money = value =>
-    'Rs. ' + Number(value).toLocaleString('en-PK', { maximumFractionDigits: 2 })
   const categoryNames = [...new Set(products.map(product => product.category || ''))].sort()
   return (
     <section className="pos">
@@ -305,7 +304,7 @@ function Sales({ products, customers, onSaleSaved, lowStockLimit }) {
                 <div key={product.id} data-card={product.id} className="pos-box pos-card">
                   <div className="pos-card-top">
                     {product.category && (
-  <span className={'pos-cat cat-' + (categoryNames.indexOf(product.category) % 8)}>
+  <span className={'pos-cat cat-' + (categoryNames.indexOf(product.category) % 8)} title={product.category}>
     {product.category}
   </span>
 )}

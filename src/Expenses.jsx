@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import ActionButton from './ActionButton'
 import ItemTable from './ItemTable'
+import { money } from './money'
 import { save } from './offline'
 import { EXPENSE_CATEGORIES, expensesByCategory, expensesIn, totalOf } from './expenseData'
 import { formatDate } from './stockTotalsData'
@@ -9,8 +10,6 @@ import './expensesPage.css'
 
 const RANGES = ['Today', 'This week', 'This month', 'Last month', 'All time']
 
-const money = value =>
-  'Rs. ' + Number(value).toLocaleString('en-PK', { maximumFractionDigits: 2 })
 const todayKey = () => new Date().toLocaleDateString('en-CA')
 
 function Expenses({ expenses, loadError, deleteLock, onSaved }) {

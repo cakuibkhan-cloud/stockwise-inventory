@@ -14,8 +14,9 @@
 .pos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
 .pos-card { display: flex; flex-direction: column; gap: 8px; }
 .pos-card-top, .pos-card-bottom, .pos-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pos-card-top { gap: 4px; }
 .pos-card-bottom { margin-top: auto; border-top: 1px solid var(--line); padding-top: 10px; }
-.pos-stock { margin-left: auto; padding: 3px 9px; border-radius: 99px; background: var(--green-soft-2); color: var(--green-ink); font-size: 12px; font-weight: 700; }
+.pos-stock { flex: none; margin-left: auto; border-radius: 99px; background: var(--green-soft-2); color: var(--green-ink); }
 .pos-stock.low { background: var(--amber-soft-2); color: var(--amber-ink-2); }
 .pos-price { font-size: 19px; font-weight: 800; }
 
@@ -82,8 +83,11 @@
 
 /* Low stock badge glows */
 .pos .pos-stock.low { animation: amberGlow 2.2s ease-in-out infinite; }
+/* Category and stock: always one line, so that all cards line up. A category
+   that is too long ends with dots; its full name shows when pointing at it. */
+.pos .pos-cat, .pos .pos-stock { padding: 4px 7px; font-size: 11px; font-weight: 700; line-height: 16px; letter-spacing: 0; white-space: nowrap; }
+.pos .pos-cat { min-width: 0; border-radius: 99px; overflow: hidden; text-overflow: ellipsis; }
 /* Category colors */
-.pos .pos-cat { padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; }
 .pos .cat-0 { background: #dbeafe; color: #1d4ed8; }
 .pos .cat-1 { background: #f3e8ff; color: #7e22ce; }
 .pos .cat-2 { background: #ffedd5; color: #c2410c; }

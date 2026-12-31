@@ -4,29 +4,12 @@ import SalesExpenses from './SalesExpenses'
 import { expenseSections } from './expenseData'
 import StockTotals from './StockTotals'
 import TableBox from './TableBox'
+import { money, signedMoney } from './money'
 import { stockSections } from './stockTotalsData'
 import {
   PAGE_FILTERS, formatPeriodLabel, getDates, groupByPeriod, groupByProduct,
   periodSection, productSection, profitOf, sumRows
 } from './salesReportData'
-
-const selectStyle = {
-  padding: '12px',
-  border: '1px solid var(--line-strong)',
-  borderRadius: '8px',
-  background: 'var(--surface)',
-  color: 'var(--ink)',
-  fontSize: '14px',
-  minWidth: '150px'
-}
-
-const labelStyle = {
-  display: 'block',
-  fontSize: '12px',
-  color: 'var(--muted)',
-  marginBottom: '6px',
-  textAlign: 'left'
-}
 
 const TABS = [
   { view: 'Stock', label: 'Stock Totals' },
@@ -35,16 +18,13 @@ const TABS = [
   { view: 'Expenses', label: 'Sales and Expenses' }
 ]
 
-const rupees = value =>
-  (value < 0 ? '− ' : '') + 'Rs. ' + Math.abs(value).toLocaleString('en-PK', { maximumFractionDigits: 2 })
-
 function ProfitCells({ row }) {
   const profit = profitOf(row)
 
   return (
     <>
-      <td>{rupees(row.cost)}</td>
-      <td className={profit < 0 ? 'st-loss' : undefined}>{rupees(profit)}{row.unknownSales !== 0 && ' *'}</td>
+      <td>{signedMoney(row.cost)}</td>
+      <td className={profit < 0 ? 'st-loss' : undefined}>{signedMoney(profit)}{row.unknownSales !== 0 && '\u00a0*'}</td>
     </>
   )
 }
@@ -202,19 +182,10 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
 
     {(reportView === 'Period' || reportView === 'Product') && (
     <section className="products">
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'center',
-          gap: '14px',
-          marginBottom: '24px'
-        }}
-      >
-        <div>
-          <label style={labelStyle}>Category</label>
+      <div className="rep-filters">
+        <label>
+          Category
           <select
-            style={selectStyle}
             value={reportCategory}
             onChange={event => {
               setReportCategory(event.target.value)
@@ -226,12 +197,11 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
               <option key={categoryName} value={categoryName}>{categoryName}</option>
             ))}
           </select>
-        </div>
+        </label>
 
-        <div>
-          <label style={labelStyle}>Product</label>
+        <label>
+          Product
           <select
-            style={selectStyle}
             value={reportProduct}
             onChange={event => setReportProduct(event.target.value)}
           >
@@ -240,27 +210,11 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
               <option key={product.id} value={product.id}>{product.name}</option>
             ))}
           </select>
-        </div>
+        </label>
 
-        {reportView === 'Period' && (
-          <div>
-            <label style={labelStyle}>Period</label>
-            <select
-              style={selectStyle}
-              value={reportPeriod}
-              onChange={event => setReportPeriod(event.target.value)}
-            >
-              <option value="Daily">Daily</option>
-              <option value="Weekly">Weekly</option>
-              <option value="Monthly">Monthly</option>
-            </select>
-          </div>
-        )}
-
-        <div>
-          <label style={labelStyle}>Movement</label>
+        <label>
+          Movement
           <select
-            style={selectStyle}
             value={reportMovementType}
             onChange={event => setReportMovementType(event.target.value)}
           >
@@ -269,12 +223,11 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
             <option value="Stock Out">Stock Out</option>
             <option value="Return">Return</option>
           </select>
-        </div>
+        </label>
 
-        <div>
-          <label style={labelStyle}>Date Range</label>
+        <label>
+          Date Range
           <select
-            style={selectStyle}
             value={reportRange}
             onChange={event => setReportRange(event.target.value)}
           >
@@ -285,10 +238,25 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
             <option value="Last 30 days">Last 30 days</option>
             <option value="This month">This month</option>
           </select>
-        </div>
+        </label>
+
+        {/* The last one, so that the others stay in place on every tab */}
+        {reportView === 'Period' && (
+          <label>
+            Period
+            <select
+              value={reportPeriod}
+              onChange={event => setReportPeriod(event.target.value)}
+            >
+              <option value="Daily">Daily</option>
+              <option value="Weekly">Weekly</option>
+              <option value="Monthly">Monthly</option>
+            </select>
+          </label>
+        )}
       </div>
 
-      <TableBox>
+      <TableBox className="many-columns">
         <table>
           <thead>
             {reportView === 'Period' ? (
@@ -335,9 +303,9 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
                         <td>{row.stockOut}</td>
                         <td>{row.returned}</td>
                         <td>{row.movements}</td>
-                        <td>Rs. {row.stockOutValue.toLocaleString('en-PK')}</td>
-                        <td>Rs. {row.refundValue.toLocaleString('en-PK')}</td>
-                        <td>Rs. {(row.stockOutValue - row.refundValue).toLocaleString('en-PK')}</td>
+                        <td>{money(row.stockOutValue)}</td>
+                        <td>{money(row.refundValue)}</td>
+                        <td>{money(row.stockOutValue - row.refundValue)}</td>
                         {showProfit && <ProfitCells row={row} />}
                       </tr>
                     ))
@@ -349,9 +317,9 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
                         <td>{row.stockOut}</td>
                         <td>{row.returned}</td>
                         <td>{row.movements}</td>
-                        <td>Rs. {row.stockOutValue.toLocaleString('en-PK')}</td>
-                        <td>Rs. {row.refundValue.toLocaleString('en-PK')}</td>
-                        <td>Rs. {(row.stockOutValue - row.refundValue).toLocaleString('en-PK')}</td>
+                        <td>{money(row.stockOutValue)}</td>
+                        <td>{money(row.refundValue)}</td>
+                        <td>{money(row.stockOutValue - row.refundValue)}</td>
                         {showProfit && <ProfitCells row={row} />}
                         <td>{row.currentStock}</td>
                       </tr>
@@ -364,9 +332,9 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
                   <td>{totals.stockOut}</td>
                   <td>{totals.returned}</td>
                   <td>{totals.movements}</td>
-                  <td>Rs. {totals.stockOutValue.toLocaleString('en-PK')}</td>
-                  <td>Rs. {totals.refundValue.toLocaleString('en-PK')}</td>
-                  <td>Rs. {(totals.stockOutValue - totals.refundValue).toLocaleString('en-PK')}</td>
+                  <td>{money(totals.stockOutValue)}</td>
+                  <td>{money(totals.refundValue)}</td>
+                  <td>{money(totals.stockOutValue - totals.refundValue)}</td>
                   {showProfit && <ProfitCells row={totals} />}
                   {reportView === 'Product' && <td></td>}
                 </tr>
@@ -378,7 +346,7 @@ function Reports({ products, stockMovements, categories, lowStockLimit, expiryDa
 
       {showProfit && totals.unknownSales !== 0 && (
         <p className="st-note">
-          * Net sales of {rupees(totals.unknownSales)} are left out of the profit, because the
+          * Net sales of {signedMoney(totals.unknownSales)} are left out of the profit, because the
           purchase price was not known when they were sold.
         </p>
       )}

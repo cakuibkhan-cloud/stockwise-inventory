@@ -7,14 +7,11 @@ import { movementPack, receiptLine } from './packs'
 import {
   ALL_DATES, QUICK_DATES, datesOf, groupByInvoice, invoiceFigures, isInDates, sumInvoices
 } from './salesHistoryData'
+import { signedMoney as money } from './money'
 import { t } from './language'
 import './salesHistory.css'
 
 const PAGE_SIZE = 300
-
-const money = value =>
-  (value < 0 ? '− ' : '') + 'Rs. ' +
-  Math.abs(Number(value)).toLocaleString('en-PK', { maximumFractionDigits: 2 })
 
 // showProfit: only the Administrator sees profit
 function SalesHistory({ products, stockMovements, showProfit, onRefresh }) {
@@ -195,13 +192,17 @@ function SalesHistory({ products, stockMovements, showProfit, onRefresh }) {
         )}
       </dl>
 
-      <p className="st-note">
-        {t('Returns and exchanges are counted with the invoice they belong to, also when they were made later.')}
-        {showProfit && !loading && totals.incomplete > 0 &&
-          ' ' + t('The profit is not complete. Invoices with items that have no known purchase price: {n}. Those items are left out of it.', { n: totals.incomplete })}
-      </p>
-
-      <ItemTable page="sales-history">
+      <ItemTable
+        page="sales-history"
+        className="many-columns"
+        head={
+          <p className="st-note">
+            {t('Returns and exchanges are counted with the invoice they belong to, also when they were made later.')}
+            {showProfit && !loading && totals.incomplete > 0 &&
+              ' ' + t('The profit is not complete. Invoices with items that have no known purchase price: {n}. Those items are left out of it.', { n: totals.incomplete })}
+          </p>
+        }
+      >
         <table>
           <thead>
             <tr>
@@ -235,7 +236,7 @@ function SalesHistory({ products, stockMovements, showProfit, onRefresh }) {
             ) : (
               visible.map(({ invoice, amount, exchanged, returned, profit, profitKnown }) => (
                 <tr key={invoice.id}>
-                  <td>
+                  <td className="one-line">
                     <strong>{numberOf(invoice.id)}</strong>
                     {invoice.offline_no && <small className="sh-offline">{invoice.offline_no}</small>}
                   </td>
@@ -254,7 +255,7 @@ function SalesHistory({ products, stockMovements, showProfit, onRefresh }) {
                   </td>
                   <td>
                     {returned > 0
-                      ? <span className="badge-return-flash return-badge">- {money(returned)}</span>
+                      ? <span className="badge-return-flash return-badge one-line">- {money(returned)}</span>
                       : '-'}
                   </td>
                   {showProfit && (

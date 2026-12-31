@@ -19,6 +19,7 @@ import Purchases from './Purchases'
 import SalesHistory from './SalesHistory'
 import Dashboard from './Dashboard'
 import ItemTable from './ItemTable'
+import { money } from './money'
 import { expiryState, isNonSale } from './stockStatus'
 import { printDocument, setShopDetails } from './receipt'
 import { confirmPrices, hasPurchasePrice } from './productCost'
@@ -1450,33 +1451,37 @@ function App() {
                   className="search-input"
                 />
 
-                <div className="filter-pills">
-                  <span
-                    className="filter-indicator"
-                    style={{
-                      transform: `translateX(${['all', 'low', 'out', 'expired', 'soon'].indexOf(statusFilter) * 100}%)`
-                    }}
-                  />
+                <ItemTable
+                  page="products"
+                  className="many-columns"
+                  head={
+                    <div className="filter-pills">
+                      <span
+                        className="filter-indicator"
+                        style={{
+                          transform: `translateX(${['all', 'low', 'out', 'expired', 'soon'].indexOf(statusFilter) * 100}%)`
+                        }}
+                      />
 
-                  {[
-                    ['all', 'All'],
-                    ['low', 'Low'],
-                    ['out', 'Out'],
-                    ['expired', 'Expired'],
-                    ['soon', 'Expiring']
-                  ].map(([value, label]) => (
-                    <button
-                      key={value}
-                      type="button"
-                      className={statusFilter === value ? 'active' : ''}
-                      onClick={() => setStatusFilter(value)}
-                    >
-                      {t(label)}
-                    </button>
-                  ))}
-                </div>
-
-                <ItemTable page="products" className="product-table">
+                      {[
+                        ['all', 'All'],
+                        ['low', 'Low'],
+                        ['out', 'Out'],
+                        ['expired', 'Expired'],
+                        ['soon', 'Expiring']
+                      ].map(([value, label]) => (
+                        <button
+                          key={value}
+                          type="button"
+                          className={statusFilter === value ? 'active' : ''}
+                          onClick={() => setStatusFilter(value)}
+                        >
+                          {t(label)}
+                        </button>
+                      ))}
+                    </div>
+                  }
+                >
                   <table>
                     <thead>
                       <tr>
@@ -1520,43 +1525,44 @@ function App() {
                             {showCost && (
                               <td>
                                 {product.purchase_price != null
-                                  ? 'Rs. ' + Number(product.purchase_price).toLocaleString('en-PK', { maximumFractionDigits: 2 })
+                                  ? money(product.purchase_price)
                                   : '-'}
                               </td>
                             )}
                             <td>
-                              Rs. {product.price.toLocaleString('en-PK')}
+                              {money(product.price)}
                               {packSizeOf(product) > 0 && product.pack_price != null && (
                                 <small className="pack-note">
-                                  {t('Pack of {size}', { size: product.pack_size })}: Rs. {Number(product.pack_price).toLocaleString('en-PK')}
+                                  {t('Pack of {size}', { size: product.pack_size })}: {money(product.pack_price)}
                                 </small>
                               )}
                             </td>
 
                             <td>
                               {product.wholesale_price != null
-                                ? 'Rs. ' + Number(product.wholesale_price).toLocaleString('en-PK')
+                                ? money(product.wholesale_price)
                                 : '-'}
                               {packSizeOf(product) > 0 && product.pack_wholesale_price != null && (
                                 <small className="pack-note">
-                                  {t('Pack of {size}', { size: product.pack_size })}: Rs. {Number(product.pack_wholesale_price).toLocaleString('en-PK')}
+                                  {t('Pack of {size}', { size: product.pack_size })}: {money(product.pack_wholesale_price)}
                                 </small>
                               )}
                             </td>
 
                             <td>
-                              {product.batch_no ? t('Batch {batch}', { batch: product.batch_no }) : '-'}
-
-                              {product.expiry_date && (
-                                <>
-                                  <br />
-                                  {t('Exp {date}', { date: new Date(product.expiry_date).toLocaleDateString('en-GB') })}
-                                </>
+                              {product.batch_no && (
+                                <div className="one-line">{t('Batch {batch}', { batch: product.batch_no })}</div>
                               )}
+                              {product.expiry_date && (
+                                <div className="one-line">
+                                  {t('Exp {date}', { date: new Date(product.expiry_date).toLocaleDateString('en-GB') })}
+                                </div>
+                              )}
+                              {!product.batch_no && !product.expiry_date && '-'}
                             </td>
 
                             <td>
-                              Rs. {(product.quantity * product.price).toLocaleString('en-PK')}
+                              {money(product.quantity * product.price)}
                             </td>
 
                             <td>
@@ -1594,7 +1600,7 @@ function App() {
                             </td>
 
                             <td>
-                              <div className="btn-row">
+                              <div className="btn-row btn-stack">
                                 <ActionButton kind="edit" small locked={operateLock}
                                   onClick={() => editProduct(product)}
                                   aria-label={t('Edit') + ' ' + product.name}
@@ -1698,30 +1704,27 @@ function App() {
 
               <h3>{t('Stock Movement History')}</h3>
 
-              <div
-                style={{
-                  display: 'flex',
-                  gap: '10px',
-                  flexWrap: 'wrap',
-                  marginBottom: '15px'
-                }}
+              <ItemTable
+                page="adjustments"
+                className="many-columns"
+                head={
+                  <div className="btn-row">
+                    <ActionButton kind="print"
+                      onClick={() => printSelected('Stock Out')}
+                      disabled={selectedSaleCount === 0}
+                    >
+                      {t('Print Sale Receipt')} ({selectedSaleCount})
+                    </ActionButton>
+
+                    <ActionButton kind="print"
+                      onClick={() => printSelected('Stock In')}
+                      disabled={selectedStockInCount === 0}
+                    >
+                      {t('Print Stock In Receipt')} ({selectedStockInCount})
+                    </ActionButton>
+                  </div>
+                }
               >
-                <ActionButton kind="print"
-                  onClick={() => printSelected('Stock Out')}
-                  disabled={selectedSaleCount === 0}
-                >
-                  {t('Print Sale Receipt')} ({selectedSaleCount})
-                </ActionButton>
-
-                <ActionButton kind="print"
-                  onClick={() => printSelected('Stock In')}
-                  disabled={selectedStockInCount === 0}
-                >
-                  {t('Print Stock In Receipt')} ({selectedStockInCount})
-                </ActionButton>
-              </div>
-
-              <ItemTable page="adjustments">
                 <table>
                   <thead>
                     <tr>
@@ -1775,7 +1778,7 @@ function App() {
 
                           <td>
                             {movement.unit_price !== null && movement.unit_price !== undefined
-                              ? 'Rs. ' + Number(movement.unit_price).toLocaleString('en-PK', { maximumFractionDigits: 2 })
+                              ? money(movement.unit_price)
                               : '-'}
                           </td>
 
@@ -1821,9 +1824,7 @@ function App() {
                 <ActionButton kind="add" locked={operateLock}>{t('Add Category')}</ActionButton>
               )}
 
-              <h3>{t('Available Categories')}</h3>
-
-              <ItemTable page="categories">
+              <ItemTable page="categories" head={<h3>{t('Available Categories')}</h3>}>
                 <table>
                   <thead>
                     <tr>

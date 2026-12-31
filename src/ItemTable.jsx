@@ -5,7 +5,8 @@ import ViewToggle from './ViewToggle'
 
 // A table that can also be shown as cards. In cards every value needs its
 // column name next to it, so the names are copied from the table heading.
-function ItemTable({ page, className = '', children }) {
+// head: what is above the table, on one line with the List / Cards buttons.
+function ItemTable({ page, className = '', head, children }) {
   const [view, setView] = useItemView(page, 'list')
   const boxRef = useRef(null)
 
@@ -25,7 +26,10 @@ function ItemTable({ page, className = '', children }) {
 
   return (
     <>
-      <ViewToggle view={view} onChange={setView} />
+      <div className="item-head">
+        {head}
+        <ViewToggle view={view} onChange={setView} />
+      </div>
       <TableBox ref={boxRef} className={`${className} ${view === 'cards' ? 'item-cards' : ''}`}>
         {children}
       </TableBox>

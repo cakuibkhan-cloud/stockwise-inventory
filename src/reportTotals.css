@@ -159,6 +159,25 @@
 }
 .rep-bar .export-bar { flex: 1 1 auto; margin: 0; }
 
+/* Filters of the sales reports */
+.rep-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 24px; }
+.rep-filters label { display: grid; gap: 6px; min-width: 0; color: var(--muted); font-size: 13px; }
+.rep-filters select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+}
+@media (max-width: 1100px) {
+  .rep-filters > :nth-child(5) { grid-column: 1 / -1; }
+}
+@media (min-width: 1101px) {
+  .rep-filters { grid-template-columns: minmax(0, 220px) minmax(0, 340px) repeat(3, minmax(0, 180px)); }
+}
+
 /* Six totals when the purchase price is shown */
 @media (min-width: 901px) {
   .st-main.st-cost { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -146,6 +146,7 @@
 }
 
 .user-management form button {
+  justify-self: start;
   width: fit-content;
 }
 
@@ -316,6 +317,7 @@
   }
 
   .user-management form button {
+    justify-self: stretch;
     width: 100%;
   }
 

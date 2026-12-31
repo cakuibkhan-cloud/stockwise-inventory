@@ -4,6 +4,7 @@ import ItemTable from './ItemTable'
 import { VIEW_ONLY } from './lockReasons'
 import { movementPack, movementQuantity, packSizeOf, stockText } from './packs'
 import { confirmPrices } from './productCost'
+import { money } from './money'
 import { save } from './offline'
 import { t } from './language'
 
@@ -35,7 +36,6 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
 
   const productMap = new Map(products.map(product => [product.id, product]))
   const supplierMap = new Map(suppliers.map(supplier => [supplier.id, supplier]))
-  const money = value => 'Rs. ' + Number(value).toLocaleString('en-PK', { maximumFractionDigits: 2 })
   const packSize = packSizeOf(productMap.get(Number(productId)))
 
   // Purchases are Stock In movements that have a supplier
@@ -327,8 +327,7 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
         </div>
       )}
 
-      <h3>{t('Suppliers')}</h3>
-      <ItemTable page="suppliers">
+      <ItemTable page="suppliers" head={<h3>{t('Suppliers')}</h3>}>
         <table>
           <thead>
             <tr>
@@ -344,7 +343,7 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
               suppliers.map(supplier => (
                 <tr key={supplier.id}>
                   <td>{supplier.name}</td>
-                  <td>{supplier.phone || '-'}</td>
+                  <td className="one-line">{supplier.phone || '-'}</td>
                   <td><span key={totalBySupplier[supplier.id]} className="num-pop">{money(totalBySupplier[supplier.id] || 0)}</span></td>
                 </tr>
               ))
@@ -353,8 +352,7 @@ function Purchases({ products, suppliers, stockMovements, onSaved, canOperate, i
         </table>
       </ItemTable>
 
-      <h3>{t('Purchase history')}</h3>
-      <ItemTable page="purchases">
+      <ItemTable page="purchases" head={<h3>{t('Purchase history')}</h3>}>
         <table>
           <thead>
             <tr>

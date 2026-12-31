@@ -345,6 +345,12 @@ header h1 {
   :root { --menu-space: var(--menu-height, 99px); }
 }
 
+/* The line under the last row must not end in round corners */
+.table-box { border-radius: 10px 10px 0 0; }
+
+/* Numbers and dates that must not break into two lines */
+.one-line { white-space: nowrap; }
+
 /* Tabs inside a page (Reports and Settings) */
 .page-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 10px; background: var(--track); }
 .page-tabs button { padding: 10px 16px; background: none; color: var(--ink); font-weight: 600; }
@@ -355,17 +361,34 @@ header h1 {
   .page-tabs button { padding: 10px 6px; }
 }
 
+/* All fields of a form are equally high, in every browser */
+.form-section form :is(input, select) { height: 46px; padding-top: 0; padding-bottom: 0; }
+@media (max-width: 768px) {
+  .form-section form :is(input, select) { height: 48px; }
+}
+
+/* In the middle of its row */
+.table-box td > input[type='checkbox'] { display: block; }
+
 /* Forms with a name above every field */
 .labelled-form label { display: grid; align-content: start; gap: 6px; color: var(--ink-2); font-size: 13px; font-weight: 600; text-align: left; }
 
 /* Packs under the quantity and the prices of a product */
 .pack-note { display: block; color: var(--muted); font-size: 12px; }
 
-/* Ten columns next to the side menu */
+/* Tables next to the side menu on a laptop */
 @media (min-width: 901px) and (max-width: 1500px) {
   .animate-in .table-box th, .animate-in .table-box td { padding-left: 10px; padding-right: 10px; }
-  .animate-in .product-table th, .animate-in .product-table td { padding-left: 8px; padding-right: 8px; }
-  .animate-in .product-table th { font-size: 11px; letter-spacing: 0; }
-  .product-table .btn-row { gap: 6px; }
-  .product-table button.btn.btn.btn-small { padding: 7px 9px; }
+
+  /* The buttons of a product below each other */
+  .table-box:not(.item-cards) .btn-stack { flex-direction: column; align-items: stretch; }
+}
+
+/* Tables with many columns or many buttons */
+@media (min-width: 901px) and (max-width: 1700px) {
+  .animate-in .many-columns th, .animate-in .many-columns td { padding-left: 8px; padding-right: 8px; }
+  .animate-in .many-columns th { font-size: 11px; letter-spacing: 0; }
+  .many-columns:not(.item-cards) td { font-size: 13px; }
+  .many-columns .btn-row { gap: 6px; }
+  .many-columns button.btn.btn.btn-small { padding: 7px 9px; }
 }

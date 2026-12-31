@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import ActionButton from './ActionButton'
 import ItemTable from './ItemTable'
+import { money } from './money'
 import { invoiceNumber, receiptNumber, save } from './offline'
 import { printReturnDocument } from './receipt'
 import { isNonSale } from './stockStatus'
@@ -9,8 +10,6 @@ import { salePriceOf } from './productCost'
 import { t } from './language'
 
 const round = value => Math.round(value * 100) / 100
-const money = value =>
-  'Rs. ' + Number(value).toLocaleString('en-PK', { maximumFractionDigits: 2 })
 
 function Returns({ products, stockMovements, onSaved }) {
   const [search, setSearch] = useState('')
@@ -322,15 +321,18 @@ function Returns({ products, stockMovements, onSaved }) {
       <h2>{t('Returns and Exchanges')}</h2>
       <p>{t('Find the original sale, enter how many units are coming back, and complete the return.')}</p>
 
-      <input
-        type="text"
-        placeholder={t('Search by invoice, customer name, or product')}
-        value={search}
-        onChange={event => setSearch(event.target.value)}
-        className="search-input"
-      />
-
-      <ItemTable page="returns">
+      <ItemTable
+        page="returns"
+        head={
+          <input
+            type="text"
+            placeholder={t('Search by invoice, customer name, or product')}
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+            className="search-input"
+          />
+        }
+      >
         <table>
           <thead>
             <tr>
@@ -350,7 +352,7 @@ function Returns({ products, stockMovements, onSaved }) {
             ) : (
               visibleRows.map(row => (
                 <tr key={row.movement.id}>
-                  <td>{invoiceLabel(row.movement)}</td>
+                  <td className="one-line">{invoiceLabel(row.movement)}</td>
                   <td>{new Date(row.movement.created_at).toLocaleDateString('en-GB')}</td>
                   <td>{row.movement.customer_name || '-'}</td>
                   <td>{row.product.name}</td>

@@ -21,7 +21,7 @@ function ViewToggle({ view, onChange, small = false }) {
           onClick={() => onChange(value)}
         >
           <Icon aria-hidden="true" />
-          {!small && t(label)}
+          {!small && <span>{t(label)}</span>}
         </button>
       ))}
     </div>

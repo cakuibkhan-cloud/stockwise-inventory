@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import TableBox from './TableBox'
+import { money } from './money'
 import { buildStockTotals, formatDate, retailValue, totalsByCategory } from './stockTotalsData'
 import './reportTotals.css'
 
-const money = value =>
-  'Rs. ' + Number(value).toLocaleString('en-PK', { maximumFractionDigits: 2 })
 const number = value => Number(value).toLocaleString('en-PK')
 const count = (value, word) => `${number(value)} ${word}${value === 1 ? '' : 's'}`
 

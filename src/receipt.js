@@ -1,6 +1,7 @@
-// Shop details printed at the top of every receipt - change these to your shop's details
-export let SHOP_NAME = 'Shahab Traders'
-export let SHOP_CONTACT = '+923440005622'
+// Shop details printed at the top of every receipt. They come from Settings;
+// these are only used until the settings are loaded.
+export let SHOP_NAME = 'StockWise'
+export let SHOP_CONTACT = ''
 let shopAddress = ''
 let receiptFooter = 'Thank you for your purchase!'
 
